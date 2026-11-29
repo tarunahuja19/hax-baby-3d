@@ -797,9 +797,11 @@ export default function SolidWorld({ layout, tod, reduced = false }: { layout: P
     ];
   }, []);
   useEffect(() => {
-    setColliders([...built.colliders, ...props]);
+    // the adopted cat's house (and the empty lot where it will stand)
+    const lotHouse: Collider = { kind: "box", x: 0, z: layout.lotZ, hw: 1.9, hd: 1.6 };
+    setColliders([...built.colliders, ...props, lotHouse]);
     return () => setColliders([]);
-  }, [built, props]);
+  }, [built, props, layout.lotZ]);
 
   useEffect(
     () => () => {

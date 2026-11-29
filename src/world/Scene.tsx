@@ -18,7 +18,7 @@ import * as THREE from "three";
 import FirstPerson from "../lib/FirstPerson";
 import { getColliders } from "../lib/colliders";
 import type { TouchInput } from "../lib/FirstPerson";
-import { SPOTS, getQuest, setLotZ, setNear, setNearLamp } from "../lib/quest";
+import { SPOTS, getQuest, goHome, openDoor, setLotZ, setNear, setNearLamp } from "../lib/quest";
 import type { SpotId } from "../lib/quest";
 import { catFromSeed, mulberry32, normalizePath } from "../lib/seed";
 import type { SpriteTex } from "./kit";
@@ -355,9 +355,14 @@ function Confetti({ reduced }: { reduced: boolean }) {
 }
 
 // ------------------------------------------------- proximity (which spot?)
-function Proximity() {
+function Proximity({ reduced }: { reduced: boolean }) {
   useFrame(({ camera }) => {
     const q = getQuest();
+    // the little house's door (see buildPopupHouse): stepping up to it opens it and fades home
+    if ((q.stage === "door" || q.stage === "open") && !q.leaving && Math.hypot(camera.position.x - 0.8, camera.position.z - (q.lotZ + 1.6)) < 1.9) {
+      if (q.stage === "door") openDoor();
+      goHome(reduced);
+    }
     let best: SpotId | null = null;
     let bestD = NEAR;
     if (q.stage === "quest") {
@@ -559,7 +564,7 @@ function World({ path, reduced, tod }: { path: string; reduced: boolean; tod: Ti
       ))}
       <Mochi3D reduced={reduced} />
       <Confetti reduced={reduced} />
-      <Proximity />
+      <Proximity reduced={reduced} />
     </>
   );
 }

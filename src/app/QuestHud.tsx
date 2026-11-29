@@ -156,6 +156,15 @@ export default function QuestHud() {
 
       <Door />
 
+      {q.leaving && (
+        <>
+          <div className="fade-home" aria-hidden="true" />
+          <p className="sr-only" role="status">
+            {T("q.leaving")}
+          </p>
+        </>
+      )}
+
       <p className="sr-only" role="status">
         {status}
       </p>

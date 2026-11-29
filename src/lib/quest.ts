@@ -35,6 +35,8 @@ export type QuestState = {
   lamps: boolean[];
   lampPos: { x: number; z: number }[];
   nearLamp: number | null;
+  /** The visitor went through the door: the screen is fading out to the home page. */
+  leaving: boolean;
 };
 
 const fresh = (): QuestState => ({
@@ -47,6 +49,7 @@ const fresh = (): QuestState => ({
   lamps: [],
   lampPos: [],
   nearLamp: null,
+  leaving: false,
 });
 const SERVER_STATE = fresh();
 let state = fresh();
@@ -153,6 +156,16 @@ export function openDoor() {
   set({ stage: "open" });
   playThunk();
   emitQuest({ type: "doorOpen" });
+}
+
+/**
+ * Walk through the door: the screen fades to the café's cream and the real home page loads.
+ * (With reduced motion there is no fade, just a very short pause.)
+ */
+export function goHome(reduced = false) {
+  if (state.leaving) return;
+  set({ leaving: true });
+  setTimeout(() => window.location.assign("/"), reduced ? 120 : 900);
 }
 
 /** "Where next?": walk to the nearest unfound spot, or to the empty lot at the end. */

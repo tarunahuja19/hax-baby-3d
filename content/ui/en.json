@@ -72,6 +72,7 @@
   "q.house": "Walk to the little house",
   "q.happening": "Something is happening at the empty lot…",
   "q.seal": "Hold the wax seal to open the door",
+  "q.leaving": "You step through the door and head back to the café.",
   "q.through": "Walk through the door → Back to the café",
   "q.places": "Places to explore",
   "q.walkTo": "Walk to {place}",
