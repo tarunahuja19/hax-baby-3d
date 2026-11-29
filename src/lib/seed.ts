@@ -76,7 +76,7 @@ const FALLBACK_NAMES = [
 // Small safety net so a rude URL segment never becomes a cat's name.
 const BLOCKLIST = ["fuck", "shit", "cunt", "dick", "bitch", "nazi", "porn", "sex", "rape", "slut", "whore"];
 
-function isRude(s: string): boolean {
+export function isRude(s: string): boolean {
   const flat = s.toLowerCase().replace(/[^a-z]/g, "");
   return BLOCKLIST.some((w) => flat.includes(w));
 }

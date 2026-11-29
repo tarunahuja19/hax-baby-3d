@@ -134,4 +134,44 @@ assert.deepEqual(di("the matcha latte"), { intent: "route", routeId: "menu" });
 assert.deepEqual(di("zzzz qqqq"), { intent: "unknown" });
 assert.deepEqual(di(""), { intent: "unknown" });
 
+// ================= server guards: limits, caps, reply cleaning =================
+import { allow, globalAllow, resetGuards, extractJson, cleanReply } from "../src/lib/server/guard.ts";
+import { isRude } from "../src/lib/seed.ts";
+
+resetGuards();
+// per-visitor: 3 a minute, then blocked; a new minute window frees it up
+assert.ok(allow("ip1:chat", 3, 100, 0));
+assert.ok(allow("ip1:chat", 3, 100, 1000));
+assert.ok(allow("ip1:chat", 3, 100, 2000));
+assert.equal(allow("ip1:chat", 3, 100, 3000), false, "4th call in a minute is blocked");
+assert.ok(allow("ip1:chat", 3, 100, 70_000), "allowed again after a minute");
+assert.ok(allow("ip2:chat", 3, 100, 3000), "other visitors are unaffected");
+// per-day
+resetGuards();
+for (let i = 0; i < 5; i++) assert.ok(allow("ip3:x", 99, 5, i * 100_000));
+assert.equal(allow("ip3:x", 99, 5, 600_000), false, "daily limit");
+// global cap
+resetGuards();
+assert.ok(globalAllow("chat", 2, 1_000_000));
+assert.ok(globalAllow("chat", 2, 1_000_000));
+assert.equal(globalAllow("chat", 2, 1_000_000), false, "global daily cap");
+assert.ok(globalAllow("chat", 2, 1_000_000 + 2 * 86_400_000), "cap resets next day");
+
+// JSON extraction tolerates fences and chatter
+assert.deepEqual(extractJson('```json\n{"text":"hi"}\n```'), { text: "hi" });
+assert.equal(extractJson("no json here"), null);
+assert.equal(extractJson("{broken"), null);
+
+const allowed = { emotions: ["calm", "happy"], routeIds: ["home", "menu"] };
+const ok = cleanReply('{"text":"Try the menu!","emotion":"happy","route":"menu"}', allowed, isRude);
+assert.deepEqual(ok, { text: "Try the menu!", emotion: "happy", routeId: "menu" });
+assert.equal(cleanReply('{"text":"hi","emotion":"EVIL","route":"https://evil.example"}', allowed, isRude).routeId, null, "unknown route dropped");
+assert.equal(cleanReply('{"text":"hi","emotion":"EVIL"}', allowed, isRude).emotion, "calm", "unknown emotion dropped");
+assert.equal(cleanReply("plain words, no json", allowed, isRude).text, "plain words, no json", "plain text is accepted");
+assert.equal(cleanReply('{"text":"<b>hello</b> **there**"}', allowed, isRude).text, "hello there", "markup stripped");
+assert.equal(cleanReply('{"text":"fuck this"}', allowed, isRude), null, "rude output rejected");
+assert.equal(cleanReply('{"text":""}', allowed, isRude), null, "empty rejected");
+const long = cleanReply(JSON.stringify({ text: "A sentence that goes on. ".repeat(20) }), allowed, isRude);
+assert.ok(long.text.length <= 141, "long replies are shortened");
+
 console.log("selftest: all assertions passed");

@@ -362,6 +362,33 @@ button:focus-visible {
   border-radius: 999px;
   padding: 4px 10px;
 }
+.dlg-note {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.dlg-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 700;
+}
+.dlg-check input {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--ink);
+}
+.btn.mic-on {
+  background: var(--wax);
+  color: var(--ink);
+  animation: mic-pulse 1.1s ease-in-out infinite;
+}
+@keyframes mic-pulse {
+  50% {
+    box-shadow: 0 0 0 6px rgba(184, 117, 121, 0.35);
+  }
+}
 .dlg-log summary {
   cursor: pointer;
   min-height: 24px;

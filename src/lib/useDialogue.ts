@@ -8,7 +8,9 @@ import { createEngine, maxPriorityFor } from "./engine";
 import type { Chattiness, Facts } from "./engine";
 import { detectIntent } from "./intents";
 import { suggestRoute } from "./matcher";
-import { speakBlips } from "./audio";
+import { getSound, playClip, speakBlips } from "./audio";
+import { askChat, fetchSpeech, getVoiceStatus } from "./voiceApi";
+import type { VoiceStatus } from "./voiceApi";
 import { onQuestEvent } from "./quest";
 import { catName, normalizePath } from "./seed";
 import { t } from "./strings";
@@ -32,7 +34,12 @@ export type Entry = {
   specificity?: number;
   action?: Line["action"];
   offerChoices?: boolean;
+  /** Synthesised voice for an AI reply (plays instead of blips while Sound is On). */
+  clip?: { audio: string; mime: string };
 };
+
+// Free talk stays small: a visitor gets a handful of AI turns per visit.
+const MAX_AI_TURNS = 10;
 
 // Repeatable reactions collapse: spamming "pet" must not build a backlog.
 const COALESCE = new Set<GameEvent["type"]>(["pet", "idle"]);
@@ -55,6 +62,18 @@ export function useDialogue(path = "/") {
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [chattiness, setChattinessState] = useState<Chattiness>("chatty");
+  const [voice, setVoice] = useState<VoiceStatus>({ stt: false, tts: false, chat: false });
+  const [freeTalk, setFreeTalk] = useState(false); // opt-in, off every visit
+  const [thinking, setThinking] = useState(false);
+  const [notice, setNoticeState] = useState("");
+  const logRef = useRef<Entry[]>([]);
+  logRef.current = log;
+  const freeTalkRef = useRef(false);
+  freeTalkRef.current = freeTalk;
+  const voiceRef = useRef<VoiceStatus>(voice);
+  voiceRef.current = voice;
+  const aiTurns = useRef(0);
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const engine = useRef<ReturnType<typeof createEngine> | null>(null);
   if (!engine.current) engine.current = createEngine(rulesJson as Rule[]);
@@ -87,7 +106,7 @@ export function useDialogue(path = "/") {
       const r = (routes as RouteInfo[]).find((x) => x.id === (entry.action as { routeId: string }).routeId);
       setSuggestion(r ? { path: r.path, label: r.label } : null);
     }
-    const h = speakBlips(entry.text, entry.speaker);
+    const h = entry.clip && getSound() ? playClip(entry.clip.audio, entry.clip.mime) : speakBlips(entry.text, entry.speaker);
     cur.cancel = h.cancel;
     h.done.then(() => {
       if (current.current !== cur) return; // interrupted or replaced
@@ -207,16 +226,53 @@ export function useDialogue(path = "/") {
     [enqueue],
   );
 
+  const setNotice = useCallback((msg: string) => {
+    setNoticeState(msg);
+    if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    if (msg) noticeTimer.current = setTimeout(() => setNoticeState(""), 8000);
+  }, []);
+
   const ask = useCallback(
-    (raw: string) => {
+    async (raw: string) => {
       const text = raw.trim().slice(0, 120);
       if (!text) return;
       setChoices(null);
+      // history for the AI: the last few lines of this visit
+      const history = logRef.current
+        .slice(-6)
+        .map((e) => ({ role: e.speaker === "player" ? ("you" as const) : ("mochi" as const), text: e.text }));
       sayAsPlayer(text);
       const hit = detectIntent(text, (s) => suggestRoute(s, routes as RouteInfo[], { skipHome: true })?.route ?? null);
+
+      // Scripted answers first. Only when nothing matches, and the visitor opted
+      // in, does Mochi's AI brain answer. Any failure falls back to the script.
+      if (hit.intent === "unknown" && freeTalkRef.current && voiceRef.current.chat && aiTurns.current < MAX_AI_TURNS) {
+        aiTurns.current++;
+        setThinking(true);
+        const reply = await askChat(text, history);
+        if (!alive.current) return;
+        if (reply) {
+          const clip = getSound() && voiceRef.current.tts ? await fetchSpeech(reply.text) : null;
+          setThinking(false);
+          if (!alive.current) return;
+          lastActivity.current = Date.now();
+          enqueue({
+            id: ++nextId.current,
+            speaker: "mochi",
+            text: reply.text,
+            emotion: reply.emotion as Emotion,
+            priority: 1,
+            concept: "playerAsk",
+            action: reply.routeId ? { type: "suggestRoute", routeId: reply.routeId } : undefined,
+            clip: clip ?? undefined,
+          });
+          return;
+        }
+        setThinking(false);
+      }
       emit({ type: "playerAsk", intent: hit.intent, routeId: hit.intent === "route" ? hit.routeId : undefined });
     },
-    [emit, sayAsPlayer],
+    [emit, enqueue, sayAsPlayer],
   );
 
   const choose = useCallback(
@@ -261,6 +317,15 @@ export function useDialogue(path = "/") {
   // what happens in the 3D world (letters, finale, door) becomes dialogue
   useEffect(() => onQuestEvent(emit), [emit]);
 
+  // which voice features are switched on server-side (keys present)
+  useEffect(() => {
+    let live = true;
+    getVoiceStatus().then((s) => live && setVoice(s));
+    return () => {
+      live = false;
+    };
+  }, []);
+
   useEffect(() => {
     alive.current = true;
     try {
@@ -293,5 +358,10 @@ export function useDialogue(path = "/") {
     };
   }, [emit]);
 
-  return { line, log, choices, suggestion, speaking, chattiness, emotion: line?.speaker === "mochi" ? line.emotion : undefined, start, emit, ask, choose, pet, skip, setChattiness };
+  return {
+    line, log, choices, suggestion, speaking, chattiness,
+    emotion: line?.speaker === "mochi" ? line.emotion : undefined,
+    voice, freeTalk, setFreeTalk, thinking, notice, setNotice,
+    start, emit, ask, choose, pet, skip, setChattiness,
+  };
 }

@@ -11,9 +11,11 @@ $expect404 = @(
   "/x.html",
   "/x?y=1",
   "/caf%C3%A9/latt%C3%A9",
-  "/pizza/midnight"
+  "/pizza/midnight",
+  "/api/nope",
+  "/api/mochi/missing"
 )
-$expect200 = @("/", "/menu", "/cats", "/visit", "/menu/")
+$expect200 = @("/", "/menu", "/cats", "/visit", "/menu/", "/api/mochi/status")
 
 function Get-Status([string]$url) {
   $out = curl.exe -s -o NUL -w "%{http_code}" $url

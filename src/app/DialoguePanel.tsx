@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useDialogue } from "../lib/useDialogue";
 import type { Chattiness } from "../lib/engine";
 import SoundToggle from "./SoundToggle";
+import MicButton from "./MicButton";
 
 // Captions + reply buttons + "Ask Mochi" box + controls.
 // Captions are always on (speaker label, solid background, readable size) and
@@ -84,8 +85,20 @@ export default function DialoguePanel({ path = "/" }: { path?: string }) {
         </button>
       </form>
 
+      {d.thinking && (
+        <p className="dlg-note" role="status">
+          Mochi is thinking…
+        </p>
+      )}
+      {d.notice && (
+        <p className="dlg-note" role="status">
+          {d.notice}
+        </p>
+      )}
+
       <div className="dlg-row">
         <SoundToggle />
+        {d.voice.stt && <MicButton onText={d.ask} onNote={d.setNotice} />}
         <button type="button" className="btn secondary" onClick={d.pet}>
           Pet Mochi (P)
         </button>
@@ -101,6 +114,22 @@ export default function DialoguePanel({ path = "/" }: { path?: string }) {
           </select>
         </label>
       </div>
+
+      {(d.voice.stt || d.voice.chat) && (
+        <div className="dlg-privacy">
+          {d.voice.chat && (
+            <label className="dlg-check">
+              <input type="checkbox" checked={d.freeTalk} onChange={(e) => d.setFreeTalk(e.target.checked)} />
+              <span>Let Mochi chat freely (AI)</span>
+            </label>
+          )}
+          <p className="dlg-note">
+            {d.voice.stt && "The mic sends your voice to Sarvam to turn it into text. "}
+            {d.voice.chat && "Free chat sends your words to Google Gemini to write Mochi's reply. "}
+            We don&apos;t store your audio, words or replies.
+          </p>
+        </div>
+      )}
 
       <details className="dlg-log">
         <summary>Transcript</summary>

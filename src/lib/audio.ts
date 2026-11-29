@@ -148,6 +148,47 @@ function plan(text: string, voice: Voice) {
 }
 
 /**
+ * Play a recorded/synthesised clip (base64). Like speakBlips it returns
+ * { done, cancel } and always settles, even if playback is blocked or fails.
+ * Only call it while Sound is On.
+ */
+export function playClip(base64: string, mime: string): { done: Promise<void>; cancel: () => void } {
+  let finish: () => void = () => {};
+  const done = new Promise<void>((res) => (finish = res));
+  let url = "";
+  let audio: HTMLAudioElement | null = null;
+  let safety: ReturnType<typeof setTimeout> | undefined;
+
+  const cancel = () => {
+    if (safety) clearTimeout(safety);
+    try {
+      audio?.pause();
+    } catch {
+      /* ignore */
+    }
+    if (url) URL.revokeObjectURL(url);
+    url = "";
+    active.delete(cancel);
+    finish();
+  };
+
+  try {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+    audio = new Audio(url);
+    audio.volume = 0.9;
+    audio.onended = cancel;
+    audio.onerror = cancel;
+    active.add(cancel);
+    safety = setTimeout(cancel, 20_000); // never hang the conversation
+    audio.play().catch(cancel); // autoplay blocked or decode error: captions carry on
+  } catch {
+    cancel();
+  }
+  return { done, cancel };
+}
+
+/**
  * Speak a line as blips. Returns { done, cancel }. With sound off (or no
  * AudioContext) nothing is played but `done` still resolves after the same
  * duration, so the conversation keeps its rhythm.
