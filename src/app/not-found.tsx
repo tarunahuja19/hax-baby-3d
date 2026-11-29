@@ -4,6 +4,7 @@
 //  - and never add app/loading.tsx or a catch-all route (they turn 404 into 200).
 // The visitor's path and the 3D world are added later by a tiny client island.
 import Link from "next/link";
+import PathNote from "./PathNote";
 
 export default function NotFound() {
   return (
@@ -12,10 +13,11 @@ export default function NotFound() {
         <span className="postmark">Addressee moved · 404</span>
         <h1>This page has moved out.</h1>
         <div className="pencil-note">
+          <PathNote />
           <p>
-            Like a cat who found a forever home, the page you wanted isn&apos;t
-            here anymore. Nothing is broken on your side, and Postmaster Mochi
-            is a little sleepy, but she can point you back to the café.
+            Like a cat who found a forever home, pages sometimes move out.
+            Nothing is broken on your side, and Postmaster Mochi is a little
+            sleepy, but she can point you back to the café.
           </p>
         </div>
         <div className="actions">
