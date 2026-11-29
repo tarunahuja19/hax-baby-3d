@@ -151,6 +151,53 @@ export function playClip(base64: string, mime: string): { done: Promise<void>; c
 }
 
 /**
+ * Play a pre-recorded clip from a URL. Like playClip it returns { done, cancel }; if the
+ * file cannot be loaded or played, `onFail` runs instead (the caller falls back to blips)
+ * and `done` is left pending. Only call it while Sound is On.
+ */
+export function playUrl(url: string, onFail: () => void): { done: Promise<void>; cancel: () => void } {
+  let finish: () => void = () => {};
+  const done = new Promise<void>((res) => (finish = res));
+  let audio: HTMLAudioElement | null = null;
+  let safety: ReturnType<typeof setTimeout> | undefined;
+  let settled = false;
+
+  const stop = () => {
+    settled = true;
+    if (safety) clearTimeout(safety);
+    try {
+      audio?.pause();
+    } catch {
+      /* ignore */
+    }
+    active.delete(cancel);
+  };
+  const cancel = () => {
+    if (settled) return;
+    stop();
+    finish();
+  };
+  const fail = () => {
+    if (settled) return;
+    stop();
+    onFail();
+  };
+
+  try {
+    audio = new Audio(url);
+    audio.volume = 0.9;
+    audio.onended = cancel;
+    audio.onerror = fail;
+    active.add(cancel);
+    safety = setTimeout(cancel, 20_000); // never hang the conversation
+    audio.play().catch(fail);
+  } catch {
+    fail();
+  }
+  return { done, cancel };
+}
+
+/**
  * Speak a line as blips. Returns { done, cancel }. With sound off (or no
  * AudioContext) nothing is played but `done` still resolves after the same
  * duration, so the conversation keeps its rhythm.

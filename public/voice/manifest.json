@@ -1,0 +1,566 @@
+{
+ "en": {
+  "arrive_1": {
+   "file": "en/arrive_1.mp3",
+   "h": "83c987bf69",
+   "speaker": "ishita"
+  },
+  "arrive_2": {
+   "file": "en/arrive_2.mp3",
+   "h": "e2a64cc19e",
+   "speaker": "ishita"
+  },
+  "look_1": {
+   "file": "en/look_1.mp3",
+   "h": "b87a6a2985",
+   "speaker": "ishita"
+  },
+  "look_2": {
+   "file": "en/look_2.mp3",
+   "h": "cbfcd8deeb",
+   "speaker": "ishita"
+  },
+  "idle_1": {
+   "file": "en/idle_1.mp3",
+   "h": "bca1809422",
+   "speaker": "ishita"
+  },
+  "idle_2": {
+   "file": "en/idle_2.mp3",
+   "h": "c470610145",
+   "speaker": "ishita"
+  },
+  "idle_3": {
+   "file": "en/idle_3.mp3",
+   "h": "c3a503b1b3",
+   "speaker": "ishita"
+  },
+  "idle_4": {
+   "file": "en/idle_4.mp3",
+   "h": "ad59f4d36d",
+   "speaker": "ishita"
+  },
+  "pet_1": {
+   "file": "en/pet_1.mp3",
+   "h": "1ab8d42375",
+   "speaker": "ishita"
+  },
+  "pet_2": {
+   "file": "en/pet_2.mp3",
+   "h": "64707b1238",
+   "speaker": "ishita"
+  },
+  "pet_3": {
+   "file": "en/pet_3.mp3",
+   "h": "d683ece758",
+   "speaker": "ishita"
+  },
+  "pet_dizzy": {
+   "file": "en/pet_dizzy.mp3",
+   "h": "11043bf125",
+   "speaker": "ishita"
+  },
+  "silent_1": {
+   "file": "en/silent_1.mp3",
+   "h": "28c36e8ee6",
+   "speaker": "ishita"
+  },
+  "silent_2": {
+   "file": "en/silent_2.mp3",
+   "h": "a122638a07",
+   "speaker": "ishita"
+  },
+  "lead_1": {
+   "file": "en/lead_1.mp3",
+   "h": "42764a6f22",
+   "speaker": "ishita"
+  },
+  "tease_1": {
+   "file": "en/tease_1.mp3",
+   "h": "4df91731e2",
+   "speaker": "ishita"
+  },
+  "curious_1": {
+   "file": "en/curious_1.mp3",
+   "h": "3654f53740",
+   "speaker": "ishita"
+  },
+  "what404_1": {
+   "file": "en/what404_1.mp3",
+   "h": "e1c91efd51",
+   "speaker": "ishita"
+  },
+  "what404_2": {
+   "file": "en/what404_2.mp3",
+   "h": "a1ba5aafad",
+   "speaker": "ishita"
+  },
+  "home_1": {
+   "file": "en/home_1.mp3",
+   "h": "1c195e8fd1",
+   "speaker": "ishita"
+  },
+  "next_1": {
+   "file": "en/next_1.mp3",
+   "h": "ebc820c0f3",
+   "speaker": "ishita"
+  },
+  "next_2": {
+   "file": "en/next_2.mp3",
+   "h": "dcb04c3e7b",
+   "speaker": "ishita"
+  },
+  "who_1": {
+   "file": "en/who_1.mp3",
+   "h": "ed4c810eea",
+   "speaker": "ishita"
+  },
+  "who_2": {
+   "file": "en/who_2.mp3",
+   "h": "8b6dea5ee1",
+   "speaker": "ishita"
+  },
+  "thanks_1": {
+   "file": "en/thanks_1.mp3",
+   "h": "678c5eef41",
+   "speaker": "ishita"
+  },
+  "hello_1": {
+   "file": "en/hello_1.mp3",
+   "h": "1d08d85c7d",
+   "speaker": "ishita"
+  },
+  "goodbye_1": {
+   "file": "en/goodbye_1.mp3",
+   "h": "85da84188f",
+   "speaker": "ishita"
+  },
+  "route_1.home": {
+   "file": "en/route_1.home.mp3",
+   "h": "57c73dd45e",
+   "speaker": "ishita"
+  },
+  "route_1.menu": {
+   "file": "en/route_1.menu.mp3",
+   "h": "efa0d2d351",
+   "speaker": "ishita"
+  },
+  "route_1.cats": {
+   "file": "en/route_1.cats.mp3",
+   "h": "3afa2cb81f",
+   "speaker": "ishita"
+  },
+  "route_1.visit": {
+   "file": "en/route_1.visit.mp3",
+   "h": "3b78ad644b",
+   "speaker": "ishita"
+  },
+  "unknown_1": {
+   "file": "en/unknown_1.mp3",
+   "h": "a9048b1546",
+   "speaker": "ishita"
+  },
+  "unknown_2": {
+   "file": "en/unknown_2.mp3",
+   "h": "f5098cf5a7",
+   "speaker": "ishita"
+  },
+  "letter_H": {
+   "file": "en/letter_H.mp3",
+   "h": "fc7490014a",
+   "speaker": "ishita"
+  },
+  "lesson_H": {
+   "file": "en/lesson_H.mp3",
+   "h": "9ffa314c8f",
+   "speaker": "ishita"
+  },
+  "letter_O": {
+   "file": "en/letter_O.mp3",
+   "h": "f87e7309cf",
+   "speaker": "ishita"
+  },
+  "lesson_O": {
+   "file": "en/lesson_O.mp3",
+   "h": "0e95bdf4d3",
+   "speaker": "ishita"
+  },
+  "letter_M": {
+   "file": "en/letter_M.mp3",
+   "h": "0b79c1f1a8",
+   "speaker": "ishita"
+  },
+  "lesson_M": {
+   "file": "en/lesson_M.mp3",
+   "h": "564e49dc26",
+   "speaker": "ishita"
+  },
+  "letter_E": {
+   "file": "en/letter_E.mp3",
+   "h": "7ae5ce2e47",
+   "speaker": "ishita"
+  },
+  "lesson_E": {
+   "file": "en/lesson_E.mp3",
+   "h": "4bbdaf155e",
+   "speaker": "ishita"
+  },
+  "all_1": {
+   "file": "en/all_1.mp3",
+   "h": "9c493c554a",
+   "speaker": "ishita"
+  },
+  "all_2": {
+   "file": "en/all_2.mp3",
+   "h": "0486f37101",
+   "speaker": "ishita"
+  },
+  "finale_1": {
+   "file": "en/finale_1.mp3",
+   "h": "7b50dc87a9",
+   "speaker": "ishita"
+  },
+  "finale_3": {
+   "file": "en/finale_3.mp3",
+   "h": "488ccaa0d0",
+   "speaker": "ishita"
+  },
+  "v2_a": {
+   "file": "en/v2_a.mp3",
+   "h": "a2bbc74e75",
+   "speaker": "ishita"
+  },
+  "v2_b": {
+   "file": "en/v2_b.mp3",
+   "h": "2a2384b5f0",
+   "speaker": "ishita"
+  },
+  "v3_a": {
+   "file": "en/v3_a.mp3",
+   "h": "73ba88ece5",
+   "speaker": "ishita"
+  },
+  "v3_b": {
+   "file": "en/v3_b.mp3",
+   "h": "d56759922b",
+   "speaker": "ishita"
+  },
+  "v3_teased": {
+   "file": "en/v3_teased.mp3",
+   "h": "534a61af8d",
+   "speaker": "ishita"
+  },
+  "lamp_1": {
+   "file": "en/lamp_1.mp3",
+   "h": "b8fb46f8d9",
+   "speaker": "ishita"
+  },
+  "lamp_n": {
+   "file": "en/lamp_n.mp3",
+   "h": "3736828906",
+   "speaker": "ishita"
+  },
+  "lamp_all": {
+   "file": "en/lamp_all.mp3",
+   "h": "cbdca1ce52",
+   "speaker": "ishita"
+  },
+  "c_warm": {
+   "file": "en/c_warm.mp3",
+   "h": "606a67d1bd",
+   "speaker": "rohan"
+  },
+  "c_tease": {
+   "file": "en/c_tease.mp3",
+   "h": "1d84acc82e",
+   "speaker": "rohan"
+  },
+  "c_curious": {
+   "file": "en/c_curious.mp3",
+   "h": "bb38ac1d96",
+   "speaker": "rohan"
+  }
+ },
+ "hi": {
+  "arrive_1": {
+   "file": "hi/arrive_1.mp3",
+   "h": "b838a4b438",
+   "speaker": "ishita"
+  },
+  "arrive_2": {
+   "file": "hi/arrive_2.mp3",
+   "h": "989624e502",
+   "speaker": "ishita"
+  },
+  "look_1": {
+   "file": "hi/look_1.mp3",
+   "h": "044ad44085",
+   "speaker": "ishita"
+  },
+  "look_2": {
+   "file": "hi/look_2.mp3",
+   "h": "fa51353dd6",
+   "speaker": "ishita"
+  },
+  "idle_1": {
+   "file": "hi/idle_1.mp3",
+   "h": "cbbf08aa25",
+   "speaker": "ishita"
+  },
+  "idle_2": {
+   "file": "hi/idle_2.mp3",
+   "h": "6e46711133",
+   "speaker": "ishita"
+  },
+  "idle_3": {
+   "file": "hi/idle_3.mp3",
+   "h": "4aad479c50",
+   "speaker": "ishita"
+  },
+  "idle_4": {
+   "file": "hi/idle_4.mp3",
+   "h": "7f81289f36",
+   "speaker": "ishita"
+  },
+  "pet_1": {
+   "file": "hi/pet_1.mp3",
+   "h": "f47104cc75",
+   "speaker": "ishita"
+  },
+  "pet_2": {
+   "file": "hi/pet_2.mp3",
+   "h": "05eab4422f",
+   "speaker": "ishita"
+  },
+  "pet_3": {
+   "file": "hi/pet_3.mp3",
+   "h": "42154c4d5e",
+   "speaker": "ishita"
+  },
+  "pet_dizzy": {
+   "file": "hi/pet_dizzy.mp3",
+   "h": "12c2395900",
+   "speaker": "ishita"
+  },
+  "silent_1": {
+   "file": "hi/silent_1.mp3",
+   "h": "dd8d482c3a",
+   "speaker": "ishita"
+  },
+  "silent_2": {
+   "file": "hi/silent_2.mp3",
+   "h": "5940b0c876",
+   "speaker": "ishita"
+  },
+  "lead_1": {
+   "file": "hi/lead_1.mp3",
+   "h": "ea74cdac0f",
+   "speaker": "ishita"
+  },
+  "tease_1": {
+   "file": "hi/tease_1.mp3",
+   "h": "67c3af8d95",
+   "speaker": "ishita"
+  },
+  "curious_1": {
+   "file": "hi/curious_1.mp3",
+   "h": "37516dca8a",
+   "speaker": "ishita"
+  },
+  "what404_1": {
+   "file": "hi/what404_1.mp3",
+   "h": "0bd30de211",
+   "speaker": "ishita"
+  },
+  "what404_2": {
+   "file": "hi/what404_2.mp3",
+   "h": "622b43b919",
+   "speaker": "ishita"
+  },
+  "home_1": {
+   "file": "hi/home_1.mp3",
+   "h": "47cfc0e5ca",
+   "speaker": "ishita"
+  },
+  "next_1": {
+   "file": "hi/next_1.mp3",
+   "h": "5952c43d84",
+   "speaker": "ishita"
+  },
+  "next_2": {
+   "file": "hi/next_2.mp3",
+   "h": "4bc63a77cc",
+   "speaker": "ishita"
+  },
+  "who_1": {
+   "file": "hi/who_1.mp3",
+   "h": "b411c90aa4",
+   "speaker": "ishita"
+  },
+  "who_2": {
+   "file": "hi/who_2.mp3",
+   "h": "a24c35b082",
+   "speaker": "ishita"
+  },
+  "thanks_1": {
+   "file": "hi/thanks_1.mp3",
+   "h": "32156e55be",
+   "speaker": "ishita"
+  },
+  "hello_1": {
+   "file": "hi/hello_1.mp3",
+   "h": "bfb76c4e9d",
+   "speaker": "ishita"
+  },
+  "goodbye_1": {
+   "file": "hi/goodbye_1.mp3",
+   "h": "40ba900164",
+   "speaker": "ishita"
+  },
+  "route_1.home": {
+   "file": "hi/route_1.home.mp3",
+   "h": "64bef00ffc",
+   "speaker": "ishita"
+  },
+  "route_1.menu": {
+   "file": "hi/route_1.menu.mp3",
+   "h": "4a79b7c4a0",
+   "speaker": "ishita"
+  },
+  "route_1.cats": {
+   "file": "hi/route_1.cats.mp3",
+   "h": "6c1699ce9d",
+   "speaker": "ishita"
+  },
+  "route_1.visit": {
+   "file": "hi/route_1.visit.mp3",
+   "h": "25b22c06c5",
+   "speaker": "ishita"
+  },
+  "unknown_1": {
+   "file": "hi/unknown_1.mp3",
+   "h": "13ef18eb9e",
+   "speaker": "ishita"
+  },
+  "unknown_2": {
+   "file": "hi/unknown_2.mp3",
+   "h": "b94c0458ba",
+   "speaker": "ishita"
+  },
+  "letter_H": {
+   "file": "hi/letter_H.mp3",
+   "h": "713fce58db",
+   "speaker": "ishita"
+  },
+  "lesson_H": {
+   "file": "hi/lesson_H.mp3",
+   "h": "acf4434582",
+   "speaker": "ishita"
+  },
+  "letter_O": {
+   "file": "hi/letter_O.mp3",
+   "h": "d474823cc2",
+   "speaker": "ishita"
+  },
+  "lesson_O": {
+   "file": "hi/lesson_O.mp3",
+   "h": "461a605275",
+   "speaker": "ishita"
+  },
+  "letter_M": {
+   "file": "hi/letter_M.mp3",
+   "h": "5ddcbf7820",
+   "speaker": "ishita"
+  },
+  "lesson_M": {
+   "file": "hi/lesson_M.mp3",
+   "h": "e507554f03",
+   "speaker": "ishita"
+  },
+  "letter_E": {
+   "file": "hi/letter_E.mp3",
+   "h": "6b75c61493",
+   "speaker": "ishita"
+  },
+  "lesson_E": {
+   "file": "hi/lesson_E.mp3",
+   "h": "33cb784863",
+   "speaker": "ishita"
+  },
+  "all_1": {
+   "file": "hi/all_1.mp3",
+   "h": "27b99acd7c",
+   "speaker": "ishita"
+  },
+  "all_2": {
+   "file": "hi/all_2.mp3",
+   "h": "f6784c7a15",
+   "speaker": "ishita"
+  },
+  "finale_1": {
+   "file": "hi/finale_1.mp3",
+   "h": "bb749cd125",
+   "speaker": "ishita"
+  },
+  "finale_3": {
+   "file": "hi/finale_3.mp3",
+   "h": "ac6e0c7b40",
+   "speaker": "ishita"
+  },
+  "v2_a": {
+   "file": "hi/v2_a.mp3",
+   "h": "601b9f062d",
+   "speaker": "ishita"
+  },
+  "v2_b": {
+   "file": "hi/v2_b.mp3",
+   "h": "d6c95888b7",
+   "speaker": "ishita"
+  },
+  "v3_a": {
+   "file": "hi/v3_a.mp3",
+   "h": "8960621490",
+   "speaker": "ishita"
+  },
+  "v3_b": {
+   "file": "hi/v3_b.mp3",
+   "h": "f97179938d",
+   "speaker": "ishita"
+  },
+  "v3_teased": {
+   "file": "hi/v3_teased.mp3",
+   "h": "213287f954",
+   "speaker": "ishita"
+  },
+  "lamp_1": {
+   "file": "hi/lamp_1.mp3",
+   "h": "c7ca9d0bc1",
+   "speaker": "ishita"
+  },
+  "lamp_n": {
+   "file": "hi/lamp_n.mp3",
+   "h": "68c4f3d968",
+   "speaker": "ishita"
+  },
+  "lamp_all": {
+   "file": "hi/lamp_all.mp3",
+   "h": "040a581d44",
+   "speaker": "ishita"
+  },
+  "c_warm": {
+   "file": "hi/c_warm.mp3",
+   "h": "23513e05f1",
+   "speaker": "rohan"
+  },
+  "c_tease": {
+   "file": "hi/c_tease.mp3",
+   "h": "6827fc93db",
+   "speaker": "rohan"
+  },
+  "c_curious": {
+   "file": "hi/c_curious.mp3",
+   "h": "7bcde3bbde",
+   "speaker": "rohan"
+  }
+ }
+}

@@ -270,4 +270,26 @@ assert.equal(cleanReply('{"text":""}', allowed, isRude), null, "empty rejected")
 const long = cleanReply(JSON.stringify({ text: "A sentence that goes on. ".repeat(20) }), allowed, isRude);
 assert.ok(long.text.length <= 141, "long replies are shortened");
 
+// pre-recorded voice: every clip must match the current text of its line (edit a line -> re-run render-voice)
+import { existsSync } from "node:fs";
+import { clipsFor, hashOf } from "./render-voice.mjs";
+{
+  const manifest = JSON.parse(readFileSync(new URL("../public/voice/manifest.json", import.meta.url), "utf8"));
+  for (const lang of ["en", "hi"]) {
+    const want = clipsFor(lang);
+    assert.ok(Object.keys(want).length > 40, `${lang}: expected a full set of clips`);
+    for (const [key, { text, voice }] of Object.entries(want)) {
+      const have = manifest[lang]?.[key];
+      assert.ok(have, `${lang}/${key} has no clip: run  node scripts/render-voice.mjs`);
+      assert.equal(have.h, hashOf(voice, text), `${lang}/${key}: the line changed since it was recorded: run  node scripts/render-voice.mjs`);
+      assert.ok(existsSync(new URL(`../public/voice/${have.file}`, import.meta.url)), `${lang}/${key}: file ${have.file} is missing`);
+    }
+    for (const key of Object.keys(manifest[lang] ?? {})) assert.ok(want[key], `${lang}/${key} is a clip for a line that no longer exists`);
+  }
+  assert.ok(clipsFor("en")["route_1.menu"] && clipsFor("en")["route_1.menu"].text.includes("The Menu"), "page-name lines get one clip per page");
+  assert.ok(!clipsFor("en")["finale_2"], "lines with the cat's name (from the URL) are not recorded");
+  assert.ok(!clipsFor("en")["c_silent"], "the silent reply button has no clip");
+  assert.notEqual(clipsFor("en")["c_warm"].voice.speaker, clipsFor("en")["arrive_1"].voice.speaker, "the visitor has a different voice from Mochi");
+}
+
 console.log("selftest: all assertions passed");

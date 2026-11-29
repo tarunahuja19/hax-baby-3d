@@ -8,7 +8,8 @@ import { createEngine, maxPriorityFor } from "./engine";
 import type { Chattiness, Facts } from "./engine";
 import { detectIntent } from "./intents";
 import { suggestRoute } from "./matcher";
-import { getSound, playClip, playPurr, speakBlips } from "./audio";
+import { getSound, playClip, playPurr, playUrl, speakBlips } from "./audio";
+import { clipUrl } from "./voiceClips";
 import { askChat, fetchSpeech, getVoiceStatus } from "./voiceApi";
 import type { VoiceStatus } from "./voiceApi";
 import { onQuestEvent, setMochiEmotion } from "./quest";
@@ -16,6 +17,7 @@ import { currentVisit, forgetMemory, readMemory, rememberFlags, todFor } from ".
 import { catName, normalizePath } from "./seed";
 import { t } from "./strings";
 import { getLang, tr } from "./i18n";
+import type { Lang } from "./i18n";
 
 // The conversation between the visitor and Mochi.
 //  - Mochi's lines come from the rules engine (content/rules.json + strings)
@@ -40,6 +42,8 @@ export type Entry = {
   clip?: { audio: string; mime: string };
   /** Same, still being fetched: the caption shows now, the voice follows. */
   clipPromise?: Promise<{ audio: string; mime: string } | null>;
+  /** A scripted line: its pre-recorded clip (if there is one) is played instead of blips. */
+  voice?: { key: string; lang: Lang };
 };
 
 // Free talk stays small: a visitor gets a handful of AI turns per visit.
@@ -53,6 +57,12 @@ export type Suggestion = { path: string; id: string }; // route id; the button l
 
 const IDLE_AFTER_MS = 35_000;
 const CHOICES: Choice[] = [{ id: "warm" }, { id: "tease" }, { id: "curious" }, { id: "silent" }];
+
+/** Which pre-recorded clip belongs to a line: lines that name a page ("{label}") have one clip per page. */
+function clipKey(lineId: string, routeId?: string): string {
+  const usesLabel = routeId !== undefined && t(lineId, { label: "@@label@@" }).includes("@@label@@");
+  return usesLabel ? `${lineId}.${routeId}` : lineId;
+}
 
 export function useDialogue(path = "/") {
   const [line, setLine] = useState<Entry | null>(null);
@@ -119,7 +129,27 @@ export function useDialogue(path = "/") {
       cur.cancel = h.cancel;
       h.done.then(finish);
     };
-    if (entry.clipPromise) {
+    // a scripted line with a pre-recorded clip: the caption is up, the voice follows; no clip means blips
+    const scripted = !entry.clipPromise && !entry.clip && entry.voice && entry.voice.lang !== "ja" && getSound() ? entry.voice : null;
+    if (scripted) {
+      let stopped = false;
+      cur.cancel = () => {
+        stopped = true;
+      };
+      clipUrl(scripted.lang, scripted.key).then((url) => {
+        if (stopped || current.current !== cur) return;
+        if (url && getSound()) {
+          const h = playUrl(url, () => {
+            if (current.current !== cur) return;
+            const b = speakBlips(entry.text, entry.speaker); // the file would not play: blips instead
+            cur.cancel = b.cancel;
+            b.done.then(finish);
+          });
+          cur.cancel = h.cancel;
+          h.done.then(finish);
+        } else voice(null);
+      });
+    } else if (entry.clipPromise) {
       // The caption is already on screen; the spoken version joins when it
       // arrives. If it fails (or was interrupted), blips take over.
       let stopped = false;
@@ -225,6 +255,7 @@ export function useDialogue(path = "/") {
         specificity: pick.specificity,
         action,
         offerChoices: event.type === "askLooking",
+        voice: { key: clipKey(pick.lineId, event.type === "playerAsk" ? event.routeId : undefined), lang: getLang() },
       });
       // a lesson is a short sequence: the follow-up lines wait their turn
       for (const lineId of pick.follow ?? []) {
@@ -234,6 +265,7 @@ export function useDialogue(path = "/") {
           text: t(lineId, vars),
           emotion: pick.emotion,
           priority: pick.priority,
+          voice: { key: lineId, lang: getLang() },
         });
       }
     },
@@ -241,9 +273,9 @@ export function useDialogue(path = "/") {
   );
 
   const sayAsPlayer = useCallback(
-    (text: string) => {
+    (text: string, voiceKey?: string) => {
       lastActivity.current = Date.now();
-      enqueue({ id: ++nextId.current, speaker: "player", text, priority: 0 });
+      enqueue({ id: ++nextId.current, speaker: "player", text, priority: 0, voice: voiceKey ? { key: voiceKey, lang: getLang() } : undefined });
     },
     [enqueue],
   );
@@ -311,7 +343,7 @@ export function useDialogue(path = "/") {
     (id: ChoiceId) => {
       setChoices(null);
       if (id === "silent") return emit({ type: "playerSilent" }); // silence is a valid reply
-      sayAsPlayer(t(`c_${id}`));
+      sayAsPlayer(t(`c_${id}`), `c_${id}`);
       emit({ type: "playerAsk", intent: id === "warm" ? "lead" : id });
     },
     [emit, sayAsPlayer],
