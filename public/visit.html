@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visit · Kettle &amp; Kitten</title>
+<meta name="description" content="Find Kettle & Kitten at 12 Teapot Lane, Bandra West, Mumbai. Opening hours, map and table booking.">
+<meta property="og:title" content="Visit · Kettle &amp; Kitten">
+<meta property="og:description" content="Find Kettle & Kitten at 12 Teapot Lane, Bandra West, Mumbai. Opening hours, map and table booking.">
+<meta property="og:image" content="/og-image.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/pages.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="/"><img src="/assets/brand/logo-mark.svg" alt="" width="44" height="44">Kettle &amp; Kitten</a><nav aria-label="Main"><ul class="stamps"><li><a class="stamp" href="/">Home</a></li><li><a class="stamp" href="/menu">Menu</a></li><li><a class="stamp" href="/cats">Our Cats</a></li><li><a class="stamp" href="/visit" aria-current="page">Visit</a></li></ul></nav></header>
+<div class="awning" aria-hidden="true"></div>
+<main id="main">
+<h1>Visit us</h1>
+<p class="lead">Find us on a quiet corner of Teapot Lane. Follow the smell of fresh bread.</p>
+<section class="split" aria-labelledby="where">
+<div class="card"><h2 id="where">Find us</h2><address>12 Teapot Lane<br>Bandra West, Mumbai</address><p>Two minutes from the river bridge, next to the little park. Look for the striped awning.</p><img class="map" src="/assets/pages/visit-map.svg" alt="Map of the neighbourhood: a red dotted path leads from a house, across the river bridge to the café marked with a teacup" width="480" height="360"></div>
+<div id="hours" class="hours-wrap"><h2>Opening hours</h2>
+<div class="sign"><img src="/assets/pages/opening-hours-sign.svg" alt="" width="240" height="300"><div class="slot"><p><span>Mon</span> closed<br><small>cat nap day</small></p><p><span>Tue–Fri</span> 8–20</p><p><span>Sat–Sun</span> 9–21</p></div></div>
+<p class="sr-note">Open Tuesday to Friday 8am to 8pm, Saturday and Sunday 9am to 9pm. Closed Mondays.</p></div>
+</section>
+<section id="book" class="card" aria-labelledby="book-h"><h2 id="book-h">Book a table</h2>
+<form id="bookform"><div class="fields">
+<label>Your name<input name="name" required autocomplete="name"></label>
+<label>Date<input type="date" name="date" required></label>
+<label>Time<select name="time" required><option value="">Choose a time</option><option>10:00</option><option>12:00</option><option>14:00</option><option>16:00</option><option>18:00</option><option>19:30</option></select></label>
+<label>Party size<input type="number" name="size" min="1" max="8" value="2" required></label></div>
+<label class="check"><input type="checkbox" name="cats"> Sit with the cats</label>
+<button class="btn" type="submit">Book my table</button></form>
+<p id="confirm" role="status" aria-live="polite"></p></section>
+</main>
+<footer class="site-footer"><p>Kettle &amp; Kitten · 12 Teapot Lane, Bandra West, Mumbai · Closed Mondays for cat naps.</p><small>Fonts: Fraunces, Nunito, Caveat (SIL OFL). 3D models: Poly Haven (CC0).</small></footer>
+<script>
+document.getElementById("bookform").addEventListener("submit",function(e){e.preventDefault();var f=e.target,n=f.name.value.trim()||"friend";
+document.getElementById("confirm").textContent="Thank you, "+n+"! We saved a table for "+f.size.value+" on "+f.date.value+" at "+f.time.value+(f.cats.checked?", right beside the cats":"")+". See you soon.";});
+</script>
+</body>
+</html>

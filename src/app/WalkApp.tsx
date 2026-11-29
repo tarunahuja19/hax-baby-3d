@@ -1,0 +1,164 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { Component, useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import StoryMode from "./StoryMode";
+import DialoguePanel from "./DialoguePanel";
+import MusicPlayer from "./MusicPlayer";
+import QuestHud from "./QuestHud";
+import { onQuestEvent, resetQuest } from "../lib/quest";
+import { COUNT_AFTER_MS, markVisit, useVisit } from "../lib/visits";
+import { tr, useLang } from "../lib/i18n";
+import type { SceneProps } from "../world/Scene";
+import type { TouchInput } from "../lib/FirstPerson";
+
+// The 3D neighbourhood behind the café (our walking game). It lives at /walk and normally runs
+// inside a full-screen frame opened by the error page's "Step out back" button. Closing it tells
+// the page around it (postMessage) to remove the frame; opened on its own it goes back or home.
+
+const Scene = dynamic<SceneProps>(() => import("../world/Scene"), {
+  ssr: false,
+  loading: () => <p className="overlay-msg">{tr("card.loading")}</p>,
+});
+
+type Mode = "world" | "story";
+
+class Boundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onError();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+function hasWebGL(): boolean {
+  try {
+    const c = document.createElement("canvas");
+    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
+/** Leave the walk: ask the page around us to close the frame, or go back / home when opened alone. */
+function leave() {
+  try {
+    if (window.parent !== window) {
+      window.parent.postMessage({ kk: "close" }, window.location.origin);
+      return;
+    }
+  } catch {
+    /* fall through */
+  }
+  if (history.length > 1 && document.referrer) history.back();
+  else window.location.assign("/");
+}
+
+export default function WalkApp({ path }: { path: string }) {
+  const { tod } = useVisit();
+  const lang = useLang();
+  const [mode, setMode] = useState<Mode>("world");
+  const [caps, setCaps] = useState<{ webgl: boolean; calm: boolean } | null>(null);
+  const [notice, setNotice] = useState<string | undefined>();
+  const touchRef = useRef<TouchInput>({ forward: false });
+
+  useEffect(() => {
+    // links inside the walk (home, menu, the door) must leave the frame, not load inside it
+    const base = document.createElement("base");
+    base.target = "_top";
+    document.head.appendChild(base);
+    const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches || !!nav.connection?.saveData;
+    const webgl = hasWebGL();
+    setCaps({ webgl, calm });
+    resetQuest(); // a fresh quest every time the walk opens
+    if (!webgl || calm) setMode("story"); // read-along first for reduced motion, Save-Data or no WebGL
+    return () => base.remove();
+  }, []);
+
+  // A visit counts after 30 s here or when the door is opened.
+  useEffect(() => {
+    const t = setTimeout(markVisit, COUNT_AFTER_MS);
+    const off = onQuestEvent((e) => e.type === "doorOpen" && markVisit());
+    return () => {
+      clearTimeout(t);
+      off();
+    };
+  }, []);
+
+  const modeRef = useRef<Mode>("world");
+  modeRef.current = mode;
+  const failToStory = useCallback(() => {
+    if (modeRef.current !== "world") return;
+    setNotice(tr("w.fail"));
+    setMode("story");
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && leave();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  if (!caps) return <p className="overlay-msg">{tr("card.loading")}</p>;
+
+  return (
+    <div className={`overlay${mode === "world" ? " world" : ""}`} role="region" aria-label={mode === "world" ? tr("w.region", {}, lang) : tr("s.aria", {}, lang)}>
+      <div className="overlay-bar">
+        <a className="btn" href="/" target="_top">
+          {tr("card.back", {}, lang)}
+        </a>
+        <button type="button" className="btn secondary" onClick={leave}>
+          {tr("ui.close", {}, lang)}
+        </button>
+        {mode === "world" && (
+          <button type="button" className="btn secondary" onClick={() => setMode("story")}>
+            {tr("ui.storyBtn", {}, lang)}
+          </button>
+        )}
+      </div>
+
+      <MusicPlayer tod={tod} />
+
+      {mode === "story" && (
+        <div className="overlay-scroll">
+          <StoryMode onClose={leave} notice={notice} />
+        </div>
+      )}
+
+      {mode === "world" && (
+        <>
+          <p className="sr-only" role="status">
+            {tr("w.status", {}, lang)}
+          </p>
+          <div className="overlay-canvas" tabIndex={0} aria-label={tr("w.canvas", {}, lang)}>
+            <Boundary onError={failToStory}>
+              <Scene path={path} reducedMotion={caps.calm} touchRef={touchRef} onFail={failToStory} tod={tod} />
+            </Boundary>
+            <QuestHud />
+            <div className="overlay-hud">
+              <button
+                type="button"
+                className="btn hud-walk"
+                aria-label={tr("w.holdAria", {}, lang)}
+                onPointerDown={() => (touchRef.current.forward = true)}
+                onPointerUp={() => (touchRef.current.forward = false)}
+                onPointerLeave={() => (touchRef.current.forward = false)}
+                onPointerCancel={() => (touchRef.current.forward = false)}
+              >
+                {tr("w.holdWalk", {}, lang)}
+              </button>
+            </div>
+          </div>
+          <DialoguePanel path={path} />
+        </>
+      )}
+    </div>
+  );
+}

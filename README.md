@@ -1,5 +1,14 @@
 # Kettle & Kitten: a 3D 404 page
 
+> **This branch (`combined`) = the static website and error page from `claude/ecstatic-fermi-ysv1gp` + our 3D walking game and voice from `main`.**
+>
+> - **Website:** `/`, `/menu`, `/cats`, `/visit` are the plain HTML pages in `public/` (served by rewrites in `next.config.ts`).
+> - **Error page:** every address that matches nothing is answered with a real **HTTP 404** by `/lost-page`, which serves `public/lost.html` (the café counter with Postmaster Mochi asleep on the letter). The address in the browser stays the one that was typed.
+> - **The 3D game:** the error page's **Step out back →** button opens `/walk` (our walking neighbourhood, quest, voice and translations) in a full-screen frame; Close returns to the error page, and the door / "Back to the café" take the whole window to `/`.
+> - **Voice and AI:** the `/api/mochi/*` routes are unchanged.
+> - Run `powershell scripts/check-404.ps1` against `npm run start` to verify the statuses.
+
+
 > haX.baby 404 Hackathon · world: **FILE 04-B · Cute** · 24-hour sprint, 29–30 Nov 2026
 
 **Live site:** _add the deployed URL here_ · try a missing page such as `/adopt/biscuit` or `/deep/missing/route`.

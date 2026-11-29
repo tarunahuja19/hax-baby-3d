@@ -165,7 +165,14 @@ export function openDoor() {
 export function goHome(reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches) {
   if (state.leaving) return;
   set({ leaving: true });
-  setTimeout(() => window.location.assign("/"), reduced ? 120 : 900);
+  // the walk usually runs in a frame on the error page: take the whole window home
+  setTimeout(() => {
+    try {
+      (window.top ?? window).location.assign("/");
+    } catch {
+      window.location.assign("/");
+    }
+  }, reduced ? 120 : 900);
 }
 
 /** "Where next?": walk to the nearest unfound spot, or to the empty lot at the end. */
