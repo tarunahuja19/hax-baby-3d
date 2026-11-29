@@ -68,6 +68,7 @@ export function useDialogue(path = "/") {
   const logRef = useRef<Entry[]>([]);
   logRef.current = log;
   const freeTalkRef = useRef(false);
+  const hintShown = useRef(false);
   freeTalkRef.current = freeTalk;
   const voiceRef = useRef<VoiceStatus>(voice);
   voiceRef.current = voice;
@@ -295,9 +296,14 @@ export function useDialogue(path = "/") {
         }
         setThinking(false);
       }
+      // A scripted answer spoken in blips: once per visit, point at the opt-in that gives a real voice.
+      if (hit.intent === "unknown" && !freeTalkRef.current && voiceRef.current.chat && !hintShown.current) {
+        hintShown.current = true;
+        setNotice(tr("dlg.freeHint"));
+      }
       emit({ type: "playerAsk", intent: hit.intent, routeId: hit.intent === "route" ? hit.routeId : undefined });
     },
-    [emit, enqueue, sayAsPlayer],
+    [emit, enqueue, sayAsPlayer, setNotice],
   );
 
   const choose = useCallback(
