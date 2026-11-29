@@ -71,7 +71,8 @@ const NATIVE = { hi: /[ऀ-ॿ]/, ja: /[぀-ヿ㐀-鿿]/ } as const;
  * a reply is rejected so the page falls back to Mochi's scripted line.
  */
 export function scriptOk(text: string, lang: "en" | "hi" | "ja"): boolean {
-  if (lang === "en") return true;
+  // English: a reply written in Hindi or Japanese is wrong for a visitor who chose English
+  if (lang === "en") return !/[ऀ-ॿ぀-ヿ㐀-鿿]/.test(text);
   if (!ALLOWED[lang].test(text)) return false; // another script (or a Latin word) slipped in
   return NATIVE[lang].test(text);
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { tr, useLang } from "../lib/i18n";
+import { getLang, tr, useLang } from "../lib/i18n";
 import { transcribe } from "../lib/voiceApi";
 
 // Push-to-talk. The microphone is requested ONLY when this button is pressed
@@ -96,7 +96,7 @@ export default function MicButton({
         return;
       }
       setState("working");
-      const text = await transcribe(blob);
+      const text = await transcribe(blob, getLang());
       if (!alive.current) return;
       setState("idle");
       if (text) onText(text);

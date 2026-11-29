@@ -29,9 +29,10 @@ async function post<T>(path: string, init: RequestInit, timeoutMs = 10_000): Pro
 }
 
 /** Mic audio -> text (Sarvam). Null on any failure. */
-export async function transcribe(blob: Blob): Promise<string | null> {
+export async function transcribe(blob: Blob, lang: Lang = "en"): Promise<string | null> {
   const form = new FormData();
   form.append("audio", blob, "speech");
+  form.append("lang", lang);
   const j = await post<{ text: string }>("/api/mochi/stt", { body: form }, 15_000);
   return j?.text?.trim() || null;
 }

@@ -16,7 +16,7 @@ import { onQuestEvent, setMochiEmotion } from "./quest";
 import { currentVisit, forgetMemory, readMemory, rememberFlags, todFor } from "./visits";
 import { catName, normalizePath } from "./seed";
 import { t } from "./strings";
-import { getLang, tr } from "./i18n";
+import { getLang, tr, useLang } from "./i18n";
 import type { Lang } from "./i18n";
 
 // The conversation between the visitor and Mochi.
@@ -354,6 +354,24 @@ export function useDialogue(path = "/") {
     Object.keys(readMemory().flags).forEach((k) => delete facts.current[k]);
     forgetMemory();
   }, []);
+
+  // A new language: drop everything said in the old one (playing and queued), clear the old
+  // reply buttons, and greet in the new language so it is clear which one Mochi speaks now.
+  const lang = useLang();
+  const seenLang = useRef(lang);
+  useEffect(() => {
+    if (seenLang.current === lang) return;
+    seenLang.current = lang;
+    queue.current = [];
+    current.current?.cancel();
+    current.current = null;
+    setSpeaking(false);
+    setChoices(null);
+    setSuggestion(null);
+    const before = nextId.current;
+    emit({ type: "playerAsk", intent: "hello" });
+    if (nextId.current === before) setLine(null); // she stayed quiet: do not leave a line in the old language
+  }, [lang, emit]);
 
   const pet = useCallback(() => {
     playPurr(1.3); // a soft purr (silent while Sound is Off)

@@ -43,6 +43,11 @@ function ensureCtx(): AudioContext | null {
   }
 }
 
+/** One voice at a time: starting any speech first stops whatever is still speaking. */
+function stopAllSpeech() {
+  [...active].forEach((cancel) => cancel());
+}
+
 /** Call from a click/keypress handler only. */
 export function setSound(on: boolean) {
   enabled = on;
@@ -120,6 +125,7 @@ export function playClip(base64: string, mime: string): { done: Promise<void>; c
   let url = "";
   let audio: HTMLAudioElement | null = null;
   let safety: ReturnType<typeof setTimeout> | undefined;
+  stopAllSpeech();
 
   const cancel = () => {
     if (safety) clearTimeout(safety);
@@ -161,6 +167,7 @@ export function playUrl(url: string, onFail: () => void): { done: Promise<void>;
   let audio: HTMLAudioElement | null = null;
   let safety: ReturnType<typeof setTimeout> | undefined;
   let settled = false;
+  stopAllSpeech();
 
   const stop = () => {
     settled = true;
@@ -204,6 +211,7 @@ export function playUrl(url: string, onFail: () => void): { done: Promise<void>;
  */
 export function speakBlips(text: string, voice: Voice): { done: Promise<void>; cancel: () => void } {
   const { blips, total } = plan(text, voice);
+  stopAllSpeech();
   const c = enabled ? ensureCtx() : null;
   const nodes: OscillatorNode[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;

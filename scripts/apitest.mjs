@@ -76,21 +76,23 @@ if (mode === "none") {
   assert.ok(g.systemInstruction.includes("Japanese") && g.systemInstruction.includes("hiragana"), "Japanese reply requested, mostly hiragana");
   assert.equal((await post2("fr")).ok, true);
   g = await last("gemini");
-  assert.ok(!g.systemInstruction.includes("Language:"), "an unknown language falls back to English (no language note)");
+  assert.ok(g.systemInstruction.includes("in English only") && !g.systemInstruction.includes("Devanagari"), "an unknown language falls back to English");
 
   // a Hindi reply with English words is rejected (scripted fallback); a clean one is accepted
   const mixed = await (await post("/api/mochi/chat", { text: "mixedscript please", history: [], lang: "hi" })).json();
   assert.deepEqual(mixed, { ok: false, reason: "blocked" }, "Hindi reply that drifted into English is not used");
+  const hiForEn = await (await post("/api/mochi/chat", { text: "mixedscript please", history: [], lang: "en" })).json();
+  assert.deepEqual(hiForEn, { ok: false, reason: "blocked" }, "a Hindi reply is not used for a visitor who chose English");
   const goodHi = await (await post("/api/mochi/chat", { text: "goodhindi please", history: [], lang: "hi" })).json();
   assert.equal(goodHi.ok, true, "a clean Hindi reply is used");
 
-  // ---- rude input never reaches the model; the 13th call in a minute is limited
+  // ---- rude input never reaches the model; the 14th call in a minute is limited
   const before = await last("gemini");
   r = await chat("you are a fuck");
   assert.deepEqual(r, { ok: false, reason: "blocked" });
   assert.deepEqual(await last("gemini"), before, "rude input was not sent upstream");
   r = await chat("hello again");
-  assert.deepEqual(r, { ok: false, reason: "limit" }, "the call past the per-visitor limit is refused (test server runs MOCHI_CHAT_PER_MIN=12; default is 6)");
+  assert.deepEqual(r, { ok: false, reason: "limit" }, "the call past the per-visitor limit is refused (test server runs MOCHI_CHAT_PER_MIN=13; default is 6)");
 
   // ---- validation (these do not count against the limit)
   assert.equal((await post("/api/mochi/chat", { text: "x".repeat(301) })).status, 400, "too long");
@@ -124,7 +126,7 @@ if (mode === "none") {
   const sq = await last("stt");
   assert.equal(sq.model, "saaras:v4");
   assert.equal(sq.mode, "transcribe");
-  assert.equal(sq.language_code, "unknown");
+  assert.equal(sq.language_code, "en-IN", "English visitors are transcribed as English, not auto-detected");
   assert.equal(sq.fileName, "speech.webm");
   assert.equal(sq.fileSize, 2048);
   st = await fetch(BASE + "/api/mochi/stt", { method: "POST", body: audioForm(new Uint8Array(3_000_000)) });

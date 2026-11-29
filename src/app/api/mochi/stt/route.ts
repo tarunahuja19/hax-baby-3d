@@ -13,8 +13,12 @@ export async function POST(req: Request) {
   if (!admit("stt", visitor)) return Response.json({ ok: false, reason: "limit" }, { headers: NO_STORE });
 
   let file: FormDataEntryValue | null = null;
+  let lang: "en" | "hi" | "ja" = "en";
   try {
-    file = (await req.formData()).get("audio");
+    const form = await req.formData();
+    file = form.get("audio");
+    const l = form.get("lang");
+    if (l === "hi" || l === "ja") lang = l;
   } catch {
     return Response.json({ ok: false, reason: "bad_input" }, { status: 400, headers: NO_STORE });
   }
@@ -22,6 +26,6 @@ export async function POST(req: Request) {
     return Response.json({ ok: false, reason: "bad_input" }, { status: 400, headers: NO_STORE });
   }
   const ext = /mp4|aac|m4a/.test(file.type) ? "m4a" : /ogg/.test(file.type) ? "ogg" : /wav/.test(file.type) ? "wav" : "webm";
-  const out = await transcribe(file, `speech.${ext}`);
+  const out = await transcribe(file, `speech.${ext}`, lang);
   return Response.json(out, { headers: NO_STORE });
 }

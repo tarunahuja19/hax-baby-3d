@@ -46,14 +46,18 @@ export function admit(kind: Kind, visitor: string): boolean {
 }
 
 // ------------------------------------------------------------------ STT
-export async function transcribe(audio: Blob, filename: string): Promise<{ ok: true; text: string } | Fail> {
+// Sarvam speech codes for the visitor's language. A fixed language stops an Indian-accented English
+// sentence being written down as Hindi (and then answered in Hindi). Japanese is not supported: auto-detect.
+const STT_LANG: Record<ApiLang, string> = { en: "en-IN", hi: "hi-IN", ja: "unknown" };
+
+export async function transcribe(audio: Blob, filename: string, lang: ApiLang = "en"): Promise<{ ok: true; text: string } | Fail> {
   const key = env("SARVAM_API_KEY");
   if (!key) return { ok: false, reason: "not_configured" };
   const form = new FormData();
   form.append("file", audio, filename);
   form.append("model", env("SARVAM_STT_MODEL") || "saaras:v4");
   form.append("mode", "transcribe");
-  form.append("language_code", "unknown"); // auto-detect English / Hindi / ...
+  form.append("language_code", STT_LANG[lang]);
   try {
     const res = await fetch(`${SARVAM()}/speech-to-text`, {
       method: "POST",
@@ -127,7 +131,8 @@ export type ChatTurn = { role: "you" | "mochi"; text: string };
 // Added to the system prompt for the visitor's language. Only the "text" value is
 // translated; "emotion" and "route" stay as the fixed English ids the code validates.
 const LANGUAGE_NOTE: Record<ApiLang, string> = {
-  en: "",
+  en: `
+Language: write the "text" value in English only, even if the visitor writes in another language. Keep "emotion" and "route" exactly as given, in English.`,
   hi: `\nLanguage: write the "text" value in natural, warm Hindi in Devanagari, using the casual "तुम" form (never the stiff "आप"). Avoid verb forms that assume the visitor's gender. Use ONLY Devanagari script in the text: no English words and no Latin letters. Page names in Hindi: "home" = कैफ़े में वापस, "menu" = मेन्यू, "cats" = हमारी बिल्लियाँ, "visit" = हमसे मिलने आओ. Write the cat sound as "म्रप". Keep "emotion" and "route" exactly as given, in English.`,
   ja: `\nLanguage: write the "text" value in natural, friendly Japanese in plain (non-polite) form with endings like ね and よ, mostly hiragana, and no cat-speech sentence endings such as なのだ. Use ONLY Japanese script in the text: no English words, no Latin letters and no other scripts. Page names in Japanese: "home" = カフェ, "menu" = メニュー, "cats" = ねこたち, "visit" = お店のご案内. For a cat sound use "んにゃ" or "みゃう" only as an occasional interjection. Keep "emotion" and "route" exactly as given, in English.`,
 };

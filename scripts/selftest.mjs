@@ -243,7 +243,9 @@ assert.equal(globalAllow("chat", 2, 1_000_000), false, "global daily cap");
 assert.ok(globalAllow("chat", 2, 1_000_000 + 2 * 86_400_000), "cap resets next day");
 
 // replies must be in the requested script
-assert.ok(scriptOk("Mrrp! Hello there.", "en"), "English is always fine");
+assert.ok(scriptOk("Mrrp! Hello there, welcome to the café.", "en"), "plain English (even with an accent) is fine for English");
+assert.equal(scriptOk("म्रप! नमस्ते, कैफ़े में स्वागत है।", "en"), false, "a Hindi reply is rejected for a visitor who chose English");
+assert.equal(scriptOk("こんにちは！メニューをみてね。", "en"), false, "a Japanese reply is rejected for a visitor who chose English");
 assert.ok(scriptOk("म्रप! नमस्ते, कैफ़े में स्वागत है।", "hi"), "Hindi in Devanagari");
 assert.ok(scriptOk("んにゃ、こんにちは！メニューをみてね。", "ja"), "Japanese in kana/kanji");
 assert.ok(scriptOk("तुम्हें 404 क्यों दिखा? ठीक है।", "hi"), "digits are fine");
