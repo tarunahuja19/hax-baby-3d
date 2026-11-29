@@ -78,6 +78,98 @@ button:focus-visible {
   padding: 16px;
 }
 
+/* ---- the café counter scene (404 first screen) ---- */
+.scene {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  margin: 0 0 14px;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+}
+.scene img {
+  position: absolute;
+  display: block;
+  height: auto;
+  user-select: none;
+  pointer-events: none;
+}
+.scene img[hidden] {
+  display: none;
+}
+.scene-mochi {
+  transform-origin: 50% 92%;
+  animation: breathe 4.2s ease-in-out infinite;
+}
+.scene-postmark {
+  transform: rotate(-9deg);
+  opacity: 0.92;
+}
+.scene-steam {
+  opacity: 0;
+  animation: steam-rise 3.4s ease-out infinite;
+}
+.scene-bell {
+  position: absolute;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.scene-bell:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.012, 1.02);
+  }
+}
+@keyframes steam-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.6);
+  }
+  25% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-46px) scale(1.2);
+  }
+}
+
+/* ---- postage-stamp links ---- */
+.stamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 14px;
+}
+.stamp-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 64px;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.stamp-link img {
+  width: 56px;
+  height: auto;
+  transition: transform 0.15s;
+}
+.stamp-link:hover img,
+.stamp-link:focus-visible img {
+  transform: rotate(-4deg) translateY(-2px);
+}
+
 .postmark {
   display: inline-block;
   border: 2.5px solid var(--ink);
@@ -121,9 +213,129 @@ button:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
-  padding: 0 0 16px;
+  padding: 0;
   margin: 0;
   list-style: none;
+}
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+}
+.site-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 0 0 14px;
+}
+.site-logo img {
+  display: block;
+  width: 200px;
+  height: auto;
+}
+
+/* ---- real pages ---- */
+.page-hero img,
+.visit-map img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  margin-bottom: 12px;
+}
+.menu-grid,
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.menu-item,
+.cat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  font-size: 0.95rem;
+}
+.menu-item img {
+  width: 100%;
+  max-width: 120px;
+  height: auto;
+  margin: 0 auto;
+}
+.portrait {
+  position: relative;
+}
+.portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.portrait-name {
+  position: absolute;
+  left: 15%;
+  top: 78.4%;
+  width: 70%;
+  height: 12.8%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Gaegu", "Caveat", cursive;
+  font-weight: 700;
+  font-size: clamp(1rem, 4.6vw, 1.3rem);
+  line-height: 1;
+}
+.visit-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+.hours {
+  position: relative;
+  max-width: 240px;
+  margin: 0 auto;
+}
+.hours img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.hours-text {
+  position: absolute;
+  left: 23.3%;
+  top: 38.7%;
+  width: 53.3%;
+  height: 41.3%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #f3ead8; /* chalk */
+  font-family: "Caveat", "Gaegu", cursive;
+  font-size: clamp(1rem, 4.6vw, 1.3rem);
+  line-height: 1.15;
+}
+@media (min-width: 640px) {
+  .menu-grid,
+  .cat-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .visit-row {
+    grid-template-columns: 240px 1fr;
+    align-items: start;
+  }
 }
 
 .sr-only {
@@ -236,6 +448,22 @@ button:focus-visible {
 }
 .quest-tag li.got {
   background: var(--apricot);
+  padding: 0;
+  overflow: hidden;
+}
+.quest-tag li img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.icon-btn {
+  gap: 8px;
+}
+.icon-btn img {
+  display: block;
+  width: 26px;
+  height: 26px;
+  flex: none;
 }
 .quest-actions {
   position: absolute;
@@ -411,12 +639,65 @@ button:focus-visible {
   font-size: 0.95rem;
   margin-top: 16px;
 }
-.panel-art {
-  display: block;
+.panel-frame {
+  position: relative;
   width: 100%;
-  height: auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--paper);
   border: 2.5px solid var(--ink);
   border-radius: 12px;
+  padding: 10px;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.panel-frame img {
+  display: block;
+  height: auto;
+  max-width: 100%;
+}
+.panel-frame.street {
+  padding: 10px 10px 0;
+  gap: 0;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.panel-frame.street img {
+  width: auto;
+  max-width: none;
+}
+.panel-frame.letters {
+  align-items: center;
+  gap: 4px;
+}
+.panel-frame.letters img {
+  width: 24%;
+}
+.panel-frame.postcard {
+  padding: 0;
+  display: block;
+  aspect-ratio: 3 / 2;
+}
+.panel-frame.postcard > img {
+  width: 100%;
+}
+.postcard-cat {
+  position: absolute;
+  aspect-ratio: 1;
+}
+.postcard-cat svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.panel-frame.door img {
+  width: 46%;
+  max-height: 300px;
+  object-fit: contain;
+}
+/* the café scene inside a panel keeps its own frame */
+.story > .scene {
   margin-bottom: 12px;
 }
 .btn[disabled] {

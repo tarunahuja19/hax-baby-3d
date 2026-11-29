@@ -98,7 +98,7 @@ node scripts/livetest.mjs status        # REAL keys: status | tts | chat | stt (
 
 ## Tech
 
-Next.js 16 (App Router) · React 19 · TypeScript · three.js r187 · React Three Fiber 9 · deployed on Vercel. No physics engine, no model files: the world is built from simple shapes in code, toon-shaded, under ~50 draw calls.
+Next.js 16 (App Router) · React 19 · TypeScript · three.js r187 · React Three Fiber 9 · deployed on Vercel. No physics engine and no 3D model files. The world is a paper diorama: the hand-drawn pencil-style SVG cutouts in `public/assets/world` are extruded into thin cards at runtime (`src/lib/three/loadCutout.ts`) and **merged by material** (`src/world/mergeCutout.ts`) so each piece costs a few draw calls (about 60 to 110 in total). Quest props and Mochi are the pencil drawings as stand-up cards. Simple toon-shaded shapes in code appear instantly and remain as the fallback if the art cannot load. The art loads only when the visitor presses "Step out back".
 
 ```
 src/app/            pages, the 404, HUD, dialogue panel, API routes (api/mochi/*)
@@ -126,4 +126,4 @@ No trackers, analytics, crypto miners, pop-ups or hidden requests.
 
 ## Known gaps (so far)
 
-Visit memory (sunset on the 2nd visit, night on the 3rd), the Hindi and Japanese translations, pre-recorded voice lines, the postcard photo mode and the full integration of the pencil-style art into the 3D scene and 404 card are not finished yet. The code paths above that are described as working were verified in a browser at 360 px and 1440 px and by the scripts in `scripts/`.
+Visit memory (sunset on the 2nd visit, night on the 3rd), the Hindi and Japanese translations, pre-recorded voice lines, the postcard photo mode, the corkboard / punch card / night-shift extras, and street signs showing the URL's path segments are not finished yet. The pencil-style art is wired into the 404 card, Story mode, the four real pages, the HUD, the sounds and the 3D world. The code paths described above as working were verified in a browser at 360 px and by the scripts in `scripts/`.

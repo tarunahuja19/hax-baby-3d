@@ -177,6 +177,7 @@ export default function FirstPerson({ touchRef, reducedMotion, radius, start }: 
     }
     player.x = x;
     player.z = z;
+    player.moving = Math.hypot(vel.current.x, vel.current.z) > 0.4;
     camera.position.set(x, start[1], z); // constant eye height: no bob
     camera.rotation.set(pitch.current, yaw.current, 0);
   });

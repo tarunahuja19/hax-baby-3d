@@ -30,7 +30,11 @@ export default function PathNote() {
       You asked for <strong>{shown}</strong>.{" "}
       {hit ? (
         <>
-          Did you mean <Link href={hit.route.path}>{hit.route.label}</Link>?
+          Did you mean{" "}
+          <Link href={hit.route.path} prefetch={false}>
+            {hit.route.label}
+          </Link>
+          ?
         </>
       ) : (
         <>{catName(info)} was adopted! The page you wanted isn&apos;t here anymore.</>

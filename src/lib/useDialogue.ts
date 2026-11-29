@@ -8,10 +8,10 @@ import { createEngine, maxPriorityFor } from "./engine";
 import type { Chattiness, Facts } from "./engine";
 import { detectIntent } from "./intents";
 import { suggestRoute } from "./matcher";
-import { getSound, playClip, speakBlips } from "./audio";
+import { getSound, playClip, playPurr, speakBlips } from "./audio";
 import { askChat, fetchSpeech, getVoiceStatus } from "./voiceApi";
 import type { VoiceStatus } from "./voiceApi";
-import { onQuestEvent } from "./quest";
+import { onQuestEvent, setMochiEmotion } from "./quest";
 import { catName, normalizePath } from "./seed";
 import { t } from "./strings";
 
@@ -108,8 +108,10 @@ export function useDialogue(path = "/") {
       const r = (routes as RouteInfo[]).find((x) => x.id === (entry.action as { routeId: string }).routeId);
       setSuggestion(r ? { path: r.path, label: r.label } : null);
     }
+    if (entry.speaker === "mochi") setMochiEmotion(entry.emotion ?? "calm"); // her drawing in the world follows her mood
     const finish = () => {
       if (current.current !== cur) return; // interrupted or replaced
+      setMochiEmotion("calm");
       current.current = null;
       setSpeaking(false);
       window.setTimeout(() => playNextRef.current(), 450);
@@ -306,7 +308,10 @@ export function useDialogue(path = "/") {
     [emit, sayAsPlayer],
   );
 
-  const pet = useCallback(() => emit({ type: "pet" }), [emit]);
+  const pet = useCallback(() => {
+    playPurr(1.3); // a soft purr (silent while Sound is Off)
+    emit({ type: "pet" });
+  }, [emit]);
 
   const skip = useCallback(() => {
     const cur = current.current;

@@ -1,18 +1,31 @@
-"use client";
+﻿"use client";
 
 import { useSyncExternalStore } from "react";
+import {
+  bellDing,
+  getAudio,
+  musicBoxChord,
+  musicBoxMelody,
+  musicBoxNote,
+  paperRustle,
+  purr,
+  resume,
+  setMuted,
+  stampThunk,
+} from "./audio/sfx";
 
-// Procedural blip voices (Animal Crossing / Undertale style), zero audio files.
-//  - SILENT until the visitor clicks a Sound toggle (browser policy + hackathon rule)
-//  - AudioContext is created/resumed ONLY inside that click
-//  - every function degrades to "no sound" instead of throwing
+// Sound for the whole site. Two layers share ONE AudioContext (Jemin's sfx module):
+//  - blip voices for Mochi and the player (below), zero audio files
+//  - his procedural effects: music-box notes, bell, purr, paper rustle, stamp thunk
+// Rules: SILENT until the visitor clicks a Sound toggle (browser policy + hackathon
+// rule); the context is created/resumed ONLY inside that click; every function
+// degrades to "no sound" instead of throwing.
 //  - Mochi: high, soft triangle blips that bend down at the end ("mrrp")
 //  - Player: lower, rounder sine blips
 
 type Voice = "mochi" | "player";
 type Listener = () => void;
 
-let ctx: AudioContext | null = null;
 let enabled = false;
 const listeners = new Set<Listener>();
 const active = new Set<() => void>(); // cancel fns of in-flight speech
@@ -21,24 +34,21 @@ function emit() {
   listeners.forEach((l) => l());
 }
 
+/** The shared context (only asked for while Sound is On). */
 function ensureCtx(): AudioContext | null {
-  if (ctx) return ctx;
   try {
-    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AC) return null;
-    ctx = new AC();
+    return getAudio()?.ctx ?? null;
   } catch {
-    ctx = null;
+    return null;
   }
-  return ctx;
 }
 
 /** Call from a click/keypress handler only. */
 export function setSound(on: boolean) {
   enabled = on;
+  setMuted(!on);
   if (on) {
-    const c = ensureCtx();
-    c?.resume().catch(() => {});
+    void resume(); // unlocks the shared engine inside the user's click
   } else {
     [...active].forEach((cancel) => cancel());
   }
@@ -60,63 +70,15 @@ export function useSound(): [boolean, () => void] {
   return [on, () => setSound(!enabled)];
 }
 
-// ---- quest sounds: a music-box note per letter; all four make a chord ----
-const NOTES: Record<string, number> = { H: 523.25, O: 659.25, M: 783.99, E: 1046.5 }; // C5 E5 G5 C6
-
-function bell(freq: number, delay = 0, level = 1, dur = 1.3) {
-  const c = enabled ? ensureCtx() : null;
-  if (!c) return;
-  try {
-    if (c.state === "suspended") c.resume().catch(() => {});
-    const t0 = c.currentTime + 0.02 + delay;
-    const out = c.createGain();
-    out.gain.setValueAtTime(0.0001, t0);
-    out.gain.exponentialRampToValueAtTime(0.16 * level, t0 + 0.01);
-    out.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    out.connect(c.destination);
-    [[freq, 1], [freq * 2.01, 0.35]].forEach(([f, g]) => {
-      const o = c.createOscillator();
-      const og = c.createGain();
-      o.type = "sine";
-      o.frequency.value = f;
-      og.gain.value = g;
-      o.connect(og).connect(out);
-      o.start(t0);
-      o.stop(t0 + dur + 0.05);
-    });
-  } catch {
-    /* silent fallback */
-  }
-}
-
-export function playLetterNote(letter: string) {
-  const f = NOTES[letter];
-  if (f) bell(f);
-}
-export function playChord() {
-  Object.values(NOTES).forEach((f, i) => bell(f, i * 0.07, 0.7, 2));
-}
-/** Soft rubber-stamp thunk for the wax-seal door. */
-export function playThunk() {
-  const c = enabled ? ensureCtx() : null;
-  if (!c) return;
-  try {
-    const t0 = c.currentTime + 0.01;
-    const o = c.createOscillator();
-    const g = c.createGain();
-    o.type = "sine";
-    o.frequency.setValueAtTime(140, t0);
-    o.frequency.exponentialRampToValueAtTime(55, t0 + 0.14);
-    g.gain.setValueAtTime(0.3, t0);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
-    o.connect(g).connect(c.destination);
-    o.start(t0);
-    o.stop(t0 + 0.22);
-  } catch {
-    /* silent fallback */
-  }
-}
-
+// ---- quest and world sounds (Jemin's sfx): all are no-ops while Sound is Off ----
+const LETTER_INDEX: Record<string, number> = { H: 0, O: 1, M: 2, E: 3 };
+export const playLetterNote = (letter: string) => enabled && musicBoxNote(LETTER_INDEX[letter] ?? 0);
+export const playChord = () => enabled && musicBoxChord(); // all four letters
+export const playMelody = () => enabled && musicBoxMelody(); // the finale lullaby
+export const playThunk = () => enabled && stampThunk(); // wax-seal door
+export const playBell = () => enabled && bellDing(); // café counter bell
+export const playRustle = () => enabled && paperRustle(); // paper pickup
+export const playPurr = (seconds = 1.6) => (enabled ? purr(seconds) : null); // petting Mochi
 const CFG: Record<Voice, { base: number; wave: OscillatorType; step: number }> = {
   mochi: { base: 640, wave: "triangle", step: 0.058 },
   player: { base: 300, wave: "sine", step: 0.062 },
@@ -134,10 +96,10 @@ function plan(text: string, voice: Voice) {
   for (const ch of [...text]) {
     if (/[\p{L}\p{N}]/u.test(ch)) {
       const code = ch.toLowerCase().charCodeAt(0);
-      blips.push({ t, f: base * Math.pow(2, ((code % 9) - 4) / 30) }); // about ±10% pitch wobble
+      blips.push({ t, f: base * Math.pow(2, ((code % 9) - 4) / 30) }); // about Â±10% pitch wobble
       t += step;
     } else if (/[,;:]/.test(ch)) t += step * 2;
-    else if (/[.!?…]/.test(ch)) t += step * 4;
+    else if (/[.!?â€¦]/.test(ch)) t += step * 4;
     else if (ch === " ") t += step * 0.6;
   }
   if (text.trim().endsWith("?")) {

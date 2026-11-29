@@ -1,8 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { GameEvent, Letter } from "../contracts/types";
-import { playChord, playLetterNote, playThunk } from "./audio";
+import type { Emotion, GameEvent, Letter } from "../contracts/types";
+import { playChord, playLetterNote, playMelody, playRustle, playThunk } from "./audio";
 
 // The H-O-M-E quest as a tiny external store. The 3D scene (inside R3F's own
 // React root) and the HTML layer (HUD, captions, screen-reader list) both use
@@ -29,9 +29,11 @@ export type QuestState = {
   lotZ: number;
   /** Bumps every time a letter is collected so the scene can fire confetti. */
   burst: { x: number; z: number; n: number } | null;
+  /** How Mochi feels right now (drives which drawing of her the world shows). */
+  mochi: Emotion;
 };
 
-const fresh = (): QuestState => ({ found: [], near: null, stage: "quest", lotZ: -10, burst: null });
+const fresh = (): QuestState => ({ found: [], near: null, stage: "quest", lotZ: -10, burst: null, mochi: "calm" });
 const SERVER_STATE = fresh();
 let state = fresh();
 const subs = new Set<() => void>();
@@ -63,7 +65,7 @@ export function onQuestEvent(fn: (e: GameEvent) => void) {
 export const emitQuest = (e: GameEvent) => eventSubs.forEach((f) => f(e));
 
 /** Where the player is (written by the controller every frame; no re-render). */
-export const player = { x: 0, z: 3 };
+export const player = { x: 0, z: 3, moving: false };
 /** Auto-walk target ("Where next?"); the controller moves toward it and clears it. */
 export const walkTarget: {
   current: { x: number; z: number; r: number; /** turn to look at this point on arrival */ face?: { x: number; z: number } } | null;
@@ -80,6 +82,9 @@ export function resetQuest() {
 export function setLotZ(z: number) {
   if (Math.abs(state.lotZ - z) > 0.001) set({ lotZ: z });
 }
+export function setMochiEmotion(e: Emotion) {
+  if (state.mochi !== e) set({ mochi: e });
+}
 export function setNear(id: SpotId | null) {
   if (state.near !== id) set({ near: id });
 }
@@ -89,6 +94,7 @@ export function collect(id: SpotId) {
   if (!spot || state.found.includes(spot.letter) || state.stage !== "quest") return;
   const found = [...state.found, spot.letter];
   set({ found, near: null, burst: { x: spot.x, z: spot.z, n: (state.burst?.n ?? 0) + 1 } });
+  playRustle(); // the paper envelope
   playLetterNote(spot.letter);
   emitQuest({ type: "letterFound", letter: spot.letter, lettersFound: found.length });
   if (found.length === SPOTS.length) {
@@ -97,6 +103,7 @@ export function collect(id: SpotId) {
       emitQuest({ type: "allLetters" });
       set({ stage: "popup" });
       after(1800, () => {
+        playMelody(); // the little house is up: lullaby
         emitQuest({ type: "finale" });
         set({ stage: "door" });
       });

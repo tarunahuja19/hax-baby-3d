@@ -112,12 +112,14 @@ export default function MicButton({
     <>
       <button
         type="button"
-        className={state === "recording" ? "btn mic-on" : "btn secondary"}
+        className={`${state === "recording" ? "btn mic-on" : "btn secondary"} icon-btn`}
         aria-pressed={state === "recording"}
         disabled={state === "working"}
         onClick={() => (state === "recording" ? stop() : start())}
       >
-        {state === "recording" ? "● Stop and send" : state === "working" ? "Listening to you…" : "Talk (mic)"}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/assets/ui/mic-button${state === "recording" ? "-active" : ""}.svg`} alt="" width={26} height={26} draggable={false} />
+        {state === "recording" ? "Stop and send" : state === "working" ? "Listening to you…" : "Talk (mic)"}
       </button>
       <span className="sr-only" role="status">
         {state === "recording" ? "Recording. Press again to stop." : state === "working" ? "Turning your voice into text." : ""}

@@ -11,15 +11,25 @@ export default function SiteShell({
 }) {
   return (
     <main id="main" className="wrap">
-      <nav aria-label="Main">
-        <ul className="nav">
-          {routes.map((r) => (
-            <li key={r.id}>
-              <Link href={r.path}>{r.id === "home" ? "Kettle & Kitten" : r.label}</Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <header className="site-head">
+        <a href="/" className="site-logo">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/assets/brand/logo.svg" alt="Kettle & Kitten, home" width={200} height={46} />
+        </a>
+        <nav aria-label="Main">
+          <ul className="nav">
+            {routes
+              .filter((r) => r.id !== "home")
+              .map((r) => (
+                <li key={r.id}>
+                  <Link href={r.path} prefetch={false}>
+                    {r.label}
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </nav>
+      </header>
       <div className="counter">
         <h1>{title}</h1>
         {children}

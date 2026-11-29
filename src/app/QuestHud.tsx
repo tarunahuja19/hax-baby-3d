@@ -111,7 +111,12 @@ export default function QuestHud() {
       <ul className="quest-tag" aria-label="Letters found">
         {LETTERS.map((L) => (
           <li key={L} className={q.found.includes(L) ? "got" : ""}>
-            <span aria-hidden="true">{q.found.includes(L) ? L : "_"}</span>
+            {q.found.includes(L) ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={`/assets/quests/letter-${L.toLowerCase()}.svg`} alt="" width={36} height={36} draggable={false} aria-hidden="true" />
+            ) : (
+              <span aria-hidden="true">_</span>
+            )}
             <span className="sr-only">{q.found.includes(L) ? `${L} found` : `${L} not found yet`}</span>
           </li>
         ))}

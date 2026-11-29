@@ -3,7 +3,11 @@
 // WORLD (Track A first pass; Track B refines art/animation). Keep the default
 // export and the Props shape so CafeLoader does not change.
 //
-// Budget: ~50 draw calls, no model files, toon shading, fog = background.
+// Two looks, one scene:
+//  - PRIMITIVES (below): simple toon shapes in code. Shown instantly and kept as
+//    the fallback if the art cannot load.
+//  - PAPER (Paper.tsx): Jemin's pencil-style cutouts and drawings, loaded in the
+//    background after the walk opens, merged to a few draw calls per piece.
 // Quest state is read IMPERATIVELY in useFrame from lib/quest (no React hooks
 // needed inside R3F's own root).
 
@@ -16,6 +20,10 @@ import type { TouchInput } from "../lib/FirstPerson";
 import { SPOTS, getQuest, setLotZ, setNear } from "../lib/quest";
 import type { SpotId } from "../lib/quest";
 import { catFromSeed, mulberry32, normalizePath } from "../lib/seed";
+import { composeCatFromSeed } from "../lib/catkit/composeCat";
+import { loadKit } from "./kit";
+import type { Kit, SpriteTex } from "./kit";
+import { Mochi, PaperLot, PaperWorld, kitReady } from "./Paper";
 
 export type SceneProps = {
   path: string;
@@ -34,8 +42,8 @@ const NEAR = 2.6; // how close counts as "at the spot"
 
 type Mats = Record<"paper" | "apricot" | "wax" | "ink" | "leaf", THREE.MeshToonMaterial>;
 
-function toonRamp() {
-  const t = new THREE.DataTexture(new Uint8Array([90, 170, 225, 255]), 4, 1, THREE.RedFormat);
+function toonRamp(levels: number[] = [90, 170, 225, 255]) {
+  const t = new THREE.DataTexture(new Uint8Array(levels), levels.length, 1, THREE.RedFormat);
   t.minFilter = THREE.NearestFilter;
   t.magFilter = THREE.NearestFilter;
   t.generateMipmaps = false;
@@ -184,10 +192,11 @@ function SpotProps({ id, mats }: { id: SpotId; mats: Mats }) {
 }
 
 // -------------------------------------------------------------- envelopes
-function Envelope({ x, z, letter, reduced }: { x: number; z: number; letter: string; reduced: boolean }) {
+function Envelope({ x, z, letter, reduced, art }: { x: number; z: number; letter: string; reduced: boolean; art?: SpriteTex }) {
   const g = useRef<THREE.Group>(null);
   const foundAt = useRef<number | null>(null);
-  const tex = useMemo(() => letterTexture(letter), [letter]);
+  // Jemin's pencil envelope when the art is loaded, otherwise a drawn-in-code one
+  const tex = useMemo(() => (art ? art.tex : letterTexture(letter)), [letter, art]);
   const { camera } = useThree();
 
   useFrame(({ clock }) => {
@@ -210,8 +219,8 @@ function Envelope({ x, z, letter, reduced }: { x: number; z: number; letter: str
   return (
     <group ref={g} position={[x, 1.4, z]}>
       <mesh>
-        <planeGeometry args={[0.9, 0.68]} />
-        <meshBasicMaterial map={tex} side={THREE.DoubleSide} />
+        <planeGeometry args={art ? [1.3, 1.3 / art.aspect] : [0.9, 0.68]} />
+        <meshBasicMaterial map={tex} side={THREE.DoubleSide} transparent={!!art} alphaTest={art ? 0.02 : 0} />
       </mesh>
     </group>
   );
@@ -422,6 +431,23 @@ function World({ path, reduced }: { path: string; reduced: boolean }) {
     [ramp],
   );
 
+  // Jemin's art loads in the background; until it is ready (or if it fails) the primitives stay.
+  const [kit, setKit] = useState<Kit | null>(null);
+  // Jemin's pieces are already shaded by hand (hatching, charcoal edge), so the
+  // toon ramp only needs a gentle step: brighter than the primitives' ramp.
+  const paperRamp = useMemo(() => toonRamp([185, 212, 238, 255]), []);
+  useEffect(() => {
+    let live = true;
+    loadKit(paperRamp)
+      .then((k) => live && setKit(k))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [paperRamp]);
+  const paper = kitReady(kit);
+  const catSvg = useMemo(() => composeCatFromSeed(path), [path]);
+
   const layout = useMemo(() => {
     const info = normalizePath(path);
     const rnd = mulberry32(info.seed);
@@ -446,7 +472,7 @@ function World({ path, reduced }: { path: string; reduced: boolean }) {
       // keep the new house's front view clear so the door and the cat can be seen
       .filter((t) => !(Math.abs(t.x) < 4 && t.z > lotZ - 2 && t.z < lotZ + 8))
       .slice(0, 10);
-    return { houses, lotZ, trees, cat: catFromSeed(info) };
+    return { houses, lotZ, trees, scale, seed: info.seed, cat: catFromSeed(info) };
   }, [path]);
 
   useEffect(() => setLotZ(layout.lotZ), [layout.lotZ]);
@@ -457,40 +483,48 @@ function World({ path, reduced }: { path: string; reduced: boolean }) {
       <mesh position={[0, -0.6, 0]} material={[mats.apricot, mats.paper, mats.apricot]}>
         <cylinderGeometry args={[RADIUS, RADIUS, 1.2, 40]} />
       </mesh>
-      {/* the café at the start of the street, behind the player */}
-      <group position={[0, 0, 7]}>
-        <mesh position={[0, 1.4, 0]} material={mats.apricot}>
-          <boxGeometry args={[5, 2.8, 3.6]} />
-        </mesh>
-        <mesh position={[0, 3.3, 0]} rotation={[0, Math.PI / 4, 0]} material={mats.wax}>
-          <coneGeometry args={[4.2, 1.8, 4]} />
-        </mesh>
-        <mesh position={[0, 0.9, 1.85]} material={mats.ink}>
-          <boxGeometry args={[1, 1.8, 0.1]} />
-        </mesh>
-      </group>
-      {layout.houses.map((h, i) => (
-        <group key={i} position={[h.x, 0, h.z]}>
-          <mesh position={[0, h.h / 2, 0]} material={h.wall === "apricot" ? mats.apricot : mats.paper}>
-            <boxGeometry args={[h.w, h.h, h.w]} />
-          </mesh>
-          <mesh position={[0, h.h + 0.7 * (h.w / 3), 0]} rotation={[0, Math.PI / 4, 0]} material={mats.wax}>
-            <coneGeometry args={[h.w * 0.85, 1.4 * (h.w / 3), 4]} />
-          </mesh>
-        </group>
-      ))}
-
+      {paper && kit ? (
+        <>
+          <PaperWorld kit={kit} layout={layout} />
+          <PaperLot kit={kit} z={layout.lotZ} catSvg={catSvg} reduced={reduced} />
+        </>
+      ) : (
+        <>
+          {/* the café at the start of the street, behind the player */}
+          <group position={[0, 0, 7]}>
+            <mesh position={[0, 1.4, 0]} material={mats.apricot}>
+              <boxGeometry args={[5, 2.8, 3.6]} />
+            </mesh>
+            <mesh position={[0, 3.3, 0]} rotation={[0, Math.PI / 4, 0]} material={mats.wax}>
+              <coneGeometry args={[4.2, 1.8, 4]} />
+            </mesh>
+            <mesh position={[0, 0.9, 1.85]} material={mats.ink}>
+              <boxGeometry args={[1, 1.8, 0.1]} />
+            </mesh>
+          </group>
+          {layout.houses.map((h, i) => (
+            <group key={i} position={[h.x, 0, h.z]}>
+              <mesh position={[0, h.h / 2, 0]} material={h.wall === "apricot" ? mats.apricot : mats.paper}>
+                <boxGeometry args={[h.w, h.h, h.w]} />
+              </mesh>
+              <mesh position={[0, h.h + 0.7 * (h.w / 3), 0]} rotation={[0, Math.PI / 4, 0]} material={mats.wax}>
+                <coneGeometry args={[h.w * 0.85, 1.4 * (h.w / 3), 4]} />
+              </mesh>
+            </group>
+          ))}
+          {SPOTS.map((s) => (
+            <group key={s.id} position={[s.x, 0, s.z]}>
+              <SpotProps id={s.id} mats={mats} />
+            </group>
+          ))}
+          <LotHouse z={layout.lotZ} cat={layout.cat} mats={mats} reduced={reduced} />
+          <Trees trees={layout.trees} mat={mats.leaf} />
+        </>
+      )}
       {SPOTS.map((s) => (
-        <group key={s.id} position={[s.x, 0, s.z]}>
-          <SpotProps id={s.id} mats={mats} />
-        </group>
+        <Envelope key={s.letter} x={s.x} z={s.z} letter={s.letter} reduced={reduced} art={kit?.sprite[`letter-${s.letter.toLowerCase()}` as "letter-h"]} />
       ))}
-      {SPOTS.map((s) => (
-        <Envelope key={s.letter} x={s.x} z={s.z} letter={s.letter} reduced={reduced} />
-      ))}
-
-      <LotHouse z={layout.lotZ} cat={layout.cat} mats={mats} reduced={reduced} />
-      <Trees trees={layout.trees} mat={mats.leaf} />
+      {kit && <Mochi kit={kit} reduced={reduced} />}
       <Confetti reduced={reduced} />
       <Proximity />
     </>
