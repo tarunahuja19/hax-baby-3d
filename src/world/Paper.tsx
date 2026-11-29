@@ -8,9 +8,11 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { Emotion } from "../contracts/types";
-import { SPOTS, getQuest, player, walkTarget } from "../lib/quest";
+import { SPOTS, getQuest, player, setLamps, walkTarget } from "../lib/quest";
 import type { SpotId } from "../lib/quest";
 import { mulberry32 } from "../lib/seed";
+import { applyNight } from "../lib/three/loadCutout";
+import type { TimeOfDay } from "../lib/visits";
 import { svgToTexture } from "./kit";
 import type { CutName, Kit, SpriteName, SpriteTex } from "./kit";
 import { cloneAt, matrixAt, mergeInstances } from "./mergeCutout";
@@ -29,10 +31,18 @@ const GROUND_Y = 0.13; // the island meadow card is ~0.12 thick; things stand on
 export const kitReady = (kit: Kit | null): kit is Kit =>
   !!kit && (["island-top", "cafe-building", "house-a", "tree-round"] as CutName[]).every((n) => kit.cut[n]);
 
+/** Where the street lamps stand (alternating sides, every 4.5 m, never right at the lot). */
+export function lampSpots(L: PaperLayout): { x: number; z: number }[] {
+  const out: { x: number; z: number }[] = [];
+  for (let z = 0.5, i = 0; z > L.lotZ + 2; z -= 4.5, i++) out.push({ x: i % 2 ? 2.1 : -2.1, z });
+  return out.slice(0, 4);
+}
+
 // ----------------------------------------------------------------------------
 // static world: meadow, street, café, houses, trees, bushes, flowers, lamps, sign
 // ----------------------------------------------------------------------------
-function buildStatic(kit: Kit, L: PaperLayout): THREE.Group {
+function buildStatic(kit: Kit, L: PaperLayout, tod: TimeOfDay): THREE.Group {
+  const night = tod === "night";
   const g = new THREE.Group();
   const c = kit.cut;
   const rnd = mulberry32(L.seed ^ 0x51ed);
@@ -67,13 +77,20 @@ function buildStatic(kit: Kit, L: PaperLayout): THREE.Group {
   }
 
   // the café at the start of the street, turned to face it
-  if (c["cafe-building"]) g.add(cloneAt(c["cafe-building"], [0, GROUND_Y, 7.8], Math.PI, 1.15));
+  if (c["cafe-building"]) {
+    const cafe = cloneAt(c["cafe-building"], [0, GROUND_Y, 7.8], Math.PI, 1.15);
+    applyNight(cafe, night); // windows glow warm at night
+    g.add(cafe);
+  }
 
   // houses along the street, doors toward the street
   const types: CutName[] = ["house-a", "house-b", "house-c", "house-d"];
   L.houses.forEach((h) => {
     const t = c[types[Math.floor(rnd() * types.length)]];
-    if (t) g.add(cloneAt(t, [h.x, GROUND_Y, h.z], h.x > 0 ? -Math.PI / 2 : Math.PI / 2, L.scale));
+    if (!t) return;
+    const house = cloneAt(t, [h.x, GROUND_Y, h.z], h.x > 0 ? -Math.PI / 2 : Math.PI / 2, L.scale);
+    applyNight(house, night);
+    g.add(house);
   });
 
   // trees (three kinds), bushes and flowers
@@ -91,10 +108,9 @@ function buildStatic(kit: Kit, L: PaperLayout): THREE.Group {
   scatter("flowers-a", edge(5, 1).flatMap((p) => cross(p.x, p.z, 0.8)));
   scatter("flowers-b", edge(5, -1).flatMap((p) => cross(p.x, p.z, 0.8)));
 
-  // lampposts along the street and a signpost near the start
-  const lamps: THREE.Matrix4[] = [];
-  for (let z = 0.5, i = 0; z > L.lotZ + 2; z -= 4.5, i++) lamps.push(...cross(i % 2 ? 2.1 : -2.1, z, 1));
-  scatter("lamppost-unlit", lamps);
+  // lampposts along the street and a signpost near the start. At night the
+  // visitor lights the lamps themselves (NightLamps), so they are not static then.
+  if (!night) scatter("lamppost-unlit", lampSpots(L).flatMap((p) => cross(p.x, p.z, 1)));
   if (c["signpost-double"]) g.add(cloneAt(c["signpost-double"], [2.7, GROUND_Y, 1.2], -0.35, 0.9));
 
   return g;
@@ -110,8 +126,13 @@ function useBillboard(ref: React.RefObject<THREE.Object3D | null>) {
   });
 }
 
+// Stand-up drawings are unlit, so the time of day tints them instead (white = day).
+const tintColor = new THREE.Color(1, 1, 1);
+export function setTint(tod: TimeOfDay) {
+  tintColor.set(tod === "night" ? "#a8acd6" : tod === "sunset" ? "#ffdcc4" : "#ffffff");
+}
 const cardMat = (tex: THREE.Texture) =>
-  new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.02, depthWrite: false, side: THREE.DoubleSide });
+  new THREE.MeshBasicMaterial({ map: tex, color: tintColor.clone(), transparent: true, alphaTest: 0.02, depthWrite: false, side: THREE.DoubleSide });
 
 function Prop({ art, width, x, z, y = 0 }: { art?: SpriteTex; width: number; x: number; z: number; y?: number }) {
   const ref = useRef<THREE.Mesh>(null);
@@ -207,11 +228,16 @@ export function Mochi({ kit, reduced }: { kit: Kit; reduced: boolean }) {
 // ----------------------------------------------------------------------------
 // the empty lot -> the adopted cat's new home
 // ----------------------------------------------------------------------------
-export function PaperLot({ kit, z, catSvg, reduced }: { kit: Kit; z: number; catSvg: string; reduced: boolean }) {
+export function PaperLot({ kit, z, catSvg, reduced, tod }: { kit: Kit; z: number; catSvg: string; reduced: boolean; tod: TimeOfDay }) {
   const lotSrc = kit.cut["empty-lot"];
   const houseSrc = kit.cut["popup-house-open"];
   const lot = useMemo(() => (lotSrc ? cloneAt(lotSrc, [0, 0, 0], 0, 0.85) : null), [lotSrc]);
-  const house = useMemo(() => (houseSrc ? cloneAt(houseSrc, [0, 0, 0], 0, 1) : null), [houseSrc]);
+  const house = useMemo(() => {
+    if (!houseSrc) return null;
+    const h = cloneAt(houseSrc, [0, 0, 0], 0, 1);
+    applyNight(h, tod === "night"); // the new home's window is lit on a night visit
+    return h;
+  }, [houseSrc, tod]);
   const root = useRef<THREE.Group>(null);
   const lotRef = useRef<THREE.Group>(null);
   const houseRef = useRef<THREE.Group>(null);
@@ -270,12 +296,98 @@ export function PaperLot({ kit, z, catSvg, reduced }: { kit: Kit; z: number; cat
 }
 
 // ----------------------------------------------------------------------------
-export function PaperWorld({ kit, layout }: { kit: Kit; layout: PaperLayout }) {
-  const root = useMemo(() => buildStatic(kit, layout), [kit, layout]);
+// night visit: the street lamps the visitor lights for sleepy Mochi
+// ----------------------------------------------------------------------------
+function NightLamps({ kit, layout }: { kit: Kit; layout: PaperLayout }) {
+  const spots = useMemo(() => lampSpots(layout), [layout]);
+  useEffect(() => setLamps(spots), [spots]);
+  const unlit = kit.cut["lamppost-unlit"];
+  const lit = kit.cut["lamppost-lit"];
+  const parts = useMemo(
+    () =>
+      spots.map((p) => ({
+        root: new THREE.Group(),
+        off: unlit ? cloneAt(unlit, [0, 0, 0]) : null,
+        on: lit ? cloneAt(lit, [0, 0, 0]) : null,
+        p,
+      })),
+    [spots, unlit, lit],
+  );
+  useFrame(({ camera }) => {
+    const lamps = getQuest().lamps;
+    parts.forEach((a, i) => {
+      a.root.position.set(a.p.x, GROUND_Y, a.p.z);
+      a.root.rotation.y = Math.atan2(camera.position.x - a.p.x, camera.position.z - a.p.z); // a paper card that faces you
+      if (a.off) a.off.visible = !lamps[i];
+      if (a.on) a.on.visible = !!lamps[i];
+    });
+  });
+  return (
+    <>
+      {parts.map((a, i) => (
+        <primitive key={i} object={a.root}>
+          {a.off && <primitive object={a.off} />}
+          {a.on && <primitive object={a.on} />}
+        </primitive>
+      ))}
+    </>
+  );
+}
+
+/** Fireflies: soft butter glows drifting over the street (a night visit). */
+function Fireflies({ seed, reduced }: { seed: number; reduced: boolean }) {
+  const COUNT = 44;
+  const ref = useRef<THREE.Points>(null);
+  const tex = useMemo(() => new THREE.TextureLoader().load("/assets/world/firefly.png"), []);
+  const data = useMemo(() => {
+    const r = mulberry32(seed ^ 0xf1f1);
+    const base = new Float32Array(COUNT * 3);
+    const phase = new Float32Array(COUNT);
+    for (let i = 0; i < COUNT; i++) {
+      base[i * 3] = (r() - 0.5) * 22;
+      base[i * 3 + 1] = 0.5 + r() * 2.6;
+      base[i * 3 + 2] = 6 - r() * 20;
+      phase[i] = r() * 6.28;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(base.slice(), 3));
+    return { geo, base, phase };
+  }, [seed]);
+  useFrame(({ clock }) => {
+    if (reduced || !ref.current) return; // calm mode: they hang still
+    const t = clock.elapsedTime;
+    const pos = data.geo.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < COUNT; i++) {
+      const ph = data.phase[i];
+      pos.setXYZ(
+        i,
+        data.base[i * 3] + Math.sin(t * 0.35 + ph) * 0.9,
+        data.base[i * 3 + 1] + Math.sin(t * 0.8 + ph * 2) * 0.3,
+        data.base[i * 3 + 2] + Math.cos(t * 0.3 + ph) * 0.9,
+      );
+    }
+    pos.needsUpdate = true;
+  });
+  return (
+    <points ref={ref} geometry={data.geo} frustumCulled={false}>
+      <pointsMaterial map={tex} size={0.55} color="#ffe9a0" transparent depthWrite={false} blending={THREE.AdditiveBlending} sizeAttenuation />
+    </points>
+  );
+}
+
+// ----------------------------------------------------------------------------
+export function PaperWorld({ kit, layout, tod, reduced }: { kit: Kit; layout: PaperLayout; tod: TimeOfDay; reduced: boolean }) {
+  const root = useMemo(() => buildStatic(kit, layout, tod), [kit, layout, tod]);
   return (
     <>
       <primitive object={root} />
       <QuestProps kit={kit} />
+      {tod === "night" && (
+        <>
+          <NightLamps kit={kit} layout={layout} />
+          <Fireflies seed={layout.seed} reduced={reduced} />
+        </>
+      )}
     </>
   );
 }

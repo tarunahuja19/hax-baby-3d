@@ -107,6 +107,18 @@ button:focus-visible {
   transform: rotate(-9deg);
   opacity: 0.92;
 }
+.scene-tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* sunset: warm light from the window side, deeper amber at the edges */
+  background: radial-gradient(ellipse at 25% 35%, rgba(255, 190, 120, 0.28), rgba(226, 120, 96, 0.34));
+  mix-blend-mode: multiply;
+}
+.scene-tint.night {
+  /* night: a soft indigo wash; the lamp and the window keep their own glow */
+  background: radial-gradient(ellipse at 50% 15%, rgba(190, 190, 235, 0.55), rgba(92, 90, 168, 0.62));
+}
 .scene-steam {
   opacity: 0;
   animation: steam-rise 3.4s ease-out infinite;

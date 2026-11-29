@@ -5,6 +5,7 @@ import { useDialogue } from "../lib/useDialogue";
 import type { Chattiness } from "../lib/engine";
 import SoundToggle from "./SoundToggle";
 import MicButton from "./MicButton";
+import { readMemory } from "../lib/visits";
 
 // Captions + reply buttons + "Ask Mochi" box + controls.
 // Captions are always on (speaker label, solid background, readable size) and
@@ -14,6 +15,9 @@ export default function DialoguePanel({ path = "/" }: { path?: string }) {
   const d = useDialogue(path);
   const [text, setText] = useState("");
   const { start, pet } = d;
+  // does this device hold a memory of the visitor? (re-checked as the visit gets counted)
+  const [remembered, setRemembered] = useState(false);
+  useEffect(() => setRemembered(readMemory().visits > 0), [d.log.length]);
 
   useEffect(() => {
     start();
@@ -128,6 +132,26 @@ export default function DialoguePanel({ path = "/" }: { path?: string }) {
             {d.voice.chat && "Free chat sends your words to Google Gemini to write Mochi's reply. "}
             We don&apos;t store your audio, words or replies.
           </p>
+        </div>
+      )}
+
+      {remembered && (
+        <div className="dlg-privacy">
+          <p className="dlg-note">
+            Mochi remembers how many times you have visited, and whether you teased her. It stays in this browser only;
+            no web addresses are saved.
+          </p>
+          <button
+            type="button"
+            className="btn secondary"
+            onClick={() => {
+              d.forget();
+              setRemembered(false);
+              d.setNotice("Mochi has forgotten you. Next time she'll say hello like it's the very first time.");
+            }}
+          >
+            Forget me
+          </button>
         </div>
       )}
 

@@ -44,6 +44,7 @@ curl -I https://YOUR-SITE.vercel.app/deep/nested/missing/route
 - **"It knows the way back."** Typo-tolerant matching against the real pages (`/`, `/menu`, `/cats`, `/visit`), done in the browser.
 - **Talk to Mochi.** Captions, reply buttons ("…" for staying quiet is a valid reply), typed questions, petting, and a Chatty / Quiet / Hush setting. Mochi's lines come from a small rules engine (`content/rules.json`): the most specific rule wins, cooldowns and priorities stop nagging, the visitor always interrupts Mochi.
 - **Optional voice.** Push-to-talk mic and an opt-in "free chat" (see below). Blip voices made in code are the default; everything also works with keys missing.
+- **Mochi remembers you (visit memory).** First visit is daytime, the **second is a sunset** ("You're back! I remember you."), and the **third is night**: the café window goes dark, fireflies drift over the street, and Mochi is too sleepy to see, so *you* light the street lamps for her (`F` near a lamp, or the on-screen button). If you teased her earlier she brings it up. A visit only counts after 30 seconds on the page or when you open the door, so a quick reload doesn't skip ahead. Stored only in this browser (`localStorage`, key `kk.memory.v1`: a visit count and a few story flags, **never a web address**), with a **Forget me** button. **To preview a time of day, add `?visit=2` or `?visit=3` to any missing URL** (for example `/adopt/biscuit?visit=3`); previews never change the stored memory.
 - **Story mode.** The same story as five illustrated panels, used for reduced motion, Save-Data, no WebGL or a lost WebGL context.
 
 ## Accessibility and performance
@@ -126,4 +127,4 @@ No trackers, analytics, crypto miners, pop-ups or hidden requests.
 
 ## Known gaps (so far)
 
-Visit memory (sunset on the 2nd visit, night on the 3rd), the Hindi and Japanese translations, pre-recorded voice lines, the postcard photo mode, the corkboard / punch card / night-shift extras, and street signs showing the URL's path segments are not finished yet. The pencil-style art is wired into the 404 card, Story mode, the four real pages, the HUD, the sounds and the 3D world. The code paths described above as working were verified in a browser at 360 px and by the scripts in `scripts/`.
+The Hindi and Japanese translations, pre-recorded voice lines, the postcard photo mode, the corkboard / punch card / night-shift extras, and street signs showing the URL's path segments are not finished yet. The pencil-style art is wired into the 404 card, Story mode, the four real pages, the HUD, the sounds and the 3D world. The code paths described above as working were verified in a browser at 360 px and by the scripts in `scripts/`.

@@ -17,19 +17,29 @@ import type { MutableRefObject } from "react";
 import * as THREE from "three";
 import FirstPerson from "../lib/FirstPerson";
 import type { TouchInput } from "../lib/FirstPerson";
-import { SPOTS, getQuest, setLotZ, setNear } from "../lib/quest";
+import { SPOTS, getQuest, setLotZ, setNear, setNearLamp } from "../lib/quest";
 import type { SpotId } from "../lib/quest";
 import { catFromSeed, mulberry32, normalizePath } from "../lib/seed";
 import { composeCatFromSeed } from "../lib/catkit/composeCat";
 import { loadKit } from "./kit";
 import type { Kit, SpriteTex } from "./kit";
-import { Mochi, PaperLot, PaperWorld, kitReady } from "./Paper";
+import { Mochi, PaperLot, PaperWorld, kitReady, setTint } from "./Paper";
+import type { TimeOfDay } from "../lib/visits";
 
 export type SceneProps = {
   path: string;
   reducedMotion: boolean;
   touchRef: MutableRefObject<TouchInput>;
   onFail: () => void;
+  /** Which visit this is: day, sunset (visit 2) or night (visit 3+). */
+  tod?: TimeOfDay;
+};
+
+// sky, fog and light for each time of day (the island is the same island)
+const SKY: Record<TimeOfDay, { bg: string; sky: string; ground: string; hemi: number; sun: string; sunI: number; fog: [number, number] }> = {
+  day: { bg: "#fff1cb", sky: "#fff1cb", ground: "#f8c9ba", hemi: 1.1, sun: "#ffffff", sunI: 1.1, fog: [12, 38] },
+  sunset: { bg: "#f6c4a2", sky: "#ffe0bd", ground: "#e8a08f", hemi: 1.0, sun: "#ffb27a", sunI: 1.0, fog: [10, 34] },
+  night: { bg: "#3b3556", sky: "#9aa0d4", ground: "#4d3a50", hemi: 0.85, sun: "#aab4ff", sunI: 0.35, fog: [8, 30] },
 };
 
 const PAPER = "#fff1cb";
@@ -300,6 +310,19 @@ function Proximity() {
       }
     }
     setNear(best);
+
+    // night visit: the nearest lamp that is still dark
+    let lamp: number | null = null;
+    let lampD = 2.2;
+    q.lampPos.forEach((p, i) => {
+      if (q.lamps[i]) return;
+      const d = Math.hypot(camera.position.x - p.x, camera.position.z - p.z);
+      if (d < lampD) {
+        lampD = d;
+        lamp = i;
+      }
+    });
+    setNearLamp(lamp);
   });
   return null;
 }
@@ -418,7 +441,8 @@ function LotHouse({ z, cat, mats, reduced }: { z: number; cat: ReturnType<typeof
 }
 
 // -------------------------------------------------------------------- world
-function World({ path, reduced }: { path: string; reduced: boolean }) {
+function World({ path, reduced, tod }: { path: string; reduced: boolean; tod: TimeOfDay }) {
+  useMemo(() => setTint(tod), [tod]); // tint the stand-up drawings BEFORE they are built
   const ramp = useMemo(toonRamp, []);
   const mats = useMemo<Mats>(
     () => ({
@@ -485,8 +509,8 @@ function World({ path, reduced }: { path: string; reduced: boolean }) {
       </mesh>
       {paper && kit ? (
         <>
-          <PaperWorld kit={kit} layout={layout} />
-          <PaperLot kit={kit} z={layout.lotZ} catSvg={catSvg} reduced={reduced} />
+          <PaperWorld kit={kit} layout={layout} tod={tod} reduced={reduced} />
+          <PaperLot kit={kit} z={layout.lotZ} catSvg={catSvg} reduced={reduced} tod={tod} />
         </>
       ) : (
         <>
@@ -539,7 +563,8 @@ function Stats() {
   return null;
 }
 
-export default function Scene({ path, reducedMotion, touchRef, onFail }: SceneProps) {
+export default function Scene({ path, reducedMotion, touchRef, onFail, tod = "day" }: SceneProps) {
+  const sky = SKY[tod];
   const [visible, setVisible] = useState(true);
   const alive = useRef(true);
   const lossTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -581,11 +606,11 @@ export default function Scene({ path, reducedMotion, touchRef, onFail }: ScenePr
         });
       }}
     >
-      <color attach="background" args={[PAPER]} />
-      <fog attach="fog" args={[PAPER, 12, 38]} />
-      <hemisphereLight args={["#fff1cb", "#f8c9ba", 1.1]} />
-      <directionalLight position={[6, 10, 4]} intensity={1.1} />
-      <World path={path} reduced={reducedMotion} />
+      <color attach="background" args={[sky.bg]} />
+      <fog attach="fog" args={[sky.bg, sky.fog[0], sky.fog[1]]} />
+      <hemisphereLight args={[sky.sky, sky.ground, sky.hemi]} />
+      <directionalLight position={[6, 10, 4]} intensity={sky.sunI} color={sky.sun} />
+      <World path={path} reduced={reducedMotion} tod={tod} />
       <Stats />
       <FirstPerson touchRef={touchRef} reducedMotion={reducedMotion} radius={RADIUS - 0.5} start={[0, 1.6, 3]} />
     </Canvas>

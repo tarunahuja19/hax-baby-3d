@@ -6,6 +6,7 @@ import routes from "../../content/routes.json";
 import { composeCatFromSeed } from "../lib/catkit/composeCat";
 import { catName, normalizePath } from "../lib/seed";
 import { suggestRoute } from "../lib/matcher";
+import { useVisit } from "../lib/visits";
 import CafeScene from "./CafeScene";
 import StampLink from "./StampLink";
 
@@ -34,8 +35,9 @@ const STREET_W = STREET.reduce((s, c) => s + c.w, 0);
 function Art({ n, seedPath }: { n: number; seedPath: string }) {
   // the cat for this URL (same URL, same cat); built from enums only, so the markup is safe
   const catSvg = useMemo(() => composeCatFromSeed(seedPath), [seedPath]);
+  const { tod } = useVisit();
 
-  if (n === 0) return <CafeScene interactive={false} />;
+  if (n === 0) return <CafeScene tod={tod} interactive={false} />;
 
   if (n === 1) {
     return (

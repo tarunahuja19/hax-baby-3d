@@ -23,6 +23,7 @@ export const CUTOUTS = [
   "flowers-a",
   "flowers-b",
   "lamppost-unlit",
+  "lamppost-lit",
   "signpost-double",
   "empty-lot",
   "popup-house-open",

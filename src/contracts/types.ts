@@ -49,6 +49,7 @@ export type GameEvent =
   | { type: "allLetters" }
   | { type: "finale" } // the empty lot has popped up into the adopted cat's house
   | { type: "doorOpen" }
+  | { type: "lampLit"; lit: number; total: number; allLit: boolean } // night visit: the visitor lights a lamp for Mochi
   | { type: "stuck"; tier: 1 | 2 | 3 }
   | { type: "pet" }
   | { type: "playerAsk"; intent: string; routeId?: string }

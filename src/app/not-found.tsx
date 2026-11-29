@@ -3,7 +3,7 @@
 //  - no async work, no cookies()/headers(), no <Suspense>,
 //  - and never add app/loading.tsx or a catch-all route (they turn 404 into 200).
 // The visitor's path and the 3D world are added later by a tiny client island.
-import CafeScene from "./CafeScene";
+import CafeSceneLive from "./CafeSceneLive";
 import PathNote from "./PathNote";
 import CafeLoader from "./CafeLoader";
 import StampLink from "./StampLink";
@@ -12,7 +12,7 @@ export default function NotFound() {
   return (
     <main id="main" className="wrap">
       <div className="counter">
-        <CafeScene />
+        <CafeSceneLive />
         <p className="sr-only">Error 404: page not found.</p>
         <h1>This page has moved out.</h1>
         <div className="pencil-note">

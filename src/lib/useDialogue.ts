@@ -12,6 +12,7 @@ import { getSound, playClip, playPurr, speakBlips } from "./audio";
 import { askChat, fetchSpeech, getVoiceStatus } from "./voiceApi";
 import type { VoiceStatus } from "./voiceApi";
 import { onQuestEvent, setMochiEmotion } from "./quest";
+import { currentVisit, forgetMemory, readMemory, rememberFlags, todFor } from "./visits";
 import { catName, normalizePath } from "./seed";
 import { t } from "./strings";
 
@@ -202,7 +203,10 @@ export function useDialogue(path = "/") {
         maxPriority: maxPriorityFor(f.chattiness as Chattiness),
       });
       if (!pick) return;
-      if (pick.remember) Object.assign(f, pick.remember);
+      if (pick.remember) {
+        Object.assign(f, pick.remember);
+        rememberFlags(pick.remember); // saved on this device only (never for ?visit= previews)
+      }
 
       if (event.type === "letterFound") f.lettersFound = event.lettersFound;
       let action = pick.action;
@@ -308,6 +312,12 @@ export function useDialogue(path = "/") {
     [emit, sayAsPlayer],
   );
 
+  /** "Forget me": erase the stored memory AND what Mochi has already learned this session. */
+  const forget = useCallback(() => {
+    Object.keys(readMemory().flags).forEach((k) => delete facts.current[k]);
+    forgetMemory();
+  }, []);
+
   const pet = useCallback(() => {
     playPurr(1.3); // a soft purr (silent while Sound is Off)
     emit({ type: "pet" });
@@ -354,6 +364,9 @@ export function useDialogue(path = "/") {
 
   useEffect(() => {
     alive.current = true;
+    // what Mochi remembers about this visitor: which visit this is, and story flags
+    const visit = currentVisit();
+    Object.assign(facts.current, readMemory().flags, { visit, timeOfDay: todFor(visit) });
     try {
       const saved = localStorage.getItem("kk.chattiness");
       if (saved === "chatty" || saved === "quiet" || saved === "hush") {
@@ -388,6 +401,6 @@ export function useDialogue(path = "/") {
     line, log, choices, suggestion, speaking, chattiness,
     emotion: line?.speaker === "mochi" ? line.emotion : undefined,
     voice, freeTalk, setFreeTalk, thinking, notice, setNotice,
-    start, emit, ask, choose, pet, skip, setChattiness,
+    start, emit, ask, choose, pet, skip, setChattiness, forget,
   };
 }

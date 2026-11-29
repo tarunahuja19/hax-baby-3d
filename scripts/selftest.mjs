@@ -111,6 +111,35 @@ assert.deepEqual(eng.pick({ type: "finale" }, base, T(1)).follow, ["finale_2", "
 assert.ok(eng.pick({ type: "allLetters" }, base, T(2)));
 assert.ok(eng.pick({ type: "doorOpen" }, base, T(3)));
 
+// visits: sunset on the 2nd visit, night on the 3rd, a returning visitor is remembered
+eng = createEngine(rules, mulberry32(7));
+assert.equal(eng.pick({ type: "arrive" }, { ...base, visit: 1 }, T(0)).ruleId, "arrive", "first visit: the normal greeting");
+assert.equal(eng.pick({ type: "arrive" }, { ...base, visit: 2 }, T(1)).ruleId, "arrive_v2", "second visit: Mochi remembers you");
+const v3 = eng.pick({ type: "arrive" }, { ...base, visit: 3 }, T(2));
+assert.equal(v3.ruleId, "arrive_v3");
+assert.deepEqual(v3.follow, ["v3_b"], "night: she asks for the lamps to be lit");
+assert.equal(eng.pick({ type: "arrive" }, { ...base, visit: 9 }, T(3)).ruleId, "arrive_v3", "visit 9 is still a night regular");
+assert.equal(eng.pick({ type: "arrive" }, { ...base, visit: 3, teased_mochi: true }, T(4)).ruleId, "arrive_v3_teased", "she remembers being teased");
+assert.equal(eng.pick({ type: "playerAsk", intent: "tease" }, base, T(5)).remember.teased_mochi, true, "teasing is remembered");
+eng = createEngine(rules, mulberry32(8));
+assert.equal(eng.pick({ type: "lampLit", lit: 1, total: 3, allLit: false }, base, T(0)).ruleId, "lamp_first");
+assert.equal(eng.pick({ type: "lampLit", lit: 2, total: 3, allLit: false }, base, T(1)).ruleId, "lamp_more");
+assert.equal(eng.pick({ type: "lampLit", lit: 3, total: 3, allLit: true }, base, T(2)).ruleId, "lamp_all");
+
+import { todFor, visitOverride, sanitizeMemory } from "../src/lib/visits.ts";
+assert.deepEqual([1, 2, 3, 4, 99].map(todFor), ["day", "sunset", "night", "night", "night"]);
+assert.equal(visitOverride("?visit=2"), 2);
+assert.equal(visitOverride("?visit=3&x=1"), 3);
+assert.equal(visitOverride("?visit=4"), null, "only 1 to 3 can be previewed");
+assert.equal(visitOverride("?visit=abc"), null);
+assert.equal(visitOverride(""), null);
+const clean = sanitizeMemory({ visits: 2, flags: { teased_mochi: true, "bad key!": 1, x: { evil: 1 }, long: "y".repeat(50) }, lettersEver: ["H", "Z", 5, "O"], extra: "ignored" });
+assert.deepEqual(clean, { visits: 2, flags: { teased_mochi: true }, lettersEver: ["H", "O"] }, "only safe values survive");
+assert.deepEqual(sanitizeMemory("nonsense"), { visits: 0, flags: {}, lettersEver: [] });
+assert.equal(sanitizeMemory({ visits: -4 }).visits, 0);
+assert.equal(sanitizeMemory({ visits: 1.5 }).visits, 0, "non-integers are rejected");
+assert.equal(sanitizeMemory({ visits: 5000 }).visits, 999, "huge counts are capped");
+
 // catFromSeed: deterministic, valid
 const c1 = catFromSeed(normalizePath("/adopt/biscuit"));
 const c2 = catFromSeed(normalizePath("/adopt/biscuit"));

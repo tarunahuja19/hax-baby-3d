@@ -1,4 +1,5 @@
 import CounterBell from "./CounterBell";
+import type { TimeOfDay } from "../lib/visits";
 
 // The café counter: first screen of the 404. Layers and positions come from
 // public/assets/cafe/index.md (scene coordinate system 1200 x 800). Every layer
@@ -16,7 +17,8 @@ const toStyle = (l: Layer) => ({
   width: `${(l.w / 1200) * 100}%`,
 });
 
-export default function CafeScene({ night = false, interactive = true }: { night?: boolean; interactive?: boolean }) {
+export default function CafeScene({ tod = "day", interactive = true }: { tod?: TimeOfDay; interactive?: boolean }) {
+  const night = tod === "night"; // visit 3: dark window, dim lamp, a sleepy Mochi
   const layers: Layer[] = [
     { src: `${A}/cafe/${night ? "window-night" : "window-day"}.svg`, x: 80, y: 60, w: 330 },
     { src: `${A}/cafe/${night ? "lamp-dim" : "lamp-on"}.svg`, x: 500, y: 0, w: 240 },
@@ -45,6 +47,7 @@ export default function CafeScene({ night = false, interactive = true }: { night
           draggable={false}
         />
       ))}
+      {tod !== "day" && <div className={`scene-tint ${tod}`} />}
       {interactive && <CounterBell />}
     </div>
   );

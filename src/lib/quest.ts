@@ -31,9 +31,23 @@ export type QuestState = {
   burst: { x: number; z: number; n: number } | null;
   /** How Mochi feels right now (drives which drawing of her the world shows). */
   mochi: Emotion;
+  /** Night visit only: the street lamps the visitor lights for Mochi. */
+  lamps: boolean[];
+  lampPos: { x: number; z: number }[];
+  nearLamp: number | null;
 };
 
-const fresh = (): QuestState => ({ found: [], near: null, stage: "quest", lotZ: -10, burst: null, mochi: "calm" });
+const fresh = (): QuestState => ({
+  found: [],
+  near: null,
+  stage: "quest",
+  lotZ: -10,
+  burst: null,
+  mochi: "calm",
+  lamps: [],
+  lampPos: [],
+  nearLamp: null,
+});
 const SERVER_STATE = fresh();
 let state = fresh();
 const subs = new Set<() => void>();
@@ -85,6 +99,29 @@ export function setLotZ(z: number) {
 export function setMochiEmotion(e: Emotion) {
   if (state.mochi !== e) set({ mochi: e });
 }
+/** The scene tells the store where the street lamps stand (night visits). */
+export function setLamps(pos: { x: number; z: number }[]) {
+  const same =
+    pos.length === state.lampPos.length && pos.every((p, i) => p.x === state.lampPos[i].x && p.z === state.lampPos[i].z);
+  if (!same) set({ lampPos: pos, lamps: pos.map(() => false), nearLamp: null });
+}
+export function setNearLamp(i: number | null) {
+  if (state.nearLamp !== i) set({ nearLamp: i });
+}
+/** Light one lamp for sleepy Mochi: a music-box note per lamp, and she reacts. */
+export function lightLamp(i: number) {
+  if (i < 0 || i >= state.lamps.length || state.lamps[i]) return;
+  const lamps = state.lamps.map((on, k) => on || k === i);
+  const lit = lamps.filter(Boolean).length;
+  set({ lamps, nearLamp: null });
+  playLetterNote("HOME"[Math.min(lit, 4) - 1]);
+  emitQuest({ type: "lampLit", lit, total: lamps.length, allLit: lit === lamps.length });
+}
+export function walkToLamp(i: number) {
+  const p = state.lampPos[i];
+  if (p) walkTarget.current = { x: p.x, z: p.z, r: 1.8 };
+}
+
 export function setNear(id: SpotId | null) {
   if (state.near !== id) set({ near: id });
 }

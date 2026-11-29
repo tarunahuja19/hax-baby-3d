@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Letter } from "../contracts/types";
-import { SPOTS, collect, emitQuest, openDoor, useQuest, walkToLot, walkToNext, walkToSpot } from "../lib/quest";
+import { SPOTS, collect, emitQuest, lightLamp, openDoor, useQuest, walkToLamp, walkToLot, walkToNext, walkToSpot } from "../lib/quest";
 
 // HTML layer of the quest: letter tracker, pick-up prompt, "Where next?",
 // a screen-reader list of places, and the wax-seal door. Everything the 3D
@@ -81,13 +81,16 @@ export default function QuestHud() {
       const t = e.target as HTMLElement | null;
       if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.code === "KeyF" && q.near) collect(q.near);
+      if (e.code === "KeyF") {
+        if (q.near) collect(q.near);
+        else if (q.nearLamp !== null) lightLamp(q.nearLamp); // night visit
+      }
       if (e.code === "KeyN") next();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q.near, q.stage]);
+  }, [q.near, q.nearLamp, q.stage]);
 
   const next = () => {
     walkToNext();
@@ -128,6 +131,11 @@ export default function QuestHud() {
             Pick up the {nearSpot.letter} · {nearSpot.name} (F)
           </button>
         )}
+        {!nearSpot && q.nearLamp !== null && (
+          <button type="button" className="btn" onClick={() => lightLamp(q.nearLamp as number)}>
+            Light the lamp for Mochi (F)
+          </button>
+        )}
         {q.stage === "quest" && (
           <button type="button" className="btn secondary" onClick={next}>
             Where next? (N)
@@ -160,6 +168,15 @@ export default function QuestHud() {
               Walk to the empty lot
             </button>
           </li>
+        )}
+        {q.lamps.map((on, i) =>
+          on ? null : (
+            <li key={`lamp-${i}`}>
+              <button type="button" onClick={() => walkToLamp(i)}>
+                Walk to street lamp {i + 1} (to light it for Mochi)
+              </button>
+            </li>
+          ),
         )}
       </ul>
     </div>

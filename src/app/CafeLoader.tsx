@@ -6,7 +6,8 @@ import type { ReactNode } from "react";
 import StoryMode from "./StoryMode";
 import DialoguePanel from "./DialoguePanel";
 import QuestHud from "./QuestHud";
-import { resetQuest } from "../lib/quest";
+import { onQuestEvent, resetQuest } from "../lib/quest";
+import { COUNT_AFTER_MS, markVisit, useVisit } from "../lib/visits";
 import SoundToggle from "./SoundToggle";
 import type { SceneProps } from "../world/Scene";
 import type { TouchInput } from "../lib/FirstPerson";
@@ -44,6 +45,7 @@ function hasWebGL(): boolean {
 }
 
 export default function CafeLoader() {
+  const { tod } = useVisit();
   const [mode, setMode] = useState<Mode>("card");
   const [caps, setCaps] = useState<{ webgl: boolean; calm: boolean } | null>(null);
   const [path, setPath] = useState("/");
@@ -57,6 +59,17 @@ export default function CafeLoader() {
     const calm =
       window.matchMedia("(prefers-reduced-motion: reduce)").matches || !!nav.connection?.saveData;
     setCaps({ webgl: hasWebGL(), calm });
+  }, []);
+
+  // A visit counts after 30 s on the page or when the door is opened, so a quick
+  // reload does not skip ahead to the next time of day.
+  useEffect(() => {
+    const t = setTimeout(markVisit, COUNT_AFTER_MS);
+    const off = onQuestEvent((e) => e.type === "doorOpen" && markVisit());
+    return () => {
+      clearTimeout(t);
+      off();
+    };
   }, []);
 
   const close = useCallback(() => {
@@ -152,7 +165,7 @@ export default function CafeLoader() {
               </p>
               <div className="overlay-canvas" tabIndex={0} aria-label="3D neighbourhood. W A S D to walk, Q and E to turn, Escape to close.">
                 <Boundary onError={failToStory}>
-                  <Scene path={path} reducedMotion={caps.calm} touchRef={touchRef} onFail={failToStory} />
+                  <Scene path={path} reducedMotion={caps.calm} touchRef={touchRef} onFail={failToStory} tod={tod} />
                 </Boundary>
                 <QuestHud />
                 <div className="overlay-hud">

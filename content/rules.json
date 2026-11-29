@@ -1,5 +1,12 @@
 [
   { "id": "arrive", "concept": "arrive", "criteria": {}, "lines": ["arrive_1", "arrive_2"], "priority": 1, "emotion": "sleepy" },
+  { "id": "arrive_v2", "concept": "arrive", "criteria": { "visit": 2 }, "lines": ["v2_a"], "follow": ["v2_b"], "priority": 1, "emotion": "happy" },
+  { "id": "arrive_v3", "concept": "arrive", "criteria": { "visitGte": 3 }, "lines": ["v3_a"], "follow": ["v3_b"], "priority": 1, "emotion": "sleepy" },
+  { "id": "arrive_v3_teased", "concept": "arrive", "criteria": { "visitGte": 3, "teased_mochi": true }, "lines": ["v3_teased"], "follow": ["v3_b"], "priority": 1, "emotion": "embarrassed" },
+  { "id": "lamp_first", "concept": "lampLit", "criteria": { "lit": 1 }, "lines": ["lamp_1"], "priority": 1, "emotion": "happy" },
+  { "id": "lamp_more", "concept": "lampLit", "criteria": {}, "lines": ["lamp_n"], "priority": 1, "emotion": "happy" },
+  { "id": "lamp_all", "concept": "lampLit", "criteria": { "allLit": true }, "lines": ["lamp_all"], "priority": 1, "emotion": "proud" },
+
   { "id": "look", "concept": "askLooking", "criteria": {}, "lines": ["look_1", "look_2"], "priority": 1, "emotion": "curious" },
 
   { "id": "idle", "concept": "idle", "criteria": {}, "lines": ["idle_1", "idle_2", "idle_3", "idle_4"], "priority": 4, "cooldown": 35, "emotion": "calm" },
@@ -18,7 +25,7 @@
   { "id": "silent", "concept": "playerSilent", "criteria": {}, "lines": ["silent_1", "silent_2"], "priority": 2, "emotion": "calm" },
 
   { "id": "ask_lead", "concept": "playerAsk", "criteria": { "intent": "lead" }, "lines": ["lead_1"], "priority": 1, "emotion": "happy" },
-  { "id": "ask_tease", "concept": "playerAsk", "criteria": { "intent": "tease" }, "lines": ["tease_1"], "priority": 1, "emotion": "embarrassed" },
+  { "id": "ask_tease", "concept": "playerAsk", "criteria": { "intent": "tease" }, "lines": ["tease_1"], "priority": 1, "emotion": "embarrassed", "remember": { "teased_mochi": true } },
   { "id": "ask_curious", "concept": "playerAsk", "criteria": { "intent": "curious" }, "lines": ["curious_1"], "priority": 1, "emotion": "curious" },
   { "id": "ask_404", "concept": "playerAsk", "criteria": { "intent": "what404" }, "lines": ["what404_1", "what404_2"], "priority": 1, "emotion": "calm" },
   { "id": "ask_home", "concept": "playerAsk", "criteria": { "intent": "home" }, "lines": ["home_1"], "priority": 1, "emotion": "proud", "action": { "type": "suggestRoute", "routeId": "home" } },
