@@ -33,7 +33,7 @@ const P = cat.pronoun;
 const hour = new Date().getHours();
 // Visit 1 is daytime; from the third lost visit the café is open late (night), as is any evening.
 const visits = store.get('kk-lost-visits', 0) + 1; store.set('kk-lost-visits', visits);
-const night = params.get('time') ? params.get('time') === 'night' : (visits >= 3 || hour >= 20 || hour < 7);
+let night = params.get('time') ? params.get('time') === 'night' : (visits >= 3 || hour >= 20 || hour < 7);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const best = guess(path);
 document.documentElement.classList.toggle('night', night);
@@ -82,6 +82,8 @@ function renderText() {
   document.title = T('doc.title', { name: cat.name });
   if (best && best.u !== '/') { const g = $('#guess'); g.hidden = false; g.querySelector('a').href = best.u; g.querySelector('a').textContent = placeTitle(best); }
   $('#hot-mochi').setAttribute('aria-label', T(awake ? 'hot.mochiAgain' : 'hot.mochi'));
+  for (const k of EXTRA) hot[k]?.setAttribute('aria-label', T('hot.' + k));
+  paintFinds();
 
   // the postcard
   $('#pc-title').textContent = T('pc.title', { name: cat.name });
@@ -99,7 +101,7 @@ function renderText() {
 }
 
 // --- First frame: plain words + a way home, no interaction needed ------------------------------------
-if (night) $('#night-line').hidden = false;
+$('#night-line').hidden = !night;
 if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) {
   const b = $('#back'); b.hidden = false; b.addEventListener('click', () => history.back());
 }
@@ -135,12 +137,44 @@ for (const b of langBox.querySelectorAll('.lang')) {
 }
 
 // --- The 3D counter ------------------------------------------------------------------------------------
+// Everything on the counter is touched directly (no buttons beside it): each spot is a real, focusable
+// button laid invisibly over its place in the 3D scene, so mouse, touch, keyboard and screen readers all work.
 let scene = null, opened = false, rings = 0;
+const stageEl = $('#stage');
 const hot = { mochi: $('#hot-mochi'), bell: $('#hot-bell'), envelope: $('#hot-letter') };
-function place({ mochi, bell, envelope }) {
-  for (const [k, r] of Object.entries({ mochi, bell, envelope })) {
-    const el = hot[k]; const s = Math.max(44, r.r * 2);
+const EXTRA = ['window', 'kettle', 'statue', 'cake', 'display'];
+for (const k of EXTRA) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'hot'; b.id = 'hot-' + k;
+  stageEl.appendChild(b); hot[k] = b;
+}
+const lastPos = {};
+function place(rects) {
+  for (const k in rects) {
+    const el = hot[k]; if (!el) continue;
+    const r = rects[k], s = Math.max(44, r.r * 2), key = Math.round(r.x) + ',' + Math.round(r.y) + ',' + Math.round(s);
+    if (lastPos[k] === key) continue; // only touch the page when something moved
+    lastPos[k] = key;
     el.style.transform = `translate(${r.x - s / 2}px, ${r.y - s / 2}px)`; el.style.width = el.style.height = s + 'px';
+  }
+}
+
+// Counter finds: a little collection game. Touch everything and Mochi calls the parade.
+const FINDS = ['mochi', 'bell', 'letter', 'kettle', 'statue', 'cake', 'display', 'window'];
+const FIND_COLORS = ['#ff8fa8', '#ffb86b', '#ffd95e', '#8fe3b0', '#7fd0ff', '#b79cff', '#ff9ee0', '#ff7f6e'];
+const found = new Set(store.get('kk-finds', []).filter(k => FINDS.includes(k)));
+function paintFinds() {
+  const box = $('#finds'); if (!box) return;
+  box.textContent = '';
+  FINDS.forEach((k, i) => { const d = document.createElement('span'); d.className = 'find-dot' + (found.has(k) ? ' on' : ''); d.style.setProperty('--c', FIND_COLORS[i]); d.setAttribute('aria-hidden', 'true'); box.appendChild(d); });
+  const t = document.createElement('span'); t.textContent = T('finds', { n: found.size, total: FINDS.length }); box.appendChild(t);
+  for (const k of FINDS) (k === 'letter' ? hot.envelope : hot[k])?.classList.toggle('used', found.has(k));
+}
+function find(k) {
+  if (found.has(k)) return;
+  found.add(k); store.set('kk-finds', [...found]); paintFinds();
+  if (found.size === FINDS.length) {
+    say(T('finds.done')); bubble(T('finds.done')); window.kkFx?.burst(innerWidth / 2, innerHeight / 3, 'mix', 26);
+    setTimeout(parade, 1000);
   }
 }
 
@@ -148,28 +182,77 @@ async function pet() {
   if (!scene) return fallbackPet();
   const was = scene.state;
   const r = await scene.pet();
-  hot.mochi.classList.add('used'); burstAt(hot.mochi, 'hearts', 10);
-  if (r === 'woke' && was === 'asleep') { play('purr', .5); say(T('say.woke')); bubble(T('bub.woke')); awake = true; $('#hot-mochi').setAttribute('aria-label', T('hot.mochiAgain')); hot.envelope.hidden = false; }
+  find('mochi'); burstAt(hot.mochi, 'hearts', 10);
+  if (r === 'woke' && was === 'asleep') { play('purr', .5); say(T('say.woke')); bubble(T('bub.woke')); awake = true; hot.mochi.setAttribute('aria-label', T('hot.mochiAgain')); hot.envelope.hidden = false; }
   else if (r === 'purr') { play('purr', .5); const k = 'say.purr' + (1 + Math.floor(Math.random() * 3)); say(T(k)); bubble(T(k)); }
 }
 async function openLetter() {
-  if (opened) { $('#postcard').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); return; }
-  opened = true; burstAt(hot.envelope.hidden ? hot.mochi : hot.envelope, 'sparkle', 12); bubble(T('bub.letter'));
-  if (scene) await scene.openLetter(); else fallbackPet();
-  play('rustle', .5);
-  showPostcard(true);
+  find('letter');
+  if (opened) { showPostcard(); return; }
+  opened = true; burstAt(hot.envelope.hidden ? hot.mochi : hot.envelope, 'sparkle', 12); bubble(T('bub.letter')); play('rustle', .5);
+  // the postcard pops up while the envelope is still opening (it does not wait for the whole animation)
+  if (scene) await Promise.race([scene.openLetter(), new Promise(r => setTimeout(r, 700))]); else fallbackPet();
+  showPostcard();
 }
-function showPostcard(focus) {
-  const pc = $('#postcard'); pc.hidden = false;
-  const img = $('#pc-img'); if (!img.getAttribute('src')) img.src = window.__snap ? window.__snap() : '/assets/finale/postcard-front.svg';
+// The postcard is a small dialog over the page: it is pre-drawn while the browser is idle, so opening is instant.
+function ensurePostcardImage() {
+  const img = $('#pc-img'); if (img.getAttribute('src')) return;
+  try { img.src = window.__snap ? window.__snap() : '/assets/finale/postcard-front.svg'; } catch { img.src = '/assets/finale/postcard-front.svg'; }
+}
+let lastFocus = null;
+function showPostcard() {
+  const pc = $('#postcard'); if (!pc.hidden) return;
+  lastFocus = document.activeElement; ensurePostcardImage();
+  pc.hidden = false; document.body.style.overflow = 'hidden';
   say(T('say.postcard', { name: cat.name, pos: T(P.sub === 'she' ? 'pos.she' : 'pos.he') }));
-  if (focus) { pc.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); $('#pc-title').focus({ preventScroll: true }); }
+  $('#pc-title').focus({ preventScroll: true });
 }
+function closePostcard() {
+  const pc = $('#postcard'); if (pc.hidden) return;
+  pc.hidden = true; document.body.style.overflow = '';
+  const back = lastFocus && lastFocus !== document.body && document.contains(lastFocus) && !lastFocus.hidden ? lastFocus : (hot.envelope.hidden ? hot.mochi : hot.envelope);
+  back.focus?.({ preventScroll: true });
+}
+$('#pc-close').addEventListener('click', closePostcard);
+$('#postcard').addEventListener('click', e => { if (e.target === $('#postcard')) closePostcard(); }); // click outside the card
+addEventListener('keydown', e => {
+  const pc = $('#postcard'); if (pc.hidden) return;
+  if (e.key === 'Escape') { e.preventDefault(); closePostcard(); return; }
+  if (e.key !== 'Tab') return;
+  const f = [...pc.querySelectorAll('a[href], button, input')].filter(el => el.offsetParent !== null); // keep Tab inside the dialog
+  if (!f.length) return;
+  const first = f[0], end = f[f.length - 1];
+  if (e.shiftKey && (document.activeElement === first || document.activeElement === $('#pc-title'))) { e.preventDefault(); end.focus(); }
+  else if (!e.shiftKey && document.activeElement === end) { e.preventDefault(); first.focus(); }
+});
+
 function ring() {
-  scene?.ringBell(); play('ding', .5); rings++;
-  say(rings < 4 ? T('say.ding') : T('say.dingMany')); bubble(rings < 4 ? T('say.ding') : T('say.dingMany')); burstAt(hot.bell, 'notes', 8);
+  scene?.ringBell(); play('ding', .5); rings++; find('bell');
+  const msg = rings < 4 ? T('say.ding') : T('say.dingMany');
+  say(msg); bubble(msg); burstAt(hot.bell, 'notes', 8);
   if (rings === 4) { rings = 0; parade(); } // four rings open the Night Shift
 }
+// More to touch: the kettle, the statue, the cake, the pastry case and the window
+const TOUCH = {
+  kettle: { line: () => T('bub.kettle'), fx: ['steam', 7], snd: ['ding', .3] },
+  statue: { line: () => T(Math.random() < .5 ? 'bub.statue1' : 'bub.statue2'), fx: ['sparkle', 8], snd: ['thunk', .4] },
+  cake: { line: () => T(Math.random() < .5 ? 'bub.cake' : 'bub.cake2'), fx: ['hearts', 8], snd: ['purr', .3] },
+  display: { line: () => T('bub.display'), fx: ['mix', 9], snd: ['rustle', .4] },
+};
+for (const k of Object.keys(TOUCH)) {
+  hot[k].addEventListener('click', () => {
+    const t = TOUCH[k], msg = t.line();
+    find(k); bubble(msg); say(msg); burstAt(hot[k], t.fx[0], t.fx[1]); play(t.snd[0], t.snd[1]); scene?.react();
+  });
+}
+function toggleNight() { // the window: day <-> night, live
+  night = !night; document.documentElement.classList.toggle('night', night);
+  $('#night-line').hidden = !night; scene?.setNight(night); find('window');
+  const msg = T(night ? 'bub.win.night' : 'bub.win.day');
+  bubble(msg); say(msg); burstAt(hot.window, 'sparkle', 12); play('chord', .35);
+}
+hot.window.addEventListener('click', toggleNight);
+
 let parading = false;
 async function parade() {
   if (parading) return; parading = true; setTimeout(() => parading = false, 6000);
@@ -180,6 +263,7 @@ async function parade() {
   const n = list.length || 1;
   say(n === 1 ? T('say.parade1') : T('say.paradeN', { n }));
   const note = $('#parade-note'); note.hidden = false; note.textContent = T('parade.note', { names: (mine.length ? mine : [{ name: cat.name }]).map(c => c.name).join(', ') });
+  window.kkFx?.burst(innerWidth / 2, innerHeight / 2, 'mix', 20);
 }
 let typed = '';
 addEventListener('keydown', e => {
@@ -188,30 +272,38 @@ addEventListener('keydown', e => {
   if (typed === 'meow' || typed.endsWith('404')) parade(); // type 404 (or meow) for the Night Shift
 });
 
-hot.mochi.addEventListener('click', pet); $('#pet-btn').addEventListener('click', pet);
-hot.envelope.addEventListener('click', openLetter); $('#open-btn').addEventListener('click', openLetter);
-hot.bell.addEventListener('click', ring); $('#bell-btn').addEventListener('click', ring);
+hot.mochi.addEventListener('click', pet);
+hot.envelope.addEventListener('click', openLetter);
+hot.bell.addEventListener('click', ring);
 
-// Without WebGL the hand-drawn Mochi stands in.
+// Without WebGL the hand-drawn Mochi stands in, and one plain button opens the letter.
 const fb = $('#scene-fallback');
-function fallbackPet() { fb.src = '/assets/characters/mochi/mochi-sitting.svg'; awake = true; hot.envelope.hidden = false; say(T('say.wakeFallback')); bubble(T('bub.woke')); burstAt(hot.mochi, 'hearts', 10); hot.mochi.classList.add('used'); }
+function fallbackPet() { fb.src = '/assets/characters/mochi/mochi-sitting.svg'; awake = true; say(T('say.wakeFallback')); bubble(T('bub.woke')); }
+function noThreeD() {
+  stageEl.classList.add('no3d');
+  for (const el of document.querySelectorAll('.hint, #finds')) el.hidden = true;
+  const b = $('#open-fallback'); b.hidden = false; b.addEventListener('click', openLetter);
+}
 
 function webglOK() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }
 
 renderText();
 
 (async () => {
-  if (!webglOK()) { $('#stage').classList.add('no3d'); if (reduced) { fallbackPet(); opened = true; showPostcard(false); } return; }
+  if (!webglOK()) { noThreeD(); return; }
   try {
     await document.fonts.ready;
     const mod = await import('./scene3d.js');
     scene = await mod.createScene($('#scene'), { night, reduced, name: cat.name, onFrame: place });
     window.__snap = () => mod.snapshotCat(cat.traits, cat.home);
-    $('#stage').classList.add('ready');
-    if (reduced) { await scene.pet(); awake = true; hot.envelope.hidden = false; await scene.openLetter(); opened = true; showPostcard(false); }
-    scene.ready.then(() => $('#stage').classList.add('loaded'));
+    stageEl.classList.add('ready');
+    if (reduced) { await scene.pet(); awake = true; hot.envelope.hidden = false; await scene.openLetter(); opened = true; }
+    scene.ready.then(() => {
+      stageEl.classList.add('loaded');
+      (window.requestIdleCallback || (f => setTimeout(f, 1200)))(() => { try { ensurePostcardImage(); } catch {} }, { timeout: 4000 });
+    });
   } catch (err) {
-    $('#stage').classList.add('no3d');
+    noThreeD();
   }
 })();
 

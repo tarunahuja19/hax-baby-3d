@@ -126,11 +126,11 @@ export async function createScene(host, { night = false, reduced = false, name =
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(night ? 0xe9d3b4 : C.cream);
   const camera = new THREE.PerspectiveCamera(32, 1, .05, 30);
-  scene.add(new THREE.HemisphereLight(0xfff6e6, 0xd9a88a, night ? 1.3 : 2.1));
+  const hemi = new THREE.HemisphereLight(0xfff6e6, 0xd9a88a, night ? 1.3 : 2.1); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff1dd, night ? .8 : 2.0); sun.position.set(1.5, 3, 2.5); scene.add(sun);
-  if (night) { const glow = new THREE.PointLight(0xffc98a, 2.2, 3, 1.5); glow.position.set(-.05, 1.0, -.2); scene.add(glow); }
-
-  scene.add(buildRoom(night), buildCounter());
+  const glow = new THREE.PointLight(0xffc98a, night ? 2.2 : 0, 3, 1.5); glow.position.set(-.05, 1.0, -.2); scene.add(glow);
+  let room = buildRoom(night);
+  scene.add(room, buildCounter());
   if (new URLSearchParams(location.search).has('debug')) window.__kk = { scene, camera };
 
   // Procedural stars of the show
@@ -200,6 +200,16 @@ export async function createScene(host, { night = false, reduced = false, name =
     return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, r: s };
   }
 
+  // More things to touch: fixed points in the room (x, y, z, radius in metres)
+  const SPOTS = { kettle: [-.42, .68, -.78, .13], statue: [-.82, .66, -.82, .1], cake: [-.3, .17, -.32, .15], display: [.66, .17, -.12, .26], window: [.55, .62, -.98, .36] };
+  const sv = new THREE.Vector3();
+  function rectOfPoint([x, y, z, r]) {
+    sv.set(x, y, z);
+    const s = r / (Math.tan(THREE.MathUtils.degToRad(16)) * camera.position.distanceTo(sv)) * H / 2;
+    sv.project(camera);
+    return { x: (sv.x + 1) / 2 * W, y: (1 - sv.y) / 2 * H, r: s };
+  }
+
   // Pointer: Mochi's eyes follow, ears flick when the cursor comes close.
   let px = 0, py = 0, near = false;
   addEventListener('pointermove', e => {
@@ -223,7 +233,9 @@ export async function createScene(host, { night = false, reduced = false, name =
     if (bell.userData.ring > 0) { bell.userData.ring -= .03; bell.userData.wobble.rotation.z = Math.sin(t * 40) * .15 * bell.userData.ring; }
     for (const w of walkers) { w.cat.root.position.x += w.speed * dt; w.cat.update(t + w.phase); if (w.cat.root.position.x > 2) { scene.remove(w.cat.root); walkers.delete(w); } }
     renderer.render(scene, camera);
-    onFrame?.({ mochi: rectOf(mochi.head, .2, -.06), bell: rectOf(bell, .07, .04), envelope: rectOf(envelope, .15) });
+    const rects = { mochi: rectOf(mochi.head, .2, -.06), bell: rectOf(bell, .07, .04), envelope: rectOf(envelope, .15) };
+    for (const k in SPOTS) rects[k] = rectOfPoint(SPOTS[k]);
+    onFrame?.(rects);
   });
 
   let state = 'asleep';
@@ -256,6 +268,15 @@ export async function createScene(host, { night = false, reduced = false, name =
       card.visible = true; await tween(card.position, { y: .09, z: .05 }, 420, easeOutBack);
     },
     ringBell() { bell.userData.ring = 1; },
+    react() { flick(); }, // Mochi's ear flicks when you touch something else
+    // Window: swap between day and night live (the room, the light and the sky colour)
+    setNight(n) {
+      scene.remove(room);
+      room.traverse(o => { o.geometry?.dispose?.(); });
+      room = buildRoom(n); scene.add(room);
+      scene.background = new THREE.Color(n ? 0xe9d3b4 : C.cream);
+      hemi.intensity = n ? 1.3 : 2.1; sun.intensity = n ? .8 : 2.0; glow.intensity = n ? 2.2 : 0;
+    },
     parade(traitsList) {
       traitsList.slice(0, 10).forEach((tr, i) => {
         const cat = buildCat({ ...tr, eyes: 'open' }); cat.P.walk = 1;

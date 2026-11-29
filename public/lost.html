@@ -65,15 +65,15 @@
         <a class="btn" href="/" data-i18n="back">→ Back to the café</a>
         <button id="step-out" class="btn" type="button" data-i18n="enter" hidden>Enter cat café →</button>
         <button id="back" class="btn ghost" type="button" data-i18n="goBack" hidden>← Go back</button>
+        <button id="open-fallback" class="btn ghost" type="button" data-i18n="pc.open" hidden>Open the letter</button>
       </div>
-      <div class="controls" role="group" aria-label="Things to do at the counter" data-i18n-aria="controls.aria">
-        <button id="pet-btn" class="chip" type="button" data-i18n="chip.pet">Pet Mochi</button>
-        <button id="open-btn" class="chip" type="button" data-i18n="chip.open">Open the letter</button>
-        <button id="bell-btn" class="chip" type="button" data-i18n="chip.bell">Ring the bell</button>
-      </div>
+      <p class="hint hand" data-i18n="hint">Tap things on the counter: Mochi, the bell, the kettle, the window… there are secrets.</p>
+      <p id="finds" class="finds" aria-live="polite"></p>
     </article>
 
-    <section id="postcard" class="postcard-wrap" hidden aria-labelledby="pc-title">
+    <section id="postcard" class="postcard-wrap" hidden role="dialog" aria-modal="true" aria-labelledby="pc-title">
+     <div class="pc-sheet">
+      <button id="pc-close" class="btn ghost pc-close" type="button" data-i18n="pc.close">Close</button>
       <h2 id="pc-title" tabindex="-1">A postcard from <span id="pc-name">Biscuit</span></h2>
       <div id="postcard-card" class="postcard show-front">
         <div class="pc-face pc-front">
@@ -100,6 +100,7 @@
         </div>
       </div>
       <button id="flip" class="btn ghost" type="button" data-i18n="pc.flip">Turn it over</button>
+     </div>
     </section>
 
     <section id="punch" class="punch card" aria-labelledby="punch-title">

@@ -23,3 +23,24 @@
 @media (max-width: 899px) { .bubble { top: 58px; } }
 @media (min-width: 900px) { .bubble { top: 16px; } }
 @media (prefers-reduced-motion: reduce) { #hot-mochi:not(.used) { animation: none; } .bubble { transition: opacity .01ms; } }
+
+/* Things to touch on the counter: an unvisited spot twinkles, a found one goes quiet */
+#hot-mochi:not(.used) { animation: none; }
+.hot { display: grid; place-items: center; }
+.hot:not(.used)::after { content: "✦"; color: #fffaf0; font-size: 18px; line-height: 1; text-shadow: 0 0 6px #ff9ee0, 0 0 12px #7fd0ff, 0 1px 0 #592a35; animation: kk-twinkle 1.8s ease-in-out infinite; pointer-events: none; }
+.hot:nth-of-type(3n+1)::after { animation-delay: .4s; } .hot:nth-of-type(3n+2)::after { animation-delay: .9s; }
+@keyframes kk-twinkle { 0%, 100% { opacity: .15; transform: scale(.6) rotate(0); } 50% { opacity: 1; transform: scale(1.15) rotate(25deg); } }
+@media (prefers-reduced-motion: reduce) { .hot:not(.used)::after { animation: none; opacity: .8; } }
+.hint { margin: 12px 0 0; }
+.finds { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; font-weight: 700; font-size: .9rem; }
+.find-dot { width: 14px; height: 14px; border: 2px solid var(--ink); border-radius: 50%; background: transparent; transition: background .3s, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+.find-dot.on { background: var(--c, var(--apricot)); transform: scale(1.15); }
+
+/* The letter opens as a postcard over the page (no long scroll down to find it) */
+.postcard-wrap { position: fixed; inset: 0; z-index: 950; display: grid; place-items: center; padding: 14px; overflow: auto; background: rgba(89, 42, 53, .5); backdrop-filter: blur(3px); animation: kk-fade .25s ease-out; }
+@keyframes kk-fade { from { opacity: 0; } }
+.pc-sheet { position: relative; width: min(100%, 820px); max-height: calc(100vh - 28px); overflow: auto; display: grid; gap: 14px; justify-items: center; padding: 18px 18px 22px; background: var(--paper); border: var(--line); border-radius: 18px; box-shadow: var(--shadow); animation: arrive .45s cubic-bezier(.3, 1.4, .5, 1); }
+.pc-sheet h2 { margin: 4px 0 0; padding: 0 84px; text-align: center; font-size: clamp(1.2rem, 3vw, 1.6rem); }
+.pc-close { position: absolute; right: 12px; top: 12px; min-height: 40px; padding: 6px 14px; z-index: 2; }
+.pc-face { box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .postcard-wrap, .pc-sheet { animation: none; } }
