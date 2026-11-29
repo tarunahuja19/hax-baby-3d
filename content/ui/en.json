@@ -55,7 +55,7 @@
   "dlg.freeHint": "Tip: open the gear, tick \"Let Mochi chat freely (AI)\" and turn Sound on to hear Mochi's real voice.",
   "dlg.aiFail": "Mochi's AI brain is resting for a moment, so she answered from her script.",
   "dlg.privMic": "The mic sends your voice to Sarvam to turn it into text.",
-  "dlg.privChat": "Free chat sends your words to Google Gemini to write Mochi's reply.",
+  "dlg.privChat": "Free chat sends your words to Google Gemini to write Mochi's reply, and to Sarvam to say them aloud.",
   "dlg.privNoStore": "We don't store your audio, words or replies.",
   "dlg.transcript": "Transcript",
   "dlg.thinking": "Mochi is thinking…",

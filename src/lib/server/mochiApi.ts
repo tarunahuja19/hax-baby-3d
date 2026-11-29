@@ -77,7 +77,15 @@ export async function transcribe(audio: Blob, filename: string, lang: ApiLang = 
 // ------------------------------------------------------------------ TTS
 export type ApiLang = "en" | "hi" | "ja";
 
-export async function speak(text: string, lang: ApiLang): Promise<{ ok: true; audio: string; mime: string } | Fail> {
+export type Who = "mochi" | "player";
+
+/** Mochi is a high, soft voice; the visitor gets a different, lower one (same as the pre-recorded clips). */
+const VOICES: Record<Who, () => { speaker: string; pitch: number }> = {
+  mochi: () => ({ speaker: env("SARVAM_TTS_SPEAKER") || "ishita", pitch: 0.25 }),
+  player: () => ({ speaker: env("SARVAM_TTS_PLAYER_SPEAKER") || "rohan", pitch: -0.1 }),
+};
+
+export async function speak(text: string, lang: ApiLang, who: Who = "mochi"): Promise<{ ok: true; audio: string; mime: string } | Fail> {
   const key = env("SARVAM_API_KEY");
   if (!key) return { ok: false, reason: "not_configured" };
   if (lang === "ja") return { ok: false, reason: "bad_input" }; // Sarvam Bulbul has no Japanese voice: the page uses blips
@@ -91,9 +99,9 @@ export async function speak(text: string, lang: ApiLang): Promise<{ ok: true; au
         text: clean,
         language_code: lang === "hi" ? "hi-IN" : "en-IN",
         model: env("SARVAM_TTS_MODEL") || "bulbul:v3",
-        // pick Mochi's voice by audition; the speaker must match the model
-        speaker: env("SARVAM_TTS_SPEAKER") || "ishita",
-        pitch: 0.25, // a little higher: small, cute
+        // pick the voices by audition; the speaker must match the model
+        speaker: VOICES[who]().speaker,
+        pitch: VOICES[who]().pitch,
         pace: 1.05,
         output_audio_codec: "mp3",
         speech_sample_rate: 22050,

@@ -217,7 +217,7 @@ export default function DialoguePanel({ path = "/" }: { path?: string }) {
               onChange={(e) => setText(e.target.value)}
               autoComplete="off"
             />
-            {d.voice.stt && <MicButton compact onText={d.ask} onNote={d.setNotice} />}
+            {d.voice.stt && <MicButton compact onText={(text) => d.ask(text, { fromMic: true })} onNote={d.setNotice} />}
             <SoundToggle compact />
             <button
               type="button"

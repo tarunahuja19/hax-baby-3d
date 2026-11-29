@@ -273,9 +273,13 @@ export function useDialogue(path = "/") {
   );
 
   const sayAsPlayer = useCallback(
-    (text: string, voiceKey?: string) => {
+    (text: string, voiceKey?: string, speakAloud = false) => {
       lastActivity.current = Date.now();
-      enqueue({ id: ++nextId.current, speaker: "player", text, priority: 0, voice: voiceKey ? { key: voiceKey, lang: getLang() } : undefined });
+      // typed words are voiced (a male voice, different from Mochi's) only when the visitor opted in to
+      // sharing their words with the voice services; a spoken question is not played back to them
+      const lang = getLang();
+      const clipPromise = speakAloud && getSound() && voiceRef.current.tts && freeTalkRef.current && lang !== "ja" ? fetchSpeech(text, lang, "player") : undefined;
+      enqueue({ id: ++nextId.current, speaker: "player", text, priority: 0, voice: voiceKey ? { key: voiceKey, lang } : undefined, clipPromise });
     },
     [enqueue],
   );
@@ -287,7 +291,7 @@ export function useDialogue(path = "/") {
   }, []);
 
   const ask = useCallback(
-    async (raw: string) => {
+    async (raw: string, opts: { fromMic?: boolean } = {}) => {
       const text = raw.trim().slice(0, 120);
       if (!text) return;
       setChoices(null);
@@ -295,7 +299,7 @@ export function useDialogue(path = "/") {
       const history = logRef.current
         .slice(-6)
         .map((e) => ({ role: e.speaker === "player" ? ("you" as const) : ("mochi" as const), text: e.text }));
-      sayAsPlayer(text);
+      sayAsPlayer(text, undefined, !opts.fromMic);
       const hit = detectIntent(text, (s) => suggestRoute(s, routes as RouteInfo[], { skipHome: true })?.route ?? null);
 
       // Strong scripted answers ("what is a 404?", "take me home") always win.

@@ -117,6 +117,14 @@ if (mode === "none") {
   const tj = await (await post("/api/mochi/tts", { text: "にゃ！こんにちは。", lang: "ja" })).json();
   assert.deepEqual(tj, { ok: false, reason: "bad_input" }, "no Japanese voice: the page falls back to blips");
   assert.equal((await last("tts")).language_code, "hi-IN", "Japanese text never reached Sarvam");
+  // the visitor's typed words get their own (male, lower) voice
+  const tp = await (await post("/api/mochi/tts", { text: "Hello Mochi!", lang: "en", voice: "player" })).json();
+  assert.equal(tp.ok, true);
+  const tpq = await last("tts");
+  assert.equal(tpq.speaker, "rohan", "the visitor is voiced by a different speaker than Mochi");
+  assert.ok(tpq.pitch < 0.25, "and lower");
+  await post("/api/mochi/tts", { text: "Hello visitor!", lang: "en", voice: "nonsense" });
+  assert.equal((await last("tts")).speaker, "ishita", "an unknown voice name falls back to Mochi");
   assert.equal((await post("/api/mochi/tts", { text: "y".repeat(201) })).status, 400);
 
   // ---- stt: multipart shape per the docs, transcript returned

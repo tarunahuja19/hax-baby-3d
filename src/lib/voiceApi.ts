@@ -50,10 +50,10 @@ export async function askChat(text: string, history: HistoryTurn[], lang: Lang =
 }
 
 /** Spoken version of a reply (Sarvam Bulbul). Null means "use blips". */
-export async function fetchSpeech(text: string, lang: Lang = "en"): Promise<{ audio: string; mime: string } | null> {
+export async function fetchSpeech(text: string, lang: Lang = "en", voice: "mochi" | "player" = "mochi"): Promise<{ audio: string; mime: string } | null> {
   const j = await post<{ audio: string; mime: string }>("/api/mochi/tts", {
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, lang }),
+    body: JSON.stringify({ text, lang, voice }),
   });
   return j ? { audio: j.audio, mime: j.mime } : null;
 }
