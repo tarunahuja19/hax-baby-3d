@@ -19,6 +19,9 @@ export type SideState = {
   crittersCaught: number;
   crittersTotal: number;
   parcel: { status: ParcelStatus; leg: number; legs: number; seconds: number; best: number | null };
+  /** where the parcel waits and where it goes (for the map) */
+  crate: Pt | null;
+  pads: Pt[];
   master: boolean;
   open: boolean; // the log panel is expanded
   toast: { n: number; key: string; vars: Record<string, string | number> } | null;
@@ -30,6 +33,8 @@ const fresh = (): SideState => ({
   crittersCaught: 0,
   crittersTotal: 6,
   parcel: { status: "idle", leg: 0, legs: 3, seconds: 0, best: readBest() },
+  crate: null,
+  pads: [],
   master: false,
   open: true,
   toast: null,
@@ -44,7 +49,7 @@ function readBest(): number | null {
   }
 }
 
-const SERVER_STATE: SideState = { ...fresh(), parcel: { status: "idle", leg: 0, legs: 3, seconds: 0, best: null } };
+const SERVER_STATE: SideState = { ...fresh(), crate: null, pads: [], parcel: { status: "idle", leg: 0, legs: 3, seconds: 0, best: null } };
 let state = fresh();
 const subs = new Set<() => void>();
 const set = (p: Partial<SideState>) => {
@@ -64,6 +69,8 @@ export const live = {
   left: 0,
   target: null as Pt | null,
   held: false,
+  /** the shy critters that are still free (for the map's radar) */
+  critters: [] as Pt[],
 };
 
 let toastN = 0;
@@ -78,11 +85,12 @@ export function resetSide() {
   live.left = 0;
   live.target = null;
   live.held = false;
+  live.critters.length = 0;
   subs.forEach((f) => f());
 }
 
-export function registerSide(kittens: (Pt & { fur: string })[], parcelSeconds: number) {
-  set({ ready: true, kittens: kittens.map((k) => ({ ...k, found: false })), parcel: { ...state.parcel, seconds: parcelSeconds } });
+export function registerSide(kittens: (Pt & { fur: string })[], parcelSeconds: number, crate: Pt, pads: Pt[]) {
+  set({ ready: true, kittens: kittens.map((k) => ({ ...k, found: false })), crate, pads, parcel: { ...state.parcel, seconds: parcelSeconds } });
 }
 
 export const toggleLog = () => set({ open: !state.open });

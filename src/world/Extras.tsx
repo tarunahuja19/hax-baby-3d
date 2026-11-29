@@ -37,6 +37,8 @@ export default function Extras({ seed, radius, reduced, tod }: { seed: number; r
     registerSide(
       L.kittens.map((k, i) => ({ ...k, fur: FURS[(seed + i * 3) % FURS.length] })),
       parcelSeconds(total),
+      L.crate,
+      L.pads,
     );
     setLay(L);
     if (typeof location !== "undefined" && location.search.includes("debug")) (window as unknown as { __side?: unknown }).__side = { layout: L, getSide, live, catchCritter }; // for tests
@@ -155,6 +157,7 @@ function Critters({ homes, tod, radius, reduced }: { homes: { x: number; z: numb
     const pz = camera.position.z;
     const moving = player.moving;
     const tip = player.sneak;
+    live.critters.length = 0;
     sim.current.forEach((c, i) => {
       const g = refs.current[i];
       if (!g) return;
@@ -207,6 +210,7 @@ function Critters({ homes, tod, radius, reduced }: { homes: { x: number; z: numb
         c.caught = true;
         catchCritter();
       }
+      live.critters.push({ x: c.x, z: c.z });
       g.position.set(c.x, 1.15 + (reduced ? 0 : Math.sin(t * 3 + c.ph) * 0.22), c.z);
       g.rotation.y = Math.atan2(c.vx, c.vz);
       const flap = reduced ? 0.5 : Math.sin(t * 22 + c.ph) * 0.95;

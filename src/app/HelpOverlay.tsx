@@ -12,6 +12,7 @@ const ROWS: { keys: string[][]; label: string }[] = [
   { keys: [["Q", "E"], ["drag"]], label: "help.look" },
   { keys: [["Shift"]], label: "help.sneak" },
   { keys: [["N"]], label: "help.next" },
+  { keys: [["M"]], label: "help.map" },
   { keys: [["J"]], label: "help.log" },
   { keys: [["P"]], label: "help.pet" },
   { keys: [["Enter"]], label: "help.chat" },

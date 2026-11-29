@@ -26,6 +26,7 @@ import { PaperLot, PaperWorld, setTint } from "./Paper";
 import { Envelope3D, Mochi3D } from "./Characters";
 import SolidWorld from "./Solid";
 import Extras from "./Extras";
+import { setMapHouses } from "../lib/mapinfo";
 import Island from "./Island";
 import Sky, { SKY_PAL, horizonOf } from "./Sky";
 import type { TimeOfDay } from "../lib/visits";
@@ -567,6 +568,7 @@ function World({ path, reduced, tod }: { path: string; reduced: boolean; tod: Ti
   }, [path]);
 
   useEffect(() => setLotZ(layout.lotZ), [layout.lotZ]);
+  useEffect(() => setMapHouses(layout.houses), [layout.houses]); // the map writes the house names (the pieces of the address)
 
   return (
     <>

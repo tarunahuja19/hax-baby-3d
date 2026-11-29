@@ -8,6 +8,7 @@ import DialoguePanel from "./DialoguePanel";
 import MusicPlayer from "./MusicPlayer";
 import QuestHud from "./QuestHud";
 import SideHud from "./SideHud";
+import MapHud from "./MapHud";
 import HelpOverlay from "./HelpOverlay";
 import { onQuestEvent, resetQuest } from "../lib/quest";
 import { COUNT_AFTER_MS, markVisit, useVisit } from "../lib/visits";
@@ -106,6 +107,7 @@ export default function WalkApp({ path }: { path: string }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       if (document.documentElement.dataset.kkHelp === "1") return; // Escape first closes the controls guide
+      if (document.documentElement.dataset.kkMap === "1") return; // ...then the big map
       leave();
     };
     window.addEventListener("keydown", onKey);
@@ -147,6 +149,7 @@ export default function WalkApp({ path }: { path: string }) {
             </Boundary>
             <QuestHud />
             <SideHud tod={tod} />
+            <MapHud tod={tod} />
             <div className="overlay-hud">
               <button
                 type="button"
