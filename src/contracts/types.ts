@@ -47,6 +47,7 @@ export type GameEvent =
   | { type: "nearLandmark"; id: string }
   | { type: "letterFound"; letter: Letter; lettersFound: number }
   | { type: "allLetters" }
+  | { type: "finale" } // the empty lot has popped up into the adopted cat's house
   | { type: "doorOpen" }
   | { type: "stuck"; tier: 1 | 2 | 3 }
   | { type: "pet" }
@@ -68,6 +69,8 @@ export type Rule = {
   concept: GameEvent["type"];
   criteria: Record<string, string | number | boolean>;
   lines: string[];
+  /** Extra line ids spoken in order right after the chosen line (a short sequence). */
+  follow?: string[];
   priority: 0 | 1 | 2 | 3 | 4;
   cooldown?: number;
   remember?: Record<string, string | number | boolean>;

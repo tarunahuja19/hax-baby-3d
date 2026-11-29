@@ -7,6 +7,14 @@
   { "id": "pet", "concept": "pet", "criteria": {}, "lines": ["pet_1", "pet_2", "pet_3"], "priority": 2, "cooldown": 1, "emotion": "happy" },
   { "id": "pet_many", "concept": "pet", "criteria": { "petsGte": 6 }, "lines": ["pet_dizzy"], "priority": 2, "cooldown": 15, "emotion": "embarrassed" },
 
+  { "id": "letter_H", "concept": "letterFound", "criteria": { "letter": "H" }, "lines": ["letter_H"], "follow": ["lesson_H"], "priority": 1, "emotion": "proud" },
+  { "id": "letter_O", "concept": "letterFound", "criteria": { "letter": "O" }, "lines": ["letter_O"], "follow": ["lesson_O"], "priority": 1, "emotion": "proud" },
+  { "id": "letter_M", "concept": "letterFound", "criteria": { "letter": "M" }, "lines": ["letter_M"], "follow": ["lesson_M"], "priority": 1, "emotion": "proud" },
+  { "id": "letter_E", "concept": "letterFound", "criteria": { "letter": "E" }, "lines": ["letter_E"], "follow": ["lesson_E"], "priority": 1, "emotion": "proud" },
+  { "id": "all_letters", "concept": "allLetters", "criteria": {}, "lines": ["all_1"], "follow": ["all_2"], "priority": 1, "emotion": "happy" },
+  { "id": "finale", "concept": "finale", "criteria": {}, "lines": ["finale_1"], "follow": ["finale_2", "finale_3"], "priority": 1, "emotion": "proud" },
+  { "id": "door_open", "concept": "doorOpen", "criteria": {}, "lines": ["goodbye_1"], "priority": 1, "emotion": "calm" },
+
   { "id": "silent", "concept": "playerSilent", "criteria": {}, "lines": ["silent_1", "silent_2"], "priority": 2, "emotion": "calm" },
 
   { "id": "ask_lead", "concept": "playerAsk", "criteria": { "intent": "lead" }, "lines": ["lead_1"], "priority": 1, "emotion": "happy" },

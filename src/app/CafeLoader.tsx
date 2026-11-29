@@ -5,6 +5,8 @@ import { Component, useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import StoryMode from "./StoryMode";
 import DialoguePanel from "./DialoguePanel";
+import QuestHud from "./QuestHud";
+import { resetQuest } from "../lib/quest";
 import SoundToggle from "./SoundToggle";
 import type { SceneProps } from "../world/Scene";
 import type { TouchInput } from "../lib/FirstPerson";
@@ -90,6 +92,7 @@ export default function CafeLoader() {
   const open3D = (e: React.MouseEvent<HTMLButtonElement>) => {
     opener.current = e.currentTarget;
     setNotice(undefined);
+    resetQuest(); // a fresh quest every time the walk opens
     setMode("world");
   };
   const openStory = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -144,12 +147,14 @@ export default function CafeLoader() {
             <>
               <p className="sr-only" role="status">
                 You are in the paper neighbourhood behind the café. Use W A S D to walk, Q and E to turn, drag to look
-                around, and Escape to go back. Story mode is available for a read-along version.
+                around, F to pick up a letter, N for where next, P to pet Mochi, and Escape to go back. Find the four
+                letters H, O, M and E. Story mode is available for a read-along version.
               </p>
               <div className="overlay-canvas" tabIndex={0} aria-label="3D neighbourhood. W A S D to walk, Q and E to turn, Escape to close.">
                 <Boundary onError={failToStory}>
                   <Scene path={path} reducedMotion={caps.calm} touchRef={touchRef} onFail={failToStory} />
                 </Boundary>
+                <QuestHud />
                 <div className="overlay-hud">
                   <button
                     type="button"
@@ -164,7 +169,7 @@ export default function CafeLoader() {
                   </button>
                 </div>
               </div>
-              <DialoguePanel />
+              <DialoguePanel path={path} />
             </>
           )}
         </div>

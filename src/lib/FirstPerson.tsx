@@ -3,6 +3,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import type { MutableRefObject } from "react";
+import { player, walkTarget } from "./quest";
 
 // First-person controller with NO physics engine and NO head bob.
 //  - W/↑ forward, S/↓ back, A/D strafe, Q/E or ←/→ turn
@@ -31,6 +32,7 @@ export default function FirstPerson({ touchRef, reducedMotion, radius, start }: 
   const yaw = useRef(0);
   const pitch = useRef(0);
   const vel = useRef({ x: 0, z: 0 });
+  const looked = useRef(false); // the visitor dragged to look: takes control back from auto-walk
 
   useEffect(() => {
     camera.position.set(start[0], start[1], start[2]);
@@ -77,6 +79,7 @@ export default function FirstPerson({ touchRef, reducedMotion, radius, start }: 
     };
     const pm = (e: PointerEvent) => {
       if (!dragging) return;
+      looked.current = true;
       yaw.current -= (e.clientX - lx) * 0.005;
       pitch.current = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, pitch.current - (e.clientY - ly) * 0.004));
       lx = e.clientX;
@@ -111,9 +114,29 @@ export default function FirstPerson({ touchRef, reducedMotion, radius, start }: 
       if (k.has("KeyE") || k.has("ArrowRight")) yaw.current -= TURN * dt;
     }
 
-    const fwd = (k.has("KeyW") || k.has("ArrowUp") || touchRef.current.forward ? 1 : 0) -
+    let fwd = (k.has("KeyW") || k.has("ArrowUp") || touchRef.current.forward ? 1 : 0) -
       (k.has("KeyS") || k.has("ArrowDown") ? 1 : 0);
     const str = (k.has("KeyD") ? 1 : 0) - (k.has("KeyA") ? 1 : 0);
+
+    // "Where next?" auto-walk: any manual input takes control straight back
+    const tg = walkTarget.current;
+    if (tg) {
+      if (k.size > 0 || touchRef.current.forward || looked.current) {
+        walkTarget.current = null;
+      } else {
+        const dx = tg.x - camera.position.x;
+        const dz = tg.z - camera.position.z;
+        if (Math.hypot(dx, dz) < tg.r) {
+          walkTarget.current = null;
+        } else {
+          const want = Math.atan2(-dx, -dz); // forward is -z at yaw 0
+          const diff = Math.atan2(Math.sin(want - yaw.current), Math.cos(want - yaw.current));
+          yaw.current += reducedMotion ? diff : diff * Math.min(1, 6 * dt);
+          fwd = 1;
+        }
+      }
+    }
+    looked.current = false;
 
     // wish vector in world space (forward is -z at yaw 0)
     const sin = Math.sin(yaw.current);
@@ -138,6 +161,8 @@ export default function FirstPerson({ touchRef, reducedMotion, radius, start }: 
       x = (x / r) * radius;
       z = (z / r) * radius;
     }
+    player.x = x;
+    player.z = z;
     camera.position.set(x, start[1], z); // constant eye height: no bob
     camera.rotation.set(pitch.current, yaw.current, 0);
   });

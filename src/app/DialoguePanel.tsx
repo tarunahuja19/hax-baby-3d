@@ -9,8 +9,8 @@ import SoundToggle from "./SoundToggle";
 // Captions are always on (speaker label, solid background, readable size) and
 // work with Sound Off. Voice is never required: every reply can be a button
 // or typed text.
-export default function DialoguePanel() {
-  const d = useDialogue();
+export default function DialoguePanel({ path = "/" }: { path?: string }) {
+  const d = useDialogue(path);
   const [text, setText] = useState("");
   const { start, pet } = d;
 

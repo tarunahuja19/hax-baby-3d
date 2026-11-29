@@ -60,6 +60,63 @@ export function useSound(): [boolean, () => void] {
   return [on, () => setSound(!enabled)];
 }
 
+// ---- quest sounds: a music-box note per letter; all four make a chord ----
+const NOTES: Record<string, number> = { H: 523.25, O: 659.25, M: 783.99, E: 1046.5 }; // C5 E5 G5 C6
+
+function bell(freq: number, delay = 0, level = 1, dur = 1.3) {
+  const c = enabled ? ensureCtx() : null;
+  if (!c) return;
+  try {
+    if (c.state === "suspended") c.resume().catch(() => {});
+    const t0 = c.currentTime + 0.02 + delay;
+    const out = c.createGain();
+    out.gain.setValueAtTime(0.0001, t0);
+    out.gain.exponentialRampToValueAtTime(0.16 * level, t0 + 0.01);
+    out.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    out.connect(c.destination);
+    [[freq, 1], [freq * 2.01, 0.35]].forEach(([f, g]) => {
+      const o = c.createOscillator();
+      const og = c.createGain();
+      o.type = "sine";
+      o.frequency.value = f;
+      og.gain.value = g;
+      o.connect(og).connect(out);
+      o.start(t0);
+      o.stop(t0 + dur + 0.05);
+    });
+  } catch {
+    /* silent fallback */
+  }
+}
+
+export function playLetterNote(letter: string) {
+  const f = NOTES[letter];
+  if (f) bell(f);
+}
+export function playChord() {
+  Object.values(NOTES).forEach((f, i) => bell(f, i * 0.07, 0.7, 2));
+}
+/** Soft rubber-stamp thunk for the wax-seal door. */
+export function playThunk() {
+  const c = enabled ? ensureCtx() : null;
+  if (!c) return;
+  try {
+    const t0 = c.currentTime + 0.01;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(140, t0);
+    o.frequency.exponentialRampToValueAtTime(55, t0 + 0.14);
+    g.gain.setValueAtTime(0.3, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+    o.connect(g).connect(c.destination);
+    o.start(t0);
+    o.stop(t0 + 0.22);
+  } catch {
+    /* silent fallback */
+  }
+}
+
 const CFG: Record<Voice, { base: number; wave: OscillatorType; step: number }> = {
   mochi: { base: 640, wave: "triangle", step: 0.058 },
   player: { base: 300, wave: "sine", step: 0.062 },

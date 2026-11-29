@@ -9,6 +9,8 @@ import type { Chattiness, Facts } from "./engine";
 import { detectIntent } from "./intents";
 import { suggestRoute } from "./matcher";
 import { speakBlips } from "./audio";
+import { onQuestEvent } from "./quest";
+import { catName, normalizePath } from "./seed";
 import { t } from "./strings";
 
 // The conversation between the visitor and Mochi.
@@ -46,7 +48,7 @@ const CHOICES: Choice[] = [
   { id: "silent", label: t("c_silent") },
 ];
 
-export function useDialogue() {
+export function useDialogue(path = "/") {
   const [line, setLine] = useState<Entry | null>(null);
   const [log, setLog] = useState<Entry[]>([]);
   const [choices, setChoices] = useState<Choice[] | null>(null);
@@ -64,6 +66,7 @@ export function useDialogue() {
     lang: "en",
     chattiness: "chatty",
     pets: 0,
+    catName: catName(normalizePath(path)),
   });
   const current = useRef<{ entry: Entry; cancel: () => void } | null>(null);
   const queue = useRef<Entry[]>([]);
@@ -123,7 +126,19 @@ export function useDialogue() {
           queue.current.splice(i, 1);
         }
       }
-      if (entry.priority <= 2 && queue.current.length < 3) queue.current.push(entry);
+      if (entry.priority <= 2) {
+        // when the queue is full, drop the least important (then oldest) line so
+        // the newest story beat, like the finale, is never the one that is lost
+        if (queue.current.length >= 5) {
+          let worst = 0;
+          queue.current.forEach((q, i) => {
+            if (q.priority > queue.current[worst].priority) worst = i;
+          });
+          if (queue.current[worst].priority < entry.priority) return;
+          queue.current.splice(worst, 1);
+        }
+        queue.current.push(entry);
+      }
     },
     [speak],
   );
@@ -133,6 +148,8 @@ export function useDialogue() {
       lastActivity.current = Date.now();
       const f = facts.current;
       if (event.type === "pet") f.pets = Number(f.pets) + 1;
+      // the story moved on: old reply options would be stale
+      if (event.type === "letterFound" || event.type === "allLetters" || event.type === "finale") setChoices(null);
       const pick = engine.current!.pick(event, f, {
         now: Date.now(),
         maxPriority: maxPriorityFor(f.chattiness as Chattiness),
@@ -140,8 +157,9 @@ export function useDialogue() {
       if (!pick) return;
       if (pick.remember) Object.assign(f, pick.remember);
 
+      if (event.type === "letterFound") f.lettersFound = event.lettersFound;
       let action = pick.action;
-      const vars: Record<string, string> = {};
+      const vars: Record<string, string> = { name: String(f.catName ?? "") };
       if (event.type === "playerAsk" && event.routeId) {
         const r = (routes as RouteInfo[]).find((x) => x.id === event.routeId);
         if (r) {
@@ -160,6 +178,16 @@ export function useDialogue() {
         action,
         offerChoices: event.type === "askLooking",
       });
+      // a lesson is a short sequence: the follow-up lines wait their turn
+      for (const lineId of pick.follow ?? []) {
+        enqueue({
+          id: ++nextId.current,
+          speaker: "mochi",
+          text: t(lineId, vars),
+          emotion: pick.emotion,
+          priority: pick.priority,
+        });
+      }
     },
     [enqueue],
   );
@@ -222,6 +250,9 @@ export function useDialogue() {
     emit({ type: "arrive" });
     emit({ type: "askLooking" });
   }, [emit]);
+
+  // what happens in the 3D world (letters, finale, door) becomes dialogue
+  useEffect(() => onQuestEvent(emit), [emit]);
 
   useEffect(() => {
     alive.current = true;

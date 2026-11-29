@@ -1,7 +1,7 @@
 // Run with: node scripts/selftest.mjs   (Node 22 strips TS types natively)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { normalizePath, catName, mulberry32, seedForPrefix } from "../src/lib/seed.ts";
+import { normalizePath, catName, catFromSeed, mulberry32, seedForPrefix } from "../src/lib/seed.ts";
 import { suggestRoute, levenshtein } from "../src/lib/matcher.ts";
 
 const routes = JSON.parse(readFileSync(new URL("../content/routes.json", import.meta.url), "utf8"));
@@ -55,7 +55,7 @@ for (const r of rules) {
   assert.ok(!ids.has(r.id), `duplicate rule id ${r.id}`);
   ids.add(r.id);
   assert.ok(r.lines.length > 0, `${r.id} has no lines`);
-  for (const l of r.lines) assert.ok(en[l], `missing string for ${l} (rule ${r.id})`);
+  for (const l of [...r.lines, ...(r.follow ?? [])]) assert.ok(en[l], `missing string for ${l} (rule ${r.id})`);
 }
 for (const [k, v] of Object.entries(en)) assert.ok(v.length <= 60, `string ${k} is ${v.length} chars (max 60)`);
 
@@ -99,6 +99,26 @@ eng = createEngine(rules, mulberry32(5));
 assert.equal(eng.pick({ type: "playerAsk", intent: "what404" }, base, T(0)).ruleId, "ask_404");
 assert.equal(eng.pick({ type: "playerAsk", intent: "home" }, base, T(1)).action.routeId, "home");
 assert.equal(eng.pick({ type: "playerAsk", intent: "nonsense" }, base, T(2)), null, "unknown intents are handled by 'unknown', not invented");
+
+// quest: each letter has its own lesson sequence; finale and door speak too
+eng = createEngine(rules, mulberry32(6));
+for (const L of ["H", "O", "M", "E"]) {
+  const p = eng.pick({ type: "letterFound", letter: L, lettersFound: 1 }, base, T(0));
+  assert.equal(p.ruleId, `letter_${L}`);
+  assert.deepEqual(p.follow, [`lesson_${L}`], `letter ${L} teaches its lesson`);
+}
+assert.deepEqual(eng.pick({ type: "finale" }, base, T(1)).follow, ["finale_2", "finale_3"]);
+assert.ok(eng.pick({ type: "allLetters" }, base, T(2)));
+assert.ok(eng.pick({ type: "doorOpen" }, base, T(3)));
+
+// catFromSeed: deterministic, valid
+const c1 = catFromSeed(normalizePath("/adopt/biscuit"));
+const c2 = catFromSeed(normalizePath("/adopt/biscuit"));
+assert.deepEqual(c1, c2, "same URL, same cat");
+assert.match(c1.fur, /^#[0-9a-f]{6}$/i);
+assert.equal(c1.name, "Biscuit");
+const looks = new Set(["/a/one", "/b/two", "/c/three", "/d/four", "/e/five", "/f/six"].map((p) => JSON.stringify({ ...catFromSeed(normalizePath(p)), name: "" })));
+assert.ok(looks.size >= 4, "different URLs give different-looking cats");
 
 // intents
 const suggest = (t) => suggestRoute(t, routes, { skipHome: true })?.route ?? null;

@@ -13,6 +13,7 @@ export type Chattiness = "chatty" | "quiet" | "hush";
 export type Pick = {
   ruleId: string;
   lineId: string;
+  follow?: string[];
   priority: Rule["priority"];
   /** How many criteria the winning rule had (more = more specific). */
   specificity: number;
@@ -73,6 +74,7 @@ export function createEngine(rules: Rule[], rng: () => number = Math.random) {
     return {
       ruleId: rule.id,
       lineId,
+      follow: rule.follow,
       priority: rule.priority,
       specificity: top,
       emotion: rule.emotion,

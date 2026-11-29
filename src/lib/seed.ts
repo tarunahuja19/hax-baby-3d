@@ -1,4 +1,4 @@
-import type { SeedInfo } from "../contracts/types";
+import type { CatSpec, SeedInfo } from "../contracts/types";
 
 // Pure, dependency-free helpers shared by the card (name of the adopted cat)
 // and the 3D world (island + cat seeds). NEVER use Math.random in generation:
@@ -79,6 +79,23 @@ const BLOCKLIST = ["fuck", "shit", "cunt", "dick", "bitch", "nazi", "porn", "sex
 function isRude(s: string): boolean {
   const flat = s.toLowerCase().replace(/[^a-z]/g, "");
   return BLOCKLIST.some((w) => flat.includes(w));
+}
+
+const FURS = ["#fbe7b8", "#e8a06a", "#b9b4b0", "#6b5a60", "#ffffff", "#d9b08c", "#f1c9a5", "#9b8b88"];
+
+/** One cat per URL: looks come from the seed, the name from the last segment. */
+export function catFromSeed(info: SeedInfo): CatSpec {
+  const r = mulberry32(info.seed ^ 0x9e3779b9);
+  const pick = <T>(a: readonly T[]): T => a[Math.floor(r() * a.length)];
+  return {
+    name: catName(info),
+    body: pick([0, 1, 2] as const),
+    pattern: pick(["solid", "tabby", "tuxedo", "calico", "spots"] as const),
+    ears: pick([0, 1, 2] as const),
+    tail: pick([0, 1, 2] as const),
+    fur: pick(FURS),
+    accessory: pick(["bow", "scarf", "bell", "hat", "none"] as const),
+  };
 }
 
 /** The name of the cat who "moved out", taken from the last path segment. */
