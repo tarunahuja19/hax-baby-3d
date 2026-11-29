@@ -10,7 +10,9 @@ import { tr, useLang } from "../lib/i18n";
 const ROWS: { keys: string[][]; label: string }[] = [
   { keys: [["W", "A", "S", "D"], ["↑", "←", "↓", "→"]], label: "help.move" },
   { keys: [["Q", "E"], ["drag"]], label: "help.look" },
+  { keys: [["Shift"]], label: "help.sneak" },
   { keys: [["N"]], label: "help.next" },
+  { keys: [["J"]], label: "help.log" },
   { keys: [["P"]], label: "help.pet" },
   { keys: [["Enter"]], label: "help.chat" },
   { keys: [["H"]], label: "help.help" },
@@ -88,6 +90,7 @@ export default function HelpOverlay() {
         </ul>
         <p className="help-goal">{tr("help.goal", {}, lang)}</p>
         <p className="help-goal">{tr("help.goal2", {}, lang)}</p>
+        <p className="help-goal">{tr("help.goal3", {}, lang)}</p>
         {touch && <p className="help-touch">{tr("help.touch", {}, lang)}</p>}
         <p className="help-start">{tr("help.start", {}, lang)}</p>
       </div>

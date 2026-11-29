@@ -23,6 +23,7 @@ type Props = {
 };
 
 const SPEED = 3.2; // m/s
+const TIPTOE = 1.5; // m/s while Shift is held: shy critters allow it
 const PLAYER_R = 0.45; // body radius for collisions
 const TURN = 1.9; // rad/s
 const SNAP = Math.PI / 6;
@@ -48,7 +49,7 @@ export default function FirstPerson({ touchRef, reducedMotion, radius, start }: 
   useEffect(() => {
     const handled = new Set([
       "KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE",
-      "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
+      "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight",
     ]);
     const isField = (t: EventTarget | null) =>
       t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
@@ -171,15 +172,19 @@ export default function FirstPerson({ touchRef, reducedMotion, radius, start }: 
     }
     looked.current = false;
 
+    const tiptoe = k.has("ShiftLeft") || k.has("ShiftRight");
+    const speed = tiptoe ? TIPTOE : SPEED;
+    player.sneak = tiptoe;
+    player.yaw = yaw.current;
     // wish vector in world space (forward is -z at yaw 0)
     const sin = Math.sin(yaw.current);
     const cos = Math.cos(yaw.current);
-    let wx = (-sin * fwd + cos * str) * SPEED;
-    let wz = (-cos * fwd - sin * str) * SPEED;
+    let wx = (-sin * fwd + cos * str) * speed;
+    let wz = (-cos * fwd - sin * str) * speed;
     const len = Math.hypot(wx, wz);
-    if (len > SPEED) {
-      wx = (wx / len) * SPEED;
-      wz = (wz / len) * SPEED;
+    if (len > speed) {
+      wx = (wx / len) * speed;
+      wz = (wz / len) * speed;
     }
 
     // smoothed velocity (instant under reduced motion)

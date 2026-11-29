@@ -7,6 +7,7 @@ import StoryMode from "./StoryMode";
 import DialoguePanel from "./DialoguePanel";
 import MusicPlayer from "./MusicPlayer";
 import QuestHud from "./QuestHud";
+import SideHud from "./SideHud";
 import HelpOverlay from "./HelpOverlay";
 import { onQuestEvent, resetQuest } from "../lib/quest";
 import { COUNT_AFTER_MS, markVisit, useVisit } from "../lib/visits";
@@ -145,6 +146,7 @@ export default function WalkApp({ path }: { path: string }) {
               <Scene path={path} reducedMotion={caps.calm} touchRef={touchRef} onFail={failToStory} tod={tod} />
             </Boundary>
             <QuestHud />
+            <SideHud tod={tod} />
             <div className="overlay-hud">
               <button
                 type="button"

@@ -25,6 +25,7 @@ import type { SpriteTex } from "./kit";
 import { PaperLot, PaperWorld, setTint } from "./Paper";
 import { Envelope3D, Mochi3D } from "./Characters";
 import SolidWorld from "./Solid";
+import Extras from "./Extras";
 import Island from "./Island";
 import Sky, { SKY_PAL, horizonOf } from "./Sky";
 import type { TimeOfDay } from "../lib/visits";
@@ -572,6 +573,8 @@ function World({ path, reduced, tod }: { path: string; reduced: boolean; tod: Ti
       {/* island: cream top, apricot paper-stack side */}
       <Island radius={RADIUS} />
       <SolidWorld layout={layout} tod={tod} reduced={reduced} />
+      {/* the Postmaster's round: kittens, shy critters, the parcel dash (after the walls, so it knows where they are) */}
+      <Extras seed={layout.seed} radius={RADIUS} reduced={reduced} tod={tod} />
       <PaperLot z={layout.lotZ} fur={layout.cat.fur} reduced={reduced} tod={tod} />
       <PaperWorld layout={layout} tod={tod} reduced={reduced} />
       {SPOTS.map((s) => (

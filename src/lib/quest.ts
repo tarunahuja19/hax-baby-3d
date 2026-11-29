@@ -82,7 +82,7 @@ export function onQuestEvent(fn: (e: GameEvent) => void) {
 export const emitQuest = (e: GameEvent) => eventSubs.forEach((f) => f(e));
 
 /** Where the player is (written by the controller every frame; no re-render). */
-export const player = { x: 0, z: 3, moving: false };
+export const player = { x: 0, z: 3, moving: false, /** tiptoeing (Shift): shy critters allow it */ sneak: false, /** which way the visitor faces (radians, 0 = looking along -z) */ yaw: 0 };
 /** Auto-walk target ("Where next?"); the controller moves toward it and clears it. */
 export const walkTarget: {
   current: { x: number; z: number; r: number; /** turn to look at this point on arrival */ face?: { x: number; z: number } } | null;
@@ -96,6 +96,10 @@ export function resetQuest() {
   subs.forEach((f) => f());
 }
 
+/** Confetti at a spot in the world (used for the big prizes). */
+export function celebrate(x: number, z: number) {
+  set({ burst: { x, z, n: (state.burst?.n ?? 0) + 1 } });
+}
 export function setLotZ(z: number) {
   if (Math.abs(state.lotZ - z) > 0.001) set({ lotZ: z });
 }

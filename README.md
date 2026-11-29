@@ -49,6 +49,7 @@ curl -I https://YOUR-SITE.vercel.app/deep/nested/missing/route
 
 - **The URL builds the world.** Each path segment becomes a street; the last one is an empty lot. Hash → seeded PRNG (`xmur3` → `mulberry32`), so the same URL always gives the same island and the same cat (fur, ears, accessory). The cat's name comes from the last segment; rude words never become names.
 - **The H-O-M-E quest.** Four spots (Typo Garden, Moving Day, Snapped-String Bridge, The Empty Cushion), each teaching one cause of a 404: a typo, a moved page, a broken link, a page taken down on purpose. Squash-pop pickups, confetti and a music-box chord made with Web Audio.
+- **The Postmaster's round (optional, harder).** Three extra challenges on top of H-O-M-E, tracked in a small panel (`J` folds it): **Hide & seek** (three kittens tucked behind houses and trees, with a warm/cold meter), **Shy butterflies / lantern moths / fireflies** (six flyers that run from a rushing visitor, faster than anyone can walk: hold `Shift` to tiptoe or stand still and they come to you, or corner them against a wall), and a **Parcel dash** (a glowing parcel, three far-apart delivery pads, a compass arrow and a clock set from the real shortest route so it is tight but always possible; best time kept). Do all three for the "Master Postmaster" prize. Placement is seeded by the missing URL and checked in the self-test (always reachable, never in sight at the start). Code: `src/lib/side.ts`, `src/lib/sidelogic.ts`, `src/world/Extras.tsx`, `src/app/SideHud.tsx`.
 - **The finale.** The lot pops up into the adopted cat's house; hold the wax seal to open the door home.
 - **"It knows the way back."** Typo-tolerant matching against the real pages (`/`, `/menu`, `/cats`, `/visit`), done in the browser.
 - **Talk to Mochi.** Captions, reply buttons ("…" for staying quiet is a valid reply), typed questions, petting, and a Chatty / Quiet / Hush setting. Mochi's lines come from a small rules engine (`content/rules.json`): the most specific rule wins, cooldowns and priorities stop nagging, the visitor always interrupts Mochi.
@@ -65,7 +66,7 @@ curl -I https://YOUR-SITE.vercel.app/deep/nested/missing/route
 
 - The explanation and the way home are **server-rendered HTML**, visible before any 3D loads; the 3D (three.js, ~900 KB raw) loads **only on click**.
 - **Silent by default**, visible `Sound: Off/On` toggle; audio starts only after a click. Captions are always on.
-- Keyboard: `W A S D` / arrows to walk, `Q`/`E` to turn, `F` pick up, `N` where next, `P` pet Mochi, `Esc` closes. `Tab` is never trapped; pointer lock is never used.
+- Keyboard: `W A S D` / arrows to walk, `Q`/`E` to turn, `F` pick up, `Shift` tiptoe, `J` Postmaster's round, `N` where next, `P` pet Mochi, `Esc` closes. `Tab` is never trapped; pointer lock is never used.
 - Screen readers: the canvas is hidden from assistive tech and a parallel HTML layer provides a "Walk to…" list, live announcements and a transcript.
 - `prefers-reduced-motion` and Save-Data make Story mode the main way in; no head-bob, no camera shake. Works at 360 px width.
 - The page keeps working with no JavaScript (static card with working links).

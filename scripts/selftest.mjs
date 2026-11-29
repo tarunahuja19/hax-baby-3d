@@ -325,4 +325,37 @@ import { findPath } from "../src/lib/colliders.ts";
   setColliders([]);
 }
 
+// --- the Postmaster's round: placement is fair, deterministic and always possible
+{
+  const { buildSideLayout, clearance, parcelSeconds, routeLength, warmth, warmthKey } = await import("../src/lib/sidelogic.ts");
+  const walls = [
+    { kind: "box", x: 4, z: -3, hw: 2, hd: 1.5 },
+    { kind: "box", x: -5, z: -6, hw: 1.5, hd: 2.5 },
+    { kind: "circle", x: -2, z: -9, r: 1.2 },
+    { kind: "circle", x: 7, z: 5, r: 1 },
+    { kind: "box", x: 0, z: -11, hw: 1.9, hd: 1.6 },
+  ];
+  const avoid = [{ x: 0, z: 3 }, { x: -9, z: -1 }, { x: 9, z: -4 }];
+  for (let seed = 1; seed <= 40; seed++) {
+    const L = buildSideLayout(mulberry32(seed), walls, avoid, 14);
+    const again = buildSideLayout(mulberry32(seed), walls, avoid, 14);
+    assert.deepEqual(L, again, "same seed, same layout");
+    assert.equal(L.kittens.length, 3, "three kittens");
+    assert.equal(L.critters.length, 6, "six critters");
+    assert.equal(L.pads.length, 3, "three pads");
+    for (const p of [...L.kittens, L.crate, ...L.pads]) {
+      assert.ok(clearance(p.x, p.z, walls) >= 1.0, "reachable: not inside or touching a wall");
+      assert.ok(Math.hypot(p.x, p.z) < 14, "inside the island");
+    }
+    for (const p of L.pads) assert.ok(Math.hypot(p.x - L.crate.x, p.z - L.crate.z) >= 7, "pads are far from the parcel");
+    assert.ok(Math.hypot(L.crate.x, L.crate.z - 3) > 3.4, "the parcel does not start at the visitor's feet");
+  }
+  assert.ok(parcelSeconds(60) > 60 / 3.2, "the clock allows more than the bare walking time");
+  assert.ok(parcelSeconds(60) < 60 / 3.2 * 2 + 10, "but is still a challenge");
+  assert.equal(routeLength([{ x: 3, z: 4 }], { x: 0, z: 0 }), 5);
+  assert.ok(warmth(1.5) > 0.99 && warmth(30) === 0 && warmth(5) > warmth(9), "warmer when closer");
+  assert.equal(warmthKey(1), "burning");
+  assert.equal(warmthKey(0), "ice");
+}
+
 console.log("selftest: all assertions passed");

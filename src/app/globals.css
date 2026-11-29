@@ -1398,3 +1398,34 @@ html[lang="ja"] h2 {
     top: 64px;
   }
 }
+
+/* ------------------------------------------------------------------------------------------------
+   The Postmaster's round: a small panel (top right), the parcel clock + compass, and toasts
+   ------------------------------------------------------------------------------------------------ */
+.side-hud { position: absolute; top: 52px; right: 8px; z-index: 5; width: min(272px, 46vw); display: grid; gap: 6px; justify-items: end; pointer-events: none; }
+.side-title { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 12px; border: 2px solid rgba(89, 42, 53, 0.6); border-radius: 999px; background: rgba(255, 241, 203, 0.86); color: var(--ink); font: 800 0.82rem var(--font-body, system-ui); cursor: pointer; backdrop-filter: blur(4px); }
+.side-title kbd { font: 700 0.7rem var(--font-body, system-ui); border: 1.5px solid var(--ink); border-bottom-width: 2.5px; border-radius: 5px; padding: 0 5px; background: #fffaf0; }
+.side-list { list-style: none; margin: 0; padding: 6px; width: 100%; display: grid; gap: 4px; border: 2px solid rgba(89, 42, 53, 0.55); border-radius: 14px; background: rgba(255, 241, 203, 0.82); backdrop-filter: blur(5px); }
+.side-list li { display: grid; grid-template-columns: 26px 1fr; gap: 6px; align-items: start; padding: 4px 6px; border-radius: 10px; font-size: 0.82rem; line-height: 1.25; color: var(--ink); }
+.side-list li.done { background: rgba(143, 227, 176, 0.45); }
+.side-ic { font-size: 1.15rem; line-height: 1.2; }
+.side-txt { display: grid; gap: 2px; }
+.side-txt small { font-size: 0.74rem; opacity: 0.85; }
+.warm { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
+.warm-track { display: block; height: 8px; border: 1.5px solid var(--ink); border-radius: 5px; background: rgba(255, 255, 255, 0.7); overflow: hidden; }
+.warm-track i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #7fd0ff, #ffd95e, #ff6f6f); }
+.warm em { font-style: normal; font-weight: 800; font-size: 0.72rem; min-width: 5.2em; text-align: right; }
+.parcel-hud { position: absolute; top: 116px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 14px; border: 2px solid rgba(89, 42, 53, 0.7); border-radius: 999px; background: rgba(255, 241, 203, 0.92); color: var(--ink); box-shadow: 3px 4px 0 rgba(89, 42, 53, 0.2); }
+.parcel-arrow { font-style: normal; font-size: 1.9rem; line-height: 1; color: #2a9ed8; text-shadow: 0 1px 0 #592a35, 0 -1px 0 #592a35, 1px 0 0 #592a35, -1px 0 0 #592a35; transform-origin: 50% 50%; transform: rotate(-90deg); display: inline-block; }
+.parcel-leg { font-weight: 800; font-size: 0.85rem; }
+.parcel-time { font: 800 1.5rem var(--font-head, Georgia, serif); min-width: 2.2em; text-align: right; }
+.side-master { margin: 0; padding: 6px 12px; border: 2px solid var(--ink); border-radius: 12px; background: linear-gradient(90deg, #ffd95e, #ff9ee0, #7fd0ff); color: var(--ink); font-weight: 800; font-size: 0.85rem; }
+.side-toast { position: fixed; left: 50%; top: 150px; transform: translate(-50%, 12px); margin: 0; padding: 8px 16px; max-width: min(92vw, 520px); text-align: center; border: 2.5px solid var(--ink); border-radius: 16px; background: #fffaf0; color: var(--ink); font-weight: 800; font-size: 0.95rem; box-shadow: 4px 5px 0 rgba(89, 42, 53, 0.22); opacity: 0; pointer-events: none; z-index: 30; }
+.side-toast[data-show="1"] { animation: side-pop 3.2s ease both; }
+@keyframes side-pop { 0% { opacity: 0; transform: translate(-50%, 16px) scale(0.9); } 8% { opacity: 1; transform: translate(-50%, 0) scale(1.03); } 12% { transform: translate(-50%, 0) scale(1); } 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -8px); } }
+@media (max-width: 639px) {
+  .side-hud { top: 138px; width: min(250px, 62vw); }
+  .parcel-hud { top: 138px; left: 8px; transform: none; }
+  .side-toast { top: 100px; }
+}
+@media (prefers-reduced-motion: reduce) { .side-toast[data-show="1"] { animation: none; opacity: 1; transform: translate(-50%, 0); } }
