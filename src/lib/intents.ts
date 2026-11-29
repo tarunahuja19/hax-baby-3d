@@ -8,7 +8,8 @@ export type Intent =
 
 const KEYWORDS: [Exclude<Intent["intent"], "route" | "unknown">, RegExp][] = [
   ["who", /\b(who are you|your name|who'?re you|who is this)\b/],
-  ["tease", /(sleep|asleep|lazy|nap|snooz)/],
+  // only when the visitor is talking TO Mochi ("were you asleep?"), not about cats in general
+  ["tease", /\b(you|mochi|u)\b.*(sleep|asleep|napping|\bnap\b|lazy|snooz)|(sleep|asleep|lazy)\s+on the job/],
   ["what404", /\b(404|error|not found|what happened|what is this|what'?s wrong|why .*(page|here)|broken)\b/],
   ["curious", /\b(why|how come)\b.*\b(letters?|run|ran|off|blew|hid)/],
   ["next", /\b(next|hint|help|stuck|letters?|where do i go|what now)\b/],

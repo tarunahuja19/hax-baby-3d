@@ -244,9 +244,11 @@ export function useDialogue(path = "/") {
       sayAsPlayer(text);
       const hit = detectIntent(text, (s) => suggestRoute(s, routes as RouteInfo[], { skipHome: true })?.route ?? null);
 
-      // Scripted answers first. Only when nothing matches, and the visitor opted
-      // in, does Mochi's AI brain answer. Any failure falls back to the script.
-      if (hit.intent === "unknown" && freeTalkRef.current && voiceRef.current.chat && aiTurns.current < MAX_AI_TURNS) {
+      // Strong scripted answers ("what is a 404?", "take me home") always win.
+      // For everything else (no match, or just a loose page-name match), and only
+      // if the visitor opted in, Mochi's AI brain answers and can suggest a page
+      // itself. Any failure falls back to the scripted reply for this intent.
+      if ((hit.intent === "unknown" || hit.intent === "route") && freeTalkRef.current && voiceRef.current.chat && aiTurns.current < MAX_AI_TURNS) {
         aiTurns.current++;
         setThinking(true);
         const reply = await askChat(text, history);
