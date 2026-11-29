@@ -48,10 +48,11 @@ const APRICOT = "#f8c9ba";
 const WAX = "#b87579";
 const INK = "#592a35";
 const LEAF = "#a9c08f";
+const GRASS = "#8fd46a"; // the island's lawn: a bold cartoon green
 const RADIUS = 14;
 const NEAR = 2.6; // how close counts as "at the spot"
 
-type Mats = Record<"paper" | "apricot" | "wax" | "ink" | "leaf", THREE.MeshToonMaterial>;
+type Mats = Record<"paper" | "apricot" | "wax" | "ink" | "leaf" | "grass", THREE.MeshToonMaterial>;
 
 function toonRamp(levels: number[] = [90, 170, 225, 255]) {
   const t = new THREE.DataTexture(new Uint8Array(levels), levels.length, 1, THREE.RedFormat);
@@ -452,6 +453,7 @@ function World({ path, reduced, tod }: { path: string; reduced: boolean; tod: Ti
       wax: new THREE.MeshToonMaterial({ color: WAX, gradientMap: ramp }),
       ink: new THREE.MeshToonMaterial({ color: INK, gradientMap: ramp }),
       leaf: new THREE.MeshToonMaterial({ color: LEAF, gradientMap: ramp }),
+      grass: new THREE.MeshToonMaterial({ color: GRASS, gradientMap: ramp }),
     }),
     [ramp],
   );
@@ -505,7 +507,7 @@ function World({ path, reduced, tod }: { path: string; reduced: boolean; tod: Ti
   return (
     <>
       {/* island: cream top, apricot paper-stack side */}
-      <mesh position={[0, -0.6, 0]} material={[mats.apricot, mats.paper, mats.apricot]}>
+      <mesh position={[0, -0.6, 0]} material={[mats.apricot, mats.grass, mats.apricot]}>
         <cylinderGeometry args={[RADIUS, RADIUS, 1.2, 40]} />
       </mesh>
       {paper && kit ? (

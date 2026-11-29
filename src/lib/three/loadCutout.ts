@@ -51,13 +51,21 @@ export function getPencilTexture(): THREE.CanvasTexture {
   return sharedPencil;
 }
 
+/** How much more saturated the cutout fills are drawn than in the SVG (1 = as drawn). */
+export const COLOR_BOOST = 1.8;
+
 const materialCache = new Map<string, THREE.MeshToonMaterial>();
 
 function materialFor(fill: string, map: THREE.Texture, gradientMap: THREE.Texture | null): THREE.MeshToonMaterial {
   const key = `${fill}|${map.uuid}|${gradientMap ? gradientMap.uuid : '-'}`;
   let m = materialCache.get(key);
   if (!m) {
-    m = new THREE.MeshToonMaterial({ color: new THREE.Color(fill), map, gradientMap });
+    // bolder, more cartoon colour: push the saturation of every fill (in sRGB, so it looks even)
+    const color = new THREE.Color(fill);
+    const hsl = { h: 0, s: 0, l: 0 };
+    color.getHSL(hsl, THREE.SRGBColorSpace);
+    color.setHSL(hsl.h, Math.min(1, hsl.s * COLOR_BOOST), hsl.l, THREE.SRGBColorSpace);
+    m = new THREE.MeshToonMaterial({ color, map, gradientMap });
     m.name = `cutout-${fill}`;
     materialCache.set(key, m);
   }

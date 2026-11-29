@@ -63,6 +63,31 @@ export type Kit = {
 const A = "/assets/";
 const MAX_SIDE = 768; // keeps GPU memory sane on phones
 
+const SATURATION = 1.6; // bolder, cartoon colour for the stand-up drawings
+const CONTRAST = 1.08;
+
+/** Push saturation and contrast of a drawn canvas (done by hand: canvas filters are not in every browser). */
+function boost(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  let img: ImageData;
+  try {
+    img = ctx.getImageData(0, 0, w, h);
+  } catch {
+    return; // a tainted canvas cannot be read: keep the drawing as it is
+  }
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] === 0) continue;
+    const r = d[i];
+    const g = d[i + 1];
+    const b = d[i + 2];
+    const y = 0.299 * r + 0.587 * g + 0.114 * b;
+    d[i] = Math.max(0, Math.min(255, (y + (r - y) * SATURATION - 128) * CONTRAST + 128));
+    d[i + 1] = Math.max(0, Math.min(255, (y + (g - y) * SATURATION - 128) * CONTRAST + 128));
+    d[i + 2] = Math.max(0, Math.min(255, (y + (b - y) * SATURATION - 128) * CONTRAST + 128));
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
 /** Draw SVG markup to a canvas at a given pixel width and use it as a texture. */
 export async function svgToTexture(svgText: string, targetW = 512): Promise<SpriteTex> {
   const vb = /viewBox="([\d.\-\s,]+)"/.exec(svgText)?.[1].split(/[\s,]+/).map(Number) ?? [0, 0, 200, 200];
@@ -83,7 +108,9 @@ export async function svgToTexture(svgText: string, targetW = 512): Promise<Spri
     const c = document.createElement("canvas");
     c.width = w;
     c.height = h;
-    c.getContext("2d")?.drawImage(img, 0, 0, w, h);
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx?.drawImage(img, 0, 0, w, h);
+    if (ctx) boost(ctx, w, h);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
