@@ -1,0 +1,129 @@
+# Kettle & Kitten: a 3D 404 page
+
+> haX.baby 404 Hackathon · world: **FILE 04-B · Cute** · 24-hour sprint, 29–30 Nov 2026
+
+**Live site:** _add the deployed URL here_ · try a missing page such as `/adopt/biscuit` or `/deep/missing/route`.
+
+At **Kettle & Kitten**, a cat café where you can also adopt the cats, pages don't break. They **move out**, the way cats do when they get adopted (always happy, never sad). A missing URL drops you into a tiny paper neighbourhood behind the café, **built from the address you typed**. **Postmaster Mochi**, the café's sleepy postal cat, talks with you and helps you find four runaway letters, **H-O-M-E**. Each letter teaches one real reason a 404 happens. When you have them all, the empty lot at the end of your street pops up into the new home of the cat who used to live at that URL, and a wax-seal door leads back to the café.
+
+## Try it
+
+| Type this | What happens |
+|---|---|
+| `/adopt/biscuit` | the cat who moved out is called **Biscuit** |
+| `/menu/macha` | "Did you mean The Menu?" (typo suggestion) |
+| `/deep/missing/route` | a nested missing path: a longer street, a cat called **Route** |
+| the same URL again | the same neighbourhood and the same cat (nothing is random) |
+
+On the 404 card: **Back to the café** always works (it is a plain `<a href="/">`), **Step out back →** enters the 3D walk, **Story mode** is the illustrated read-along.
+
+## How the true HTTP 404 works
+
+Missing routes return a real **404** status, shallow and nested, with no redirect and no SPA catch-all.
+
+- Next.js App Router: `src/app/not-found.tsx` is a **plain synchronous Server Component**. Unmatched URLs fall through to it.
+- The root layout is **static** (no `cookies()`/`headers()`), and there is **no `app/loading.tsx`, no root `<Suspense>` and no catch-all route**. Any of those would start streaming and turn the 404 into a `200`.
+- `next.config.ts` sets `skipTrailingSlashRedirect`, so `/a/b/c/` answers 404 directly instead of a `308` first.
+- The visitor's path is read **on the client** (`window.location`), never on the server, so the page stays static.
+- All assets use absolute paths, so nested missing URLs never break styling.
+
+Verify any deployment (shallow, nested, trailing slash, `.html`, query string, encoded path, `/api/*`; real pages and assets must be 200):
+
+```powershell
+powershell -File scripts/check-404.ps1 -Base https://YOUR-SITE.vercel.app
+# or by hand
+curl -I https://YOUR-SITE.vercel.app/this-route-does-not-exist
+curl -I https://YOUR-SITE.vercel.app/deep/nested/missing/route
+```
+
+## What's in it
+
+- **The URL builds the world.** Each path segment becomes a street; the last one is an empty lot. Hash → seeded PRNG (`xmur3` → `mulberry32`), so the same URL always gives the same island and the same cat (fur, ears, accessory). The cat's name comes from the last segment; rude words never become names.
+- **The H-O-M-E quest.** Four spots (Typo Garden, Moving Day, Snapped-String Bridge, The Empty Cushion), each teaching one cause of a 404: a typo, a moved page, a broken link, a page taken down on purpose. Squash-pop pickups, confetti and a music-box chord made with Web Audio.
+- **The finale.** The lot pops up into the adopted cat's house; hold the wax seal to open the door home.
+- **"It knows the way back."** Typo-tolerant matching against the real pages (`/`, `/menu`, `/cats`, `/visit`), done in the browser.
+- **Talk to Mochi.** Captions, reply buttons ("…" for staying quiet is a valid reply), typed questions, petting, and a Chatty / Quiet / Hush setting. Mochi's lines come from a small rules engine (`content/rules.json`): the most specific rule wins, cooldowns and priorities stop nagging, the visitor always interrupts Mochi.
+- **Optional voice.** Push-to-talk mic and an opt-in "free chat" (see below). Blip voices made in code are the default; everything also works with keys missing.
+- **Story mode.** The same story as five illustrated panels, used for reduced motion, Save-Data, no WebGL or a lost WebGL context.
+
+## Accessibility and performance
+
+- The explanation and the way home are **server-rendered HTML**, visible before any 3D loads; the 3D (three.js, ~900 KB raw) loads **only on click**.
+- **Silent by default**, visible `Sound: Off/On` toggle; audio starts only after a click. Captions are always on.
+- Keyboard: `W A S D` / arrows to walk, `Q`/`E` to turn, `F` pick up, `N` where next, `P` pet Mochi, `Esc` closes. `Tab` is never trapped; pointer lock is never used.
+- Screen readers: the canvas is hidden from assistive tech and a parallel HTML layer provides a "Walk to…" list, live announcements and a transcript.
+- `prefers-reduced-motion` and Save-Data make Story mode the main way in; no head-bob, no camera shake. Works at 360 px width.
+- The page keeps working with no JavaScript (static card with working links).
+
+## Run it locally
+
+```powershell
+npm install
+npm run dev          # http://localhost:3000, try /anything/missing
+npm run build; npm run start   # production build (use this to check the 404 status)
+```
+
+Tests (no keys needed):
+
+```powershell
+npm run selftest                     # seeding, matcher, dialogue engine, content and guard checks
+powershell -File scripts/check-404.ps1   # needs the app running on :3000
+```
+
+## Voice and AI (optional, off without keys)
+
+Copy `.env.example` to `.env.local` and add keys (never commit them, never prefix them with `NEXT_PUBLIC_`):
+
+| Variable | Used for |
+|---|---|
+| `SARVAM_API_KEY` | speech-to-text for the mic (`saaras:v4`) and Mochi's spoken replies (`bulbul:v3`) |
+| `GEMINI_API_KEY` | Mochi's optional free-chat replies (`gemini-3.5-flash-lite`, **paid tier** so content is not used to improve Google's products) |
+
+Design:
+
+- **Scripted first.** Mochi's dialogue is deterministic and works offline. The AI only answers when a visitor **opts in** ("Let Mochi chat freely"), nothing matched strongly, and a call succeeds. Any failure falls back to the script.
+- **Keys stay on the server.** The browser only calls `/api/mochi/{status,stt,chat,tts}`; failures return HTTP 200 with `{ ok:false }` so the console stays clean.
+- **Safety.** Gemini runs with its strictest safety settings and a system prompt that keeps Mochi in character ("missing pages are cats who were *adopted*, always happy"). Visitor text only goes in a `user` turn, replies are reduced to plain text, and Mochi may only suggest **real pages by id** (a made-up route is dropped), so injected text cannot send anyone off-site. Rude input is blocked before it reaches the model; rude output is replaced by a scripted line. Personal details are never repeated.
+- **Privacy.** The mic and chat panels say exactly where your voice or words go. The mic is requested only when you press **Talk (mic)**. Nothing is stored or logged by us.
+- **Spend limits.** Per visitor: 6 chat turns a minute and 30 a day (plus mic/voice limits), and a global daily cap per feature (`MOCHI_*_CAP`). **Limitation:** these counters are in memory per serverless instance, so they reset on cold starts. The real ceiling is the billing budget set in the Google Cloud and Sarvam consoles.
+
+Test the voice routes:
+
+```powershell
+node scripts/mock-upstream.mjs          # a fake Sarvam + Gemini on :4010
+node scripts/apitest.mjs none           # app started WITHOUT keys: everything degrades gracefully
+node scripts/apitest.mjs mock           # app started with fake keys: request shapes, hostile replies, limits
+node scripts/livetest.mjs status        # REAL keys: status | tts | chat | stt (costs a little)
+```
+
+## Tech
+
+Next.js 16 (App Router) · React 19 · TypeScript · three.js r187 · React Three Fiber 9 · deployed on Vercel. No physics engine, no model files: the world is built from simple shapes in code, toon-shaded, under ~50 draw calls.
+
+```
+src/app/            pages, the 404, HUD, dialogue panel, API routes (api/mochi/*)
+src/world/          the 3D scene
+src/lib/            seeding, matcher, dialogue engine, quest state, audio, server helpers
+content/            routes, Mochi's rules and strings
+design/ public/assets/  hand-drawn pencil-style art set and its style guide
+scripts/            404 check, self-test, fake upstream, API and live tests, art generators
+```
+
+## AI and asset disclosure (GATE 04)
+
+**AI tools used while building (all code, copy and art direction were produced with them):**
+
+- **Claude Code** (Anthropic; Claude Opus 5.5 and Sonnet 5.5): research, concept, all application code, tests, content and this README, working with the two human team members, who made the decisions and reviewed the results.
+- **Claude** (Anthropic) generated the illustration set, generator scripts and procedural audio in `design/`, `public/assets/` and `scripts/svgkit/` (see `design/GALLERY.md`). Two style reference images from the team were used for mood only and were not traced.
+
+**AI used at runtime (optional, off without keys):** Sarvam AI (speech-to-text `saaras:v4`, text-to-speech `bulbul:v3`) and Google Gemini (`gemini-3.5-flash-lite`).
+
+**Open source and fonts:** Next.js, React, three.js, React Three Fiber, drei, TypeScript (all MIT). Fonts under the SIL Open Font License, with licences in `public/fonts/licenses/`: Fraunces, Nunito, Caveat, Gaegu, Noto Sans Devanagari, Noto Sans JP (via Fontsource / Google Fonts).
+
+**Sounds:** blips, bells and the door thunk are synthesised in code with the Web Audio API; no sample packs or downloaded audio. Mochi's spoken replies are generated by Sarvam Bulbul at runtime; Sarvam's terms allow use of generated audio in shipped products.
+
+No trackers, analytics, crypto miners, pop-ups or hidden requests.
+
+## Known gaps (so far)
+
+Visit memory (sunset on the 2nd visit, night on the 3rd), the Hindi and Japanese translations, pre-recorded voice lines, the postcard photo mode and the full integration of the pencil-style art into the 3D scene and 404 card are not finished yet. The code paths above that are described as working were verified in a browser at 360 px and 1440 px and by the scripts in `scripts/`.

@@ -14,9 +14,10 @@ export function getVoiceStatus(): Promise<VoiceStatus> {
   return status;
 }
 
-async function post<T>(path: string, init: RequestInit): Promise<T | null> {
+// Never let a slow network stall the conversation: every call has a deadline.
+async function post<T>(path: string, init: RequestInit, timeoutMs = 10_000): Promise<T | null> {
   try {
-    const r = await fetch(path, { method: "POST", cache: "no-store", ...init });
+    const r = await fetch(path, { method: "POST", cache: "no-store", signal: AbortSignal.timeout(timeoutMs), ...init });
     if (!r.ok) return null;
     const j = await r.json();
     return j?.ok ? (j as T) : null;
@@ -29,7 +30,7 @@ async function post<T>(path: string, init: RequestInit): Promise<T | null> {
 export async function transcribe(blob: Blob): Promise<string | null> {
   const form = new FormData();
   form.append("audio", blob, "speech");
-  const j = await post<{ text: string }>("/api/mochi/stt", { body: form });
+  const j = await post<{ text: string }>("/api/mochi/stt", { body: form }, 15_000);
   return j?.text?.trim() || null;
 }
 

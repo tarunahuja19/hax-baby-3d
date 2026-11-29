@@ -36,6 +36,8 @@ export type Entry = {
   offerChoices?: boolean;
   /** Synthesised voice for an AI reply (plays instead of blips while Sound is On). */
   clip?: { audio: string; mime: string };
+  /** Same, still being fetched: the caption shows now, the voice follows. */
+  clipPromise?: Promise<{ audio: string; mime: string } | null>;
 };
 
 // Free talk stays small: a visitor gets a handful of AI turns per visit.
@@ -106,14 +108,31 @@ export function useDialogue(path = "/") {
       const r = (routes as RouteInfo[]).find((x) => x.id === (entry.action as { routeId: string }).routeId);
       setSuggestion(r ? { path: r.path, label: r.label } : null);
     }
-    const h = entry.clip && getSound() ? playClip(entry.clip.audio, entry.clip.mime) : speakBlips(entry.text, entry.speaker);
-    cur.cancel = h.cancel;
-    h.done.then(() => {
+    const finish = () => {
       if (current.current !== cur) return; // interrupted or replaced
       current.current = null;
       setSpeaking(false);
       window.setTimeout(() => playNextRef.current(), 450);
-    });
+    };
+    const voice = (clip?: { audio: string; mime: string } | null) => {
+      const h = clip && getSound() ? playClip(clip.audio, clip.mime) : speakBlips(entry.text, entry.speaker);
+      cur.cancel = h.cancel;
+      h.done.then(finish);
+    };
+    if (entry.clipPromise) {
+      // The caption is already on screen; the spoken version joins when it
+      // arrives. If it fails (or was interrupted), blips take over.
+      let stopped = false;
+      cur.cancel = () => {
+        stopped = true;
+      };
+      entry.clipPromise.then((clip) => {
+        if (stopped || current.current !== cur) return;
+        voice(clip);
+      });
+    } else {
+      voice(entry.clip);
+    }
   }, []);
 
   playNextRef.current = () => {
@@ -254,9 +273,9 @@ export function useDialogue(path = "/") {
         const reply = await askChat(text, history);
         if (!alive.current) return;
         if (reply) {
-          const clip = getSound() && voiceRef.current.tts ? await fetchSpeech(reply.text) : null;
+          // show the caption right away; the voice follows when Sarvam answers
+          const clipPromise = getSound() && voiceRef.current.tts ? fetchSpeech(reply.text) : undefined;
           setThinking(false);
-          if (!alive.current) return;
           lastActivity.current = Date.now();
           enqueue({
             id: ++nextId.current,
@@ -266,7 +285,7 @@ export function useDialogue(path = "/") {
             priority: 1,
             concept: "playerAsk",
             action: reply.routeId ? { type: "suggestRoute", routeId: reply.routeId } : undefined,
-            clip: clip ?? undefined,
+            clipPromise,
           });
           return;
         }
