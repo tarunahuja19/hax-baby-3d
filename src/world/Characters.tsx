@@ -35,29 +35,30 @@ type CatProps = {
 };
 
 /** A sitting / trotting cat facing +z. Origin on the ground between the paws. */
-export function CatModel({ fur, belly = "#fff1d6", hat = false, mood = "calm", walking = false, reduced = false, wave = false }: CatProps) {
+export function CatModel({ fur, belly = "#fff4e2", hat = false, mood = "calm", walking = false, reduced = false, wave = false }: CatProps) {
   const root = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
   const head = useRef<THREE.Group>(null);
   const tail = useRef<THREE.Group>(null);
-  const eyes = useRef<(THREE.Mesh | null)[]>([]);
+  const eyes = useRef<(THREE.Group | null)[]>([]);
   const cheeks = useRef<THREE.Mesh[]>([]);
   const legs = useRef<(THREE.Mesh | null)[]>([]);
   const pawWave = useRef<THREE.Group>(null);
   const cur = useRef({ ...MOODS.calm });
-  const m = useMemo(
-    () => ({
-      fur: std(fur, 0.92),
-      belly: std(belly, 0.92),
-      pink: std("#f4a5b3", 0.7),
-      dark: std("#2b1a2a", 0.25),
+  const m = useMemo(() => {
+    const furC = new THREE.Color(fur);
+    return {
+      fur: std(fur, 0.95),
+      belly: std(belly, 0.95),
+      stripe: std(furC.clone().multiplyScalar(0.62).getStyle(), 0.95),
+      pink: std("#f7a9b8", 0.6),
+      dark: new THREE.MeshPhysicalMaterial({ color: "#241524", roughness: 0.12, metalness: 0, clearcoat: 1 }),
       hat: std("#c9575f", 0.7),
       gold: std("#f0c24b", 0.25, 0.85),
       collar: std("#b87579", 0.6),
-      blush: new THREE.MeshBasicMaterial({ color: "#ff8fa3", transparent: true, opacity: 0, depthWrite: false }),
-    }),
-    [fur, belly],
-  );
+      blush: new THREE.MeshBasicMaterial({ color: "#ff8fa3", transparent: true, opacity: 0.4, depthWrite: false, toneMapped: false }),
+    };
+  }, [fur, belly]);
   useEffect(() => () => Object.values(m).forEach((x) => x.dispose()), [m]);
 
   useFrame(({ clock }, dt) => {
@@ -71,19 +72,17 @@ export function CatModel({ fur, belly = "#fff1d6", hat = false, mood = "calm", w
     const stride = walking && !calm ? Math.sin(t * 11) : 0;
     if (root.current) {
       root.current.position.y = walking && !calm ? Math.abs(stride) * 0.035 : c.lift;
-      // squash and stretch with each stride
-      const sq = walking && !calm ? 1 + stride * 0.04 : 1;
+      const sq = walking && !calm ? 1 + stride * 0.04 : 1; // squash and stretch with each stride
       root.current.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
     }
     if (body.current) body.current.scale.z = c.chest;
     if (head.current) {
-      head.current.rotation.z = c.tilt;
+      head.current.rotation.z = c.tilt + (calm ? 0 : Math.sin(t * 1.2) * 0.025); // a tiny idle head tilt
       head.current.rotation.x = c.nod;
     }
     if (tail.current) tail.current.rotation.y = calm ? 0.3 : Math.sin(t * (1.5 + c.wag * 2.2)) * (0.25 + c.wag * 0.12) + 0.2;
     eyes.current.forEach((e) => e?.scale.set(1, Math.max(0.12, c.eye), 1));
-    m.blush.opacity = c.cheeks * 0.75;
-    cheeks.current.forEach((ch) => (ch.visible = c.cheeks > 0.05));
+    m.blush.opacity = 0.35 + c.cheeks * 0.45; // a little blush always, more when shy or happy
     legs.current.forEach((l, i) => {
       if (l) l.rotation.x = walking && !calm ? Math.sin(t * 11 + (i % 2 ? Math.PI : 0)) * 0.7 : 0;
     });
@@ -93,92 +92,115 @@ export function CatModel({ fur, belly = "#fff1d6", hat = false, mood = "calm", w
   return (
     <group ref={root}>
       <group ref={body}>
-        <mesh material={m.fur} position={[0, 0.27, 0]} scale={[1, 0.92, 1.18]} castShadow receiveShadow>
-          <sphereGeometry args={[0.28, 20, 14]} />
+        {/* a small, round, fluffy body */}
+        <mesh material={m.fur} position={[0, 0.21, 0]} scale={[0.8, 0.95, 1.1]} castShadow receiveShadow>
+          <sphereGeometry args={[0.23, 24, 18]} />
         </mesh>
-        <mesh material={m.belly} position={[0, 0.25, 0.16]} scale={[0.78, 0.85, 0.5]} castShadow>
-          <sphereGeometry args={[0.22, 16, 12]} />
+        <mesh material={m.belly} position={[0, 0.2, 0.13]} scale={[0.7, 0.85, 0.5]} castShadow>
+          <sphereGeometry args={[0.17, 18, 14]} />
         </mesh>
         {[-1, 1].map((s) => (
-          <mesh key={`h${s}`} material={m.fur} position={[s * 0.2, 0.14, -0.06]} castShadow>
-            <sphereGeometry args={[0.13, 12, 10]} />
+          <mesh key={`h${s}`} material={m.fur} position={[s * 0.13, 0.1, -0.04]} castShadow>
+            <sphereGeometry args={[0.1, 14, 12]} />
           </mesh>
         ))}
+        {/* tiny round front paws */}
         {[-1, 1].map((s, i) => {
           const arm = wave && s > 0;
           return (
-            <group key={`l${s}`} ref={arm ? pawWave : undefined} position={[s * 0.1, 0.22, 0.2]}>
-              <mesh ref={(e) => void (legs.current[i] = e)} material={m.fur} position={[0, -0.11, 0]} castShadow>
-                <capsuleGeometry args={[0.05, 0.14, 4, 8]} />
+            <group key={`l${s}`} ref={arm ? pawWave : undefined} position={[s * 0.07, 0.18, 0.17]}>
+              <mesh ref={(e) => void (legs.current[i] = e)} material={m.fur} position={[0, -0.1, 0]} castShadow>
+                <capsuleGeometry args={[0.055, 0.1, 4, 10]} />
               </mesh>
-              <mesh material={m.belly} position={[0, -0.22, 0.02]}>
-                <sphereGeometry args={[0.055, 10, 8]} />
+              <mesh material={m.belly} position={[0, -0.18, 0.02]} scale={[1, 0.8, 1.1]}>
+                <sphereGeometry args={[0.06, 12, 10]} />
               </mesh>
             </group>
           );
         })}
-        {/* the collar and its bell */}
-        <mesh material={m.collar} position={[0, 0.46, 0.09]} rotation={[1.2, 0, 0]}>
-          <torusGeometry args={[0.15, 0.022, 8, 20]} />
+        {/* collar and a shiny bell */}
+        <mesh material={m.collar} position={[0, 0.37, 0.07]} rotation={[1.15, 0, 0]}>
+          <torusGeometry args={[0.12, 0.02, 8, 22]} />
         </mesh>
-        <mesh material={m.gold} position={[0, 0.4, 0.22]} castShadow>
-          <sphereGeometry args={[0.035, 12, 10]} />
+        <mesh material={m.gold} position={[0, 0.32, 0.17]} castShadow>
+          <sphereGeometry args={[0.035, 14, 12]} />
         </mesh>
-        <group ref={tail} position={[0, 0.2, -0.28]}>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <mesh key={i} material={i === 4 ? m.belly : m.fur} position={[Math.sin(i * 0.6) * 0.07 * i, 0.05 + i * 0.07, -0.05 - i * 0.04]} castShadow>
-              <sphereGeometry args={[0.055 - i * 0.004, 10, 8]} />
+        {/* a perky curled tail with a cream tip */}
+        <group ref={tail} position={[0, 0.18, -0.24]} scale={0.85}>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <mesh key={i} material={i === 5 ? m.belly : m.fur} position={[Math.sin(i * 0.55) * 0.09, 0.05 + i * 0.075, -0.04 - Math.sin(i * 0.4) * 0.06]} castShadow>
+              <sphereGeometry args={[0.058 - i * 0.003, 12, 10]} />
             </mesh>
           ))}
         </group>
 
-        <group ref={head} position={[0, 0.64, 0.1]}>
-          <mesh material={m.fur} scale={[1.1, 0.95, 1]} castShadow>
-            <sphereGeometry args={[0.24, 22, 16]} />
+        {/* a big head: a cat's cuteness lives in the head, so it is nearly as wide as the body */}
+        <group ref={head} position={[0, 0.52, 0.08]} scale={0.86}>
+          <mesh material={m.fur} scale={[1.18, 1, 1]} castShadow>
+            <sphereGeometry args={[0.3, 28, 20]} />
           </mesh>
-          <mesh material={m.belly} position={[0, -0.07, 0.2]} scale={[1.2, 0.8, 0.8]}>
-            <sphereGeometry args={[0.1, 14, 10]} />
+          {/* forehead stripes */}
+          {[-0.05, 0, 0.05].map((x, i) => (
+            <mesh key={`s${i}`} material={m.stripe} position={[x, 0.255 - Math.abs(x) * 0.5, 0.15]} rotation={[0.9, 0, x * 3]} scale={[1, 1.4 - Math.abs(x) * 6, 1]}>
+              <capsuleGeometry args={[0.009, 0.05, 3, 6]} />
+            </mesh>
+          ))}
+          {/* a small cream muzzle, a button nose and a tiny smile */}
+          <mesh material={m.belly} position={[0, -0.085, 0.255]} scale={[1.3, 0.8, 0.7]}>
+            <sphereGeometry args={[0.09, 16, 12]} />
           </mesh>
-          <mesh material={m.pink} position={[0, -0.03, 0.285]} scale={[1.2, 0.8, 0.8]}>
-            <sphereGeometry args={[0.025, 8, 6]} />
+          <mesh material={m.pink} position={[0, -0.05, 0.325]} scale={[1.3, 0.85, 0.8]}>
+            <sphereGeometry args={[0.022, 10, 8]} />
           </mesh>
+          {[-1, 1].map((s) => (
+            <mesh key={`m${s}`} material={m.dark} position={[s * 0.03, -0.098, 0.318]} rotation={[0, 0, Math.PI]}>
+              <torusGeometry args={[0.03, 0.005, 6, 14, Math.PI]} />
+            </mesh>
+          ))}
           {[-1, 1].map((s, i) => (
             <group key={`e${s}`}>
-              <mesh ref={(e) => void (eyes.current[i] = e)} material={m.dark} position={[s * 0.095, 0.03, 0.205]}>
-                <sphereGeometry args={[0.038, 14, 10]} />
+              {/* big, glossy, wide-set eyes with two sparkles each */}
+              <group ref={(e) => void (eyes.current[i] = e)} position={[s * 0.125, 0.015, 0.25]}>
+                <mesh material={m.dark} scale={[0.95, 1.2, 0.55]}>
+                  <sphereGeometry args={[0.062, 18, 14]} />
+                </mesh>
+                <mesh position={[s * -0.012, 0.028, 0.034]}>
+                  <sphereGeometry args={[0.02, 10, 8]} />
+                  <meshBasicMaterial color="#ffffff" toneMapped={false} />
+                </mesh>
+                <mesh position={[s * 0.016, -0.02, 0.036]}>
+                  <sphereGeometry args={[0.009, 8, 6]} />
+                  <meshBasicMaterial color="#ffffff" toneMapped={false} />
+                </mesh>
+              </group>
+              <mesh ref={(e) => void (e && (cheeks.current[i] = e))} material={m.blush} position={[s * 0.19, -0.065, 0.2]} rotation={[0, s * 0.7, 0]}>
+                <circleGeometry args={[0.05, 16]} />
               </mesh>
-              <mesh position={[s * 0.095, 0.043, 0.238]}>
-                <sphereGeometry args={[0.011, 6, 6]} />
-                <meshBasicMaterial color="#ffffff" />
+              {/* round ears with pink insides */}
+              <mesh material={m.fur} position={[s * 0.17, 0.25, -0.01]} rotation={[0, 0, -s * 0.4]} castShadow>
+                <coneGeometry args={[0.1, 0.17, 14]} />
               </mesh>
-              <mesh ref={(e) => void (e && (cheeks.current[i] = e))} material={m.blush} position={[s * 0.15, -0.04, 0.17]} rotation={[0, s * 0.5, 0]}>
-                <circleGeometry args={[0.04, 14]} />
-              </mesh>
-              {/* ears */}
-              <mesh material={m.fur} position={[s * 0.15, 0.2, 0]} rotation={[0, 0, -s * 0.35]} castShadow>
-                <coneGeometry args={[0.085, 0.17, 4]} />
-              </mesh>
-              <mesh material={m.pink} position={[s * 0.15, 0.19, 0.03]} rotation={[0, 0, -s * 0.35]}>
-                <coneGeometry args={[0.05, 0.11, 4]} />
+              <mesh material={m.pink} position={[s * 0.17, 0.235, 0.03]} rotation={[0, 0, -s * 0.4]}>
+                <coneGeometry args={[0.06, 0.11, 12]} />
               </mesh>
               {/* whiskers */}
-              {[-0.025, 0, 0.025].map((dy, j) => (
-                <mesh key={j} material={m.belly} position={[s * 0.19, -0.05 + dy, 0.2]} rotation={[0, 0, s * (Math.PI / 2 - 0.15 + j * 0.15)]}>
-                  <cylinderGeometry args={[0.003, 0.003, 0.18, 4]} />
+              {[-0.02, 0.012, 0.045].map((dy, j) => (
+                <mesh key={j} material={m.belly} position={[s * 0.2, -0.085 + dy, 0.22]} rotation={[0, 0, s * (Math.PI / 2 - 0.2 + j * 0.2)]}>
+                  <cylinderGeometry args={[0.0028, 0.0028, 0.16, 4]} />
                 </mesh>
               ))}
             </group>
           ))}
           {hat && (
-            <group position={[0, 0.2, -0.02]} rotation={[0.12, 0, 0]}>
+            <group position={[0.02, 0.27, -0.02]} rotation={[0.12, 0, -0.14]}>
               <mesh material={m.hat} position={[0, 0.06, 0]} castShadow>
-                <cylinderGeometry args={[0.14, 0.17, 0.12, 16]} />
+                <cylinderGeometry args={[0.13, 0.16, 0.12, 18]} />
               </mesh>
               <mesh material={m.hat} position={[0, 0.0, 0.06]} scale={[1, 0.18, 1]}>
-                <cylinderGeometry args={[0.19, 0.19, 0.1, 16, 1, false, -Math.PI / 2, Math.PI]} />
+                <cylinderGeometry args={[0.18, 0.18, 0.1, 18, 1, false, -Math.PI / 2, Math.PI]} />
               </mesh>
-              <mesh material={m.gold} position={[0, 0.07, 0.165]}>
-                <sphereGeometry args={[0.025, 10, 8]} />
+              <mesh material={m.gold} position={[0, 0.07, 0.155]}>
+                <sphereGeometry args={[0.024, 10, 8]} />
               </mesh>
             </group>
           )}
@@ -189,7 +211,7 @@ export function CatModel({ fur, belly = "#fff1d6", hat = false, mood = "calm", w
 }
 
 // ---------------------------------------------------------------------------- Mochi
-const FUR = "#f0a050";
+const FUR = "#f4a85c";
 let blobTex: THREE.CanvasTexture | null = null;
 /** A soft radial contact shadow (never a hard flat disc). */
 export function contactShadow() {
@@ -224,8 +246,9 @@ export function Mochi3D({ reduced }: { reduced: boolean }) {
     if (!g) return;
     const yaw = camera.rotation.y;
     // left and a little ahead of the visitor
-    const tx = camera.position.x - Math.sin(yaw) * 3.0 - Math.cos(yaw) * 1.6;
-    const tz = camera.position.z - Math.cos(yaw) * 3.0 + Math.sin(yaw) * 1.6;
+    // left of centre and a little ahead, close enough to the middle that her face stays in view on a narrow screen
+    const tx = camera.position.x - Math.sin(yaw) * 2.9 - Math.cos(yaw) * 0.95;
+    const tz = camera.position.z - Math.cos(yaw) * 2.9 + Math.sin(yaw) * 0.95;
     if (!started.current) {
       pos.current.set(tx, 0, tz);
       started.current = true;
@@ -258,7 +281,7 @@ export function Mochi3D({ reduced }: { reduced: boolean }) {
         <planeGeometry args={[1.5, 1.5]} />
         <meshBasicMaterial map={contactShadow()} transparent depthWrite={false} toneMapped={false} />
       </mesh>
-      <group ref={ref} scale={1.35}>
+      <group ref={ref} scale={0.95}>
         <CatModel fur={FUR} hat mood={state.current.mood} walking={state.current.walking} reduced={reduced} />
       </group>
     </>
@@ -269,7 +292,7 @@ export function Mochi3D({ reduced }: { reduced: boolean }) {
 /** The adopted cat, sitting on the window sill and waving hello. */
 export function WindowCat({ fur, reduced }: { fur: string; reduced: boolean }) {
   return (
-    <group scale={0.95}>
+    <group scale={0.85}>
       <CatModel fur={fur} mood="happy" wave reduced={reduced} />
     </group>
   );
@@ -301,7 +324,7 @@ export function Envelope3D({ x, z, letter, reduced }: { x: number; z: number; le
   const tex = useMemo(() => letterTex(letter), [letter]);
   const flap = useMemo(() => {
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute([-0.4, 0.26, 0.032, 0.4, 0.26, 0.032, 0, -0.06, 0.032], 3));
+    geo.setAttribute("position", new THREE.Float32BufferAttribute([-0.32, 0.215, 0.026, 0.32, 0.215, 0.026, 0, -0.05, 0.026], 3));
     geo.computeVertexNormals();
     return geo;
   }, []);
@@ -328,18 +351,18 @@ export function Envelope3D({ x, z, letter, reduced }: { x: number; z: number; le
   return (
     <group ref={g} position={[x, 1.4, z]}>
       <mesh castShadow>
-        <boxGeometry args={[0.8, 0.54, 0.05]} />
+        <boxGeometry args={[0.64, 0.43, 0.04]} />
         <meshStandardMaterial color="#fff1cb" roughness={0.6} />
       </mesh>
       <mesh geometry={flap}>
         <meshStandardMaterial color="#f8c9ba" roughness={0.6} side={THREE.DoubleSide} />
       </mesh>
-      <mesh position={[0, -0.02, 0.035]}>
-        <planeGeometry args={[0.34, 0.34]} />
+      <mesh position={[0, 0.045, 0.028]}>
+        <planeGeometry args={[0.26, 0.26]} />
         <meshBasicMaterial map={tex} transparent toneMapped={false} />
       </mesh>
-      <mesh position={[0, -0.08, 0.05]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.07, 0.07, 0.035, 16]} />
+      <mesh position={[0, -0.115, 0.04]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.052, 0.052, 0.03, 16]} />
         <meshPhysicalMaterial color="#b87579" roughness={0.3} clearcoat={0.8} />
       </mesh>
     </group>

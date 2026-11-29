@@ -572,21 +572,21 @@ export function buildQuestSet(tod: TimeOfDay): { group: THREE.Group; signs: Sign
     k.at(f.x, f.z, f.rot);
     k.current = "wood";
     for (const [dx, dz, r] of [[-0.7, -0.5, 0.35], [0.7, -0.5, -0.35], [-0.7, 0.5, -0.35], [0.7, 0.5, 0.35]] as const) {
-      k.cyl(dx + 0.7, 0.05, dz, 0.07, 0.09, 0.6, "#c68b5c", 6, { rotX: r });
-      k.ball(dx + 0.7, 0.07, dz + r * 0.5, 0.11, "#f6e3c5", 0);
+      k.cyl(dx + 3.0, 0.05, dz, 0.07, 0.09, 0.6, "#c68b5c", 6, { rotX: r });
+      k.ball(dx + 3.0, 0.07, dz + r * 0.5, 0.11, "#f6e3c5", 0);
     }
     k.current = "plaster";
-    k.box(0.7, 0.62, 0, 1.9, 1.3, 1.6, "#f8c9ba");
-    k.roof(0.7, 1.92, 0, 1.9, 0.85, 2.1, "#c9575f", "#f8c9ba", { rotY: Math.PI / 2 });
-    k.box(0.7, 0.62, 0.8, 0.55, 0.9, 0.08, "#8f5a46", { m: "wood" });
-    k.box(1.35, 1.2, 0.8, 0.45, 0.4, 0.06, CREAM);
-    k.box(1.35, 1.25, 0.84, 0.35, 0.3, 0.05, "#ffffff", { list: "glass" });
+    k.box(3.0, 0.62, 0, 1.9, 1.3, 1.6, "#f8c9ba", { round: 0.06 });
+    k.roof(3.0, 1.92, 0, 1.9, 0.85, 2.1, "#c9575f", "#f8c9ba", { rotY: Math.PI / 2 });
+    k.box(3.0, 0.62, 0.8, 0.55, 0.9, 0.08, "#8f5a46", { m: "wood" });
+    k.box(3.65, 1.2, 0.8, 0.45, 0.4, 0.06, CREAM);
+    k.box(3.65, 1.25, 0.84, 0.35, 0.3, 0.05, "#ffffff", { list: "glass" });
     // the crates
     k.current = "wood";
-    k.box(-1.5, 0, 0.3, 1.0, 0.8, 0.85, "#d9b07a");
-    k.box(-1.45, 0.8, 0.3, 0.8, 0.6, 0.7, "#e2bb86");
-    k.box(-1.5, 0.4, 0.74, 1.0, 0.07, 0.03, "#f6ecd6");
-    k.box(-1.45, 1.1, 0.66, 0.8, 0.07, 0.03, "#f6ecd6");
+    k.box(-2.3, 0, 0.3, 1.0, 0.8, 0.85, "#d9b07a", { round: 0.05 });
+    k.box(-2.25, 0.8, 0.3, 0.8, 0.6, 0.7, "#e2bb86");
+    k.box(-2.3, 0.4, 0.74, 1.0, 0.07, 0.03, "#f6ecd6");
+    k.box(-2.25, 1.1, 0.66, 0.8, 0.07, 0.03, "#f6ecd6");
     k.current = "plaster";
   }
 
@@ -788,10 +788,13 @@ export default function SolidWorld({ layout, tod, reduced = false }: { layout: P
     const m = at("moving");
     const b = at("bridge");
     const c = at("cushion");
+    const fm = { x: m.x, z: m.z, rot: Math.atan2(-m.x, -m.z) }; // the scene faces the middle of the island
+    const movingHouse = toWorld(fm, 3.0, 0);
+    const movingCrates = toWorld(fm, -2.3, 0.3);
     return [
       { kind: "circle", x: g.x, z: g.z, r: 1.5 },
-      { kind: "circle", x: m.x + 0.5, z: m.z - 0.2, r: 1.0 },
-      { kind: "circle", x: m.x - 1.6, z: m.z + 0.5, r: 0.7 },
+      { kind: "circle", x: movingHouse[0], z: movingHouse[1], r: 1.3 },
+      { kind: "circle", x: movingCrates[0], z: movingCrates[1], r: 0.75 },
       { kind: "circle", x: b.x, z: b.z, r: 1.6 },
       { kind: "circle", x: c.x, z: c.z, r: 1.2 },
     ];
