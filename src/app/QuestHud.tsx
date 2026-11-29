@@ -128,6 +128,11 @@ export default function QuestHud() {
             Where next? (N)
           </button>
         )}
+        {(q.stage === "popup" || q.stage === "door") && (
+          <button type="button" className="btn secondary" onClick={walkToLot}>
+            Walk to the little house
+          </button>
+        )}
         {q.stage === "popup" && <p className="quest-note">Something is happening at the empty lot…</p>}
       </div>
 

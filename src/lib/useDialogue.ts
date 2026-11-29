@@ -106,19 +106,25 @@ export function useDialogue(path = "/") {
   const enqueue = useCallback(
     (entry: Entry) => {
       const cur = current.current;
-      if (!cur) return speak(entry);
-      if (entry.priority < cur.entry.priority) {
+      const waiting = queue.current;
+      if (!cur && waiting.length === 0) return speak(entry);
+      const outranks = cur
+        ? entry.priority < cur.entry.priority
+        : entry.priority < Math.min(...waiting.map((q) => q.priority));
+      if (outranks) {
         // higher priority (lower number) interrupts; the player always wins
-        cur.cancel();
+        cur?.cancel();
         current.current = null;
         queue.current = queue.current.filter((q) => q.priority <= entry.priority);
         return speak(entry);
       }
+      // (if nothing is speaking but lines are waiting, we are in the short gap
+      // between two lines: join the back of the line so the order is kept)
       // otherwise wait politely, but never pile up chatter
       if (entry.concept && COALESCE.has(entry.concept)) {
         const spec = entry.specificity ?? 0;
         // already saying a reaction of this kind that is at least as specific: skip
-        if (cur.entry.concept === entry.concept && (cur.entry.specificity ?? 0) >= spec) return;
+        if (cur?.entry.concept === entry.concept && (cur.entry.specificity ?? 0) >= spec) return;
         // keep at most one queued reaction of this kind, preferring the more specific
         const i = queue.current.findIndex((q) => q.concept === entry.concept);
         if (i >= 0) {
@@ -138,6 +144,7 @@ export function useDialogue(path = "/") {
           queue.current.splice(worst, 1);
         }
         queue.current.push(entry);
+        if (!cur) window.setTimeout(() => playNextRef.current(), 0);
       }
     },
     [speak],

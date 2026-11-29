@@ -441,7 +441,11 @@ function World({ path, reduced }: { path: string; reduced: boolean }) {
       const a = rnd() * Math.PI * 2;
       const r = 6 + rnd() * 6;
       return { x: Math.cos(a) * r, z: Math.sin(a) * r, s: 0.8 + rnd() * 0.6 };
-    }).filter((t) => SPOTS.every((s) => Math.hypot(t.x - s.x, t.z - s.z) > 3.2)).slice(0, 10);
+    })
+      .filter((t) => SPOTS.every((s) => Math.hypot(t.x - s.x, t.z - s.z) > 3.2))
+      // keep the new house's front view clear so the door and the cat can be seen
+      .filter((t) => !(Math.abs(t.x) < 4 && t.z > lotZ - 2 && t.z < lotZ + 8))
+      .slice(0, 10);
     return { houses, lotZ, trees, cat: catFromSeed(info) };
   }, [path]);
 

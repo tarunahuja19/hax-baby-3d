@@ -65,7 +65,9 @@ export const emitQuest = (e: GameEvent) => eventSubs.forEach((f) => f(e));
 /** Where the player is (written by the controller every frame; no re-render). */
 export const player = { x: 0, z: 3 };
 /** Auto-walk target ("Where next?"); the controller moves toward it and clears it. */
-export const walkTarget: { current: { x: number; z: number; r: number } | null } = { current: null };
+export const walkTarget: {
+  current: { x: number; z: number; r: number; /** turn to look at this point on arrival */ face?: { x: number; z: number } } | null;
+} = { current: null };
 
 export function resetQuest() {
   timers.forEach(clearTimeout);
@@ -112,7 +114,7 @@ export function openDoor() {
 /** "Where next?": walk to the nearest unfound spot, or to the empty lot at the end. */
 export function walkToNext() {
   if (state.stage !== "quest") {
-    walkTarget.current = { x: 0, z: state.lotZ, r: 3.2 };
+    walkToLot();
     return;
   }
   const left = SPOTS.filter((s) => !state.found.includes(s.letter));
@@ -125,5 +127,7 @@ export function walkToSpot(id: SpotId) {
   if (s) walkTarget.current = { x: s.x, z: s.z, r: 1.7 };
 }
 export function walkToLot() {
-  walkTarget.current = { x: 0, z: state.lotZ, r: 3.2 };
+  // stand in front of the facade, far enough back that the door, window and
+  // cat are all in view, and turn to face the house
+  walkTarget.current = { x: 0, z: state.lotZ + 5.5, r: 0.7, face: { x: 0, z: state.lotZ } };
 }

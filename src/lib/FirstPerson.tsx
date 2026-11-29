@@ -33,6 +33,7 @@ export default function FirstPerson({ touchRef, reducedMotion, radius, start }: 
   const pitch = useRef(0);
   const vel = useRef({ x: 0, z: 0 });
   const looked = useRef(false); // the visitor dragged to look: takes control back from auto-walk
+  const facing = useRef<{ x: number; z: number } | null>(null); // turn to look at this after arriving
 
   useEffect(() => {
     camera.position.set(start[0], start[1], start[2]);
@@ -106,7 +107,7 @@ export default function FirstPerson({ touchRef, reducedMotion, radius, start }: 
   }, [gl, reducedMotion]);
 
   useFrame((_, rawDt) => {
-    const dt = Math.min(rawDt, 0.05);
+    const dt = Math.min(rawDt, 0.1); // a slow phone should not get slow-motion walking
     const k = keys.current;
 
     if (!reducedMotion) {
@@ -127,6 +128,7 @@ export default function FirstPerson({ touchRef, reducedMotion, radius, start }: 
         const dx = tg.x - camera.position.x;
         const dz = tg.z - camera.position.z;
         if (Math.hypot(dx, dz) < tg.r) {
+          facing.current = tg.face ?? null;
           walkTarget.current = null;
         } else {
           const want = Math.atan2(-dx, -dz); // forward is -z at yaw 0
@@ -134,6 +136,18 @@ export default function FirstPerson({ touchRef, reducedMotion, radius, start }: 
           yaw.current += reducedMotion ? diff : diff * Math.min(1, 6 * dt);
           fwd = 1;
         }
+      }
+    }
+    // after arriving, turn to look at the thing we came to see (manual input cancels)
+    const fc = facing.current;
+    if (fc) {
+      if (k.size > 0 || touchRef.current.forward || looked.current) {
+        facing.current = null;
+      } else {
+        const want = Math.atan2(-(fc.x - camera.position.x), -(fc.z - camera.position.z));
+        const diff = Math.atan2(Math.sin(want - yaw.current), Math.cos(want - yaw.current));
+        yaw.current += reducedMotion ? diff : diff * Math.min(1, 6 * dt);
+        if (Math.abs(diff) < 0.03) facing.current = null;
       }
     }
     looked.current = false;
