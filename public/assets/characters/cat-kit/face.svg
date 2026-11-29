@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <!-- Face: blush (colour layer) + crayon features. Show exactly one of catkit-eyes-open|happy|closed. Mouth and sleepy eyes use the face-line CSS variable. -->
+  <g id="catkit-face" stroke-linecap="round" stroke-linejoin="round">
+    <g id="catkit-face-color">
+      <g id="catkit-blush" opacity="0.85"><circle cx="80" cy="124" r="9.5" fill="#ef8f86"/><circle cx="160" cy="124" r="9.5" fill="#ef8f86"/></g>
+    </g>
+    <g id="catkit-face-line">
+      <g id="catkit-eyes-open"><circle cx="97" cy="106" r="9.5" fill="#fffdf7" stroke="#3f3238" stroke-width="2.4"/>
+      <circle cx="143" cy="106" r="9.5" fill="#fffdf7" stroke="#3f3238" stroke-width="2.4"/>
+      <circle cx="98" cy="107" r="6" fill="#3f3238"/><circle cx="142" cy="107" r="6" fill="#3f3238"/>
+      <circle cx="100" cy="104.5" r="1.8" fill="#fffdf7"/><circle cx="144" cy="104.5" r="1.8" fill="#fffdf7"/></g>
+      <g id="catkit-eyes-happy" display="none"><path d="M88 109 C92 101 102 101 106 109 M134 109 C138 101 148 101 152 109" fill="none" style="stroke:var(--face-line,#3f3238)" stroke-width="2.8"/></g>
+      <g id="catkit-eyes-closed" display="none"><path d="M88 104 C92 110 102 110 106 104 M134 104 C138 110 148 110 152 104" fill="none" style="stroke:var(--face-line,#3f3238)" stroke-width="2.8"/></g>
+      <path id="catkit-nose" d="M114 118 L126 118 L120 121 Z M118.5 119 L121.5 119 L121 127 L119 127 Z" fill="#ec8f8a"/>
+      <g id="catkit-mouth" fill="none" style="stroke:var(--face-line,#3f3238)" stroke-width="1.6"><path d="M120 127 C119 131 115 132 112 130"/><path d="M120 127 C121 131 125 132 128 130"/></g>
+      <g id="catkit-whiskers" fill="none" stroke="#3f3238" stroke-width="1.6"><path d="M70 122 C56 120 42 121 30 124"/><path d="M72 129 C58 131 46 136 36 142"/><path d="M170 122 C184 120 198 121 210 124"/><path d="M168 129 C182 131 194 136 204 142"/></g>
+    </g>
+  </g>
+</svg>

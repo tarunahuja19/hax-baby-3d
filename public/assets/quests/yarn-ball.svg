@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 190" width="220" height="190" role="img" aria-label="A big ball of yarn with a loose strand">
+  <defs>
+    <filter id="kk-pencil" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="3" result="warp"/>
+      <feDisplacementMap in="SourceGraphic" in2="warp" scale="4.5" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.75 0.16" numOctaves="3" seed="8" result="streak"/>
+      <feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="2" seed="2" result="tooth"/>
+      <feComposite in="streak" in2="tooth" operator="arithmetic" k2="0.7" k3="0.55" result="tex"/>
+      <feColorMatrix in="tex" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.6 3.55" result="texA"/>
+      <feComposite in="rough" in2="texA" operator="in"/>
+    </filter>
+    <filter id="kk-crayon" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="5" result="w"/>
+      <feDisplacementMap in="SourceGraphic" in2="w" scale="1.8" xChannelSelector="R" yChannelSelector="G" result="r"/>
+      <feTurbulence type="fractalNoise" baseFrequency="1.8" numOctaves="2" seed="9" result="t"/>
+      <feColorMatrix in="t" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3 2.6" result="tA"/>
+      <feComposite in="r" in2="tA" operator="in"/>
+    </filter>
+    <clipPath id="yarn-ball-c"><path d="M163.3 96C163.4 105 161.7 114.9 157.8 122.9C153.8 131 146.9 138.6 139.7 144.2C132.5 149.8 123.3 154.6 114.3 156.7C105.3 158.8 94.6 158.9 85.7 156.7C76.8 154.6 67.8 149.4 60.8 143.6C53.8 137.9 47.7 130.3 43.5 122.4C39.2 114.4 35.2 104.8 35.1 96C35 87.2 38.7 77.4 42.9 69.4C47.1 61.4 53.4 53.9 60.5 48C67.6 42.2 76.5 36.4 85.5 34.4C94.4 32.3 105.1 33.5 114.2 35.6C123.4 37.7 133.2 41.3 140.4 46.9C147.7 52.5 153.8 60.9 157.6 69.1C161.4 77.3 163.3 87 163.3 96Z"/></clipPath>
+  </defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<g id="yarn-ball">
+<g filter="url(#kk-crayon)" fill="none" stroke="#5a4a52" stroke-width="5">
+<path d="M40 168 C88 164 152 164 200 169" opacity="0.4"/>
+</g>
+<g id="yarn-strand">
+<g transform="rotate(-30 180 165)"><g filter="url(#kk-pencil)"><g transform="rotate(30 180 165)">
+<path d="M150 140 C170 160 150 176 176 182 C200 188 196 168 210 172" fill="none" stroke="#b87579" stroke-width="4.5"/>
+</g></g></g>
+<g filter="url(#kk-crayon)" fill="none" stroke="#3f3238" stroke-width="2.2">
+<path d="M152 144 C168 160 152 174 174 180" stroke="#8f3e44" stroke-width="1.4"/>
+</g>
+</g>
+<g transform="rotate(-30 100 96)"><g filter="url(#kk-pencil)"><g transform="rotate(30 100 96)">
+
+<path d="M163.3 96C163.4 105 161.7 114.9 157.8 122.9C153.8 131 146.9 138.6 139.7 144.2C132.5 149.8 123.3 154.6 114.3 156.7C105.3 158.8 94.6 158.9 85.7 156.7C76.8 154.6 67.8 149.4 60.8 143.6C53.8 137.9 47.7 130.3 43.5 122.4C39.2 114.4 35.2 104.8 35.1 96C35 87.2 38.7 77.4 42.9 69.4C47.1 61.4 53.4 53.9 60.5 48C67.6 42.2 76.5 36.4 85.5 34.4C94.4 32.3 105.1 33.5 114.2 35.6C123.4 37.7 133.2 41.3 140.4 46.9C147.7 52.5 153.8 60.9 157.6 69.1C161.4 77.3 163.3 87 163.3 96Z" fill="#b87579"/>
+<path d="M66.2 115.2l5.1 -6.1M44.5 130.1l5.4 -9.8M133.9 121.1l5.4 -6.9M58.1 115.3l3.0 -6.0M142.1 150.3l6.6 -8.1M75.7 141.3l4.7 -8.8M148.6 114.3l4.8 -7.9M100.8 118.9l5.5 -6.3M155.6 153.3l5.4 -7.0M152.3 138.6l5.1 -9.7M101.1 130.7l5.3 -7.5M56.6 125.3l7.0 -7.8M41.9 141.3l3.9 -6.0M96.3 127.1l7.4 -9.0M88.8 120.1l5.8 -7.4M81.5 147.3l4.0 -6.2M151.8 115.0l3.6 -4.5M133.9 140.8l4.1 -5.5M58.7 133.0l2.9 -4.9M150.7 157.7l4.4 -9.0M38.3 124.4l5.6 -10.0M88.5 157.2l4.4 -8.2M73.6 119.6l5.3 -6.3M84.8 158.1l5.1 -5.5M41.7 118.5l6.1 -8.3M73.2 114.9l6.7 -9.5M62.6 113.0l3.7 -4.4M122.6 117.5l3.2 -4.7M67.9 159.9l3.4 -5.1M135.0 130.5l6.6 -9.6M67.0 130.5l3.3 -4.6M67.8 154.5l6.0 -8.8M40.1 122.7l4.4 -5.4M65.6 153.5l4.2 -4.7" fill="none" stroke="#8f3e44" stroke-width="2.2" stroke-linecap="round" opacity="0.8" clip-path="url(#yarn-ball-c)"/>
+<path d="M152.4 114.2l4.6 -9.3M156.6 132.2l3.2 -4.6M164.0 104.9l7.2 -8.4M146.9 64.7l4.8 -7.4M130.5 61.7l3.2 -6.4M157.6 56.0l6.7 -8.0M152.2 52.7l2.5 -4.8M137.5 61.5l5.4 -10.3M140.4 136.1l4.5 -7.5M137.4 134.1l4.3 -8.8M162.2 69.9l4.9 -5.9M135.2 46.5l3.9 -6.2M130.1 107.8l4.6 -6.0M159.5 88.1l4.2 -6.1" fill="none" stroke="#8f3e44" stroke-width="2.2" stroke-linecap="round" opacity="0.8" clip-path="url(#yarn-ball-c)"/>
+<path d="M92.3 57.8C93 59.1 93.3 61 92.7 62.9C92.1 64.7 90.5 67 88.8 68.7C87.1 70.5 84.7 72.4 82.4 73.6C80.1 74.9 77.5 75.6 75.1 76.2C72.7 76.8 69.9 77.4 68.1 77C66.3 76.6 65 75.3 64.2 74C63.4 72.7 62.9 70.9 63.4 69.1C63.9 67.3 65.6 65.1 67.3 63.3C69 61.4 71.1 59.3 73.4 58C75.7 56.7 78.5 56 81 55.5C83.4 55 86.2 54.5 88 54.8C89.9 55.2 91.5 56.4 92.3 57.8Z" fill="#e2a3a0" opacity="0.8"/>
+<path d="M76.3 59.5C76.5 60 76.5 60.6 76.3 61.2C76.2 61.7 76 62.5 75.5 63C75 63.6 74.2 64.1 73.4 64.5C72.7 64.9 71.9 65.4 71.1 65.5C70.4 65.7 69.6 65.6 69 65.4C68.5 65.2 68.1 64.8 67.9 64.4C67.6 64 67.4 63.4 67.5 62.9C67.6 62.3 68.2 61.6 68.7 61C69.2 60.5 69.8 59.8 70.5 59.4C71.2 59 72.1 58.8 72.8 58.7C73.6 58.5 74.3 58.5 74.9 58.7C75.4 58.8 76 59.1 76.3 59.5Z" fill="#fffaf2" opacity="0.8"/>
+
+</g></g></g>
+<g filter="url(#kk-crayon)" fill="none" stroke="#3f3238" stroke-width="2.2">
+<path d="M48 126 A60 22 -30 0 1 152 66" stroke="#8f3e44" stroke-width="1.6" clip-path="url(#yarn-ball-c)"/><path d="M45.5 76.2 A58 30 20 0 1 154.5 115.8" stroke="#8f3e44" stroke-width="1.6" clip-path="url(#yarn-ball-c)"/><path d="M82.2 47.1 A52 40 70 0 1 117.8 144.9" stroke="#8f3e44" stroke-width="1.6" clip-path="url(#yarn-ball-c)"/><path d="M120.5 39.6 A60 16 110 0 1 79.5 152.4" stroke="#8f3e44" stroke-width="1.6" clip-path="url(#yarn-ball-c)"/><path d="M77 135.8 A46 52 -60 0 1 123 56.2" stroke="#8f3e44" stroke-width="1.6" clip-path="url(#yarn-ball-c)"/><path d="M153.7 65 A62 26 150 0 1 46.3 127" stroke="#8f3e44" stroke-width="1.6" clip-path="url(#yarn-ball-c)"/>
+<path d="M40 120 C50 146 76 160 104 158" stroke="#3f3238" stroke-width="2.2"/>
+<path d="M150 60 C160 76 164 96 160 116" stroke="#8a6a5a" stroke-width="1.8"/>
+
+</g>
+</g>
+</g>
+</svg>

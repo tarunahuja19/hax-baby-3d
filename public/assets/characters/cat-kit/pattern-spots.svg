@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <!-- Pattern 'spots'. Pick -head, -body-<body>, -tail-<tail>. Shapes are clipped to the body/head clipPaths. -->
+  <g id="catkit-pattern-spots" stroke-linecap="round" stroke-linejoin="round">
+    <g id="catkit-pattern-spots-head" clip-path="url(#catkit-clip-head)">
+      <path d="M84 66 C90 60 102 62 103 70 C104 78 94 82 87 79 C82 77 80 70 84 66 Z" style="fill:var(--fur-2,#c98a52)"/>
+      <path d="M168 86 C174 82 183 85 183 92 C183 98 175 101 170 98 C166 96 165 89 168 86 Z" style="fill:var(--fur-2,#c98a52)"/>
+      <path d="M136 56 C140 53 146 55 146 59 C146 63 141 64 138 63 C135 62 134 58 136 56 Z" style="fill:var(--fur-2,#c98a52)"/>
+    </g>
+    <g id="catkit-pattern-spots-body-round">
+      <g clip-path="url(#catkit-clip-body-round)"><path d="M74 184 C78 178 88 179 89 187 C90 194 82 198 77 195 C73 193 71 188 74 184 Z" style="fill:var(--fur-2,#c98a52)"/><path d="M84 204 C87 201 92 202 92 206 C92 210 87 211 85 209 C83 208 82 206 84 204 Z" style="fill:var(--fur-2,#c98a52)"/><path d="M152 170 C157 165 166 167 166 175 C166 182 158 185 154 182 C150 180 149 174 152 170 Z" style="fill:var(--fur-2,#c98a52)"/><path d="M150 198 C153 194 160 195 160 201 C160 206 154 208 151 206 C148 204 148 200 150 198 Z" style="fill:var(--fur-2,#c98a52)"/></g>
+    </g>
+    <g id="catkit-pattern-spots-body-slim">
+      <g clip-path="url(#catkit-clip-body-slim)"><g transform="translate(14 0)"><path d="M74 184 C78 178 88 179 89 187 C90 194 82 198 77 195 C73 193 71 188 74 184 Z" style="fill:var(--fur-2,#c98a52)"/><path d="M84 204 C87 201 92 202 92 206 C92 210 87 211 85 209 C83 208 82 206 84 204 Z" style="fill:var(--fur-2,#c98a52)"/></g><g transform="translate(-14 0)"><path d="M152 170 C157 165 166 167 166 175 C166 182 158 185 154 182 C150 180 149 174 152 170 Z" style="fill:var(--fur-2,#c98a52)"/><path d="M150 198 C153 194 160 195 160 201 C160 206 154 208 151 206 C148 204 148 200 150 198 Z" style="fill:var(--fur-2,#c98a52)"/></g></g>
+    </g>
+    <g id="catkit-pattern-spots-body-loaf">
+      <g clip-path="url(#catkit-clip-body-loaf)"><g transform="translate(-6 0)"><path d="M74 184 C78 178 88 179 89 187 C90 194 82 198 77 195 C73 193 71 188 74 184 Z" style="fill:var(--fur-2,#c98a52)"/><path d="M84 204 C87 201 92 202 92 206 C92 210 87 211 85 209 C83 208 82 206 84 204 Z" style="fill:var(--fur-2,#c98a52)"/></g><g transform="translate(6 0)"><path d="M152 170 C157 165 166 167 166 175 C166 182 158 185 154 182 C150 180 149 174 152 170 Z" style="fill:var(--fur-2,#c98a52)"/><path d="M150 198 C153 194 160 195 160 201 C160 206 154 208 151 206 C148 204 148 200 150 198 Z" style="fill:var(--fur-2,#c98a52)"/></g></g>
+    </g>
+    <g id="catkit-pattern-spots-tail-curl">
+      <path d="M152 210 C186 214 204 194 200 170 C198 156 188 148 180 154" fill="none" style="stroke:var(--fur-2,#c98a52)" stroke-width="7.15" stroke-linecap="round" stroke-dasharray="0.1 19"/>
+    </g>
+    <g id="catkit-pattern-spots-tail-straight-up">
+      <path d="M150 212 C178 214 196 200 198 176 C200 156 196 140 200 126 C202 118 210 116 212 122" fill="none" style="stroke:var(--fur-2,#c98a52)" stroke-width="6.6" stroke-linecap="round" stroke-dasharray="0.1 19"/>
+    </g>
+    <g id="catkit-pattern-spots-tail-fluffy">
+      <path d="M150 210 C184 216 210 200 208 172 C207 158 200 150 192 152" fill="none" style="stroke:var(--fur-2,#c98a52)" stroke-width="9.9" stroke-linecap="round" stroke-dasharray="0.1 19"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <!-- Accessory 'bell-collar', anchored to neck (120,156). Fixed colours. -->
+  <g id="catkit-acc-bell-collar" stroke-linecap="round" stroke-linejoin="round">
+    <g id="catkit-acc-bell-collar-color">
+      <path d="M88 148 C104 157 136 157 152 148 L154 155 C137 164 103 164 86 155 Z" fill="#b8585c"/>
+      <path d="M105.4 155.9l2.0 -2.6M92.6 150.1l2.6 -3.0M107.9 158.9l1.6 -2.7M96.6 159.5l3.5 -4.3M142.3 158.6l1.9 -2.7M132.8 161.1l2.2 -2.8M137.6 161.6l2.2 -2.5M136.1 153.8l2.0 -3.9M135.7 157.9l3.0 -5.2M139.9 157.7l3.4 -3.8" fill="none" stroke="#8f3e44" stroke-width="2" opacity="0.8"/>
+      <path d="M120 156 C126.5 156 129.5 161 129.5 166 C129.5 171.5 125.5 175 120 175 C114.5 175 110.5 171.5 110.5 166 C110.5 161 113.5 156 120 156 Z" fill="#f0c766"/>
+      <path d="M124 168 C126 166 127 163 126 160" fill="none" stroke="#c99a3a" stroke-width="2.4"/>
+      <circle cx="116.5" cy="161.5" r="1.8" fill="#fff7e4"/>
+    </g>
+    <g id="catkit-acc-bell-collar-line" fill="none" stroke="#3f3238">
+      <path d="M112 165 C117 166.5 123 166.5 128 165 M120 167 L120 172" stroke-width="1.6"/>
+      <path d="M86 155 C103 164 137 164 154 155" stroke-width="1.6" stroke="#8a6a5a"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <!-- Pattern 'solid'. Pick -head, -body-<body>, -tail-<tail>. Shapes are clipped to the body/head clipPaths. -->
+  <g id="catkit-pattern-solid" stroke-linecap="round" stroke-linejoin="round">
+    <g id="catkit-pattern-solid-head">
+      <!-- solid: no head marks -->
+    </g>
+    <g id="catkit-pattern-solid-body-round">
+      <!-- solid -->
+    </g>
+    <g id="catkit-pattern-solid-body-slim">
+      <!-- solid -->
+    </g>
+    <g id="catkit-pattern-solid-body-loaf">
+      <!-- solid -->
+    </g>
+    <g id="catkit-pattern-solid-tail-curl">
+      <!-- none -->
+    </g>
+    <g id="catkit-pattern-solid-tail-straight-up">
+      <!-- none -->
+    </g>
+    <g id="catkit-pattern-solid-tail-fluffy">
+      <!-- none -->
+    </g>
+  </g>
+</svg>

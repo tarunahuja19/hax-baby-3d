@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 156" width="100" height="156" aria-hidden="true">
+  <defs>
+    <filter id="kk-pencil" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="3" result="warp"/>
+      <feDisplacementMap in="SourceGraphic" in2="warp" scale="4.5" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.75 0.16" numOctaves="3" seed="8" result="streak"/>
+      <feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="2" seed="2" result="tooth"/>
+      <feComposite in="streak" in2="tooth" operator="arithmetic" k2="0.7" k3="0.55" result="tex"/>
+      <feColorMatrix in="tex" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.6 3.55" result="texA"/>
+      <feComposite in="rough" in2="texA" operator="in"/>
+    </filter>
+    <filter id="kk-crayon" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="5" result="w"/>
+      <feDisplacementMap in="SourceGraphic" in2="w" scale="1.8" xChannelSelector="R" yChannelSelector="G" result="r"/>
+      <feTurbulence type="fractalNoise" baseFrequency="1.8" numOctaves="2" seed="9" result="t"/>
+      <feColorMatrix in="t" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3 2.6" result="tA"/>
+      <feComposite in="r" in2="tA" operator="in"/>
+    </filter>
+    <clipPath id="caption-box-left-clip"><path d="M14 10 C120 6 240 8 348 10 C352 40 352 90 348 118 C260 122 140 120 92 120 L58 150 L64 120 C46 120 30 120 12 118 C8 90 8 40 14 10 Z"/></clipPath>
+  </defs>
+<g id="caption-box-left"><path d="M14 10 C120 6 240 8 348 10 C352 40 352 90 348 118 C260 122 140 120 92 120 L58 150 L64 120 C46 120 30 120 12 118 C8 90 8 40 14 10 Z" fill="#fffaf2" transform="translate(180 78) scale(0.985) translate(-180 -78)"/><g transform="rotate(-30 180 78)"><g filter="url(#kk-pencil)"><g transform="rotate(30 180 78)">
+<path d="M14 10 C120 6 240 8 348 10 C352 40 352 90 348 118 C260 122 140 120 92 120 L58 150 L64 120 C46 120 30 120 12 118 C8 90 8 40 14 10 Z" fill="#fffaf2"/><path d="M336.9 120.3l3.4 -3.9M295.4 113.6l5.2 -6.8M216.4 109.4l5.2 -6.2M156.2 102.6l3.8 -8.0M334.6 107.4l4.5 -5.7M20.4 90.9l4.5 -5.9M138.7 118.5l4.2 -6.5M89.2 90.8l4.3 -5.1M183.5 122.0l5.5 -6.6M315.4 115.5l4.0 -7.9M270.4 115.3l2.9 -6.1M338.9 95.2l4.6 -7.8M166.7 107.0l3.4 -6.7M180.3 116.6l3.1 -6.0M317.5 104.8l3.6 -7.1M257.0 105.6l3.6 -4.8M248.7 95.3l6.1 -7.8M321.5 99.9l5.2 -8.8M181.5 106.6l4.5 -7.1M115.3 96.7l3.4 -6.9M222.4 92.4l4.7 -8.1M320.2 96.1l6.0 -6.7M232.6 98.7l2.8 -5.4M44.6 106.7l6.0 -7.5M80.4 118.2l3.6 -6.2M19.0 101.6l3.0 -4.9M36.5 120.5l2.5 -4.3M15.3 98.2l6.0 -7.2M71.2 112.1l4.6 -5.2M348.6 94.8l3.0 -4.0M219.6 113.8l3.3 -4.4M18.6 104.4l4.5 -7.9M318.3 114.2l4.9 -8.3M170.6 97.2l5.1 -6.8M43.1 104.3l6.3 -7.4M209.2 102.6l5.0 -5.9M338.1 98.3l4.7 -6.7M14.2 107.9l3.7 -4.2M19.5 95.2l2.8 -4.5M182.8 121.5l4.3 -9.1M88.0 104.2l3.3 -5.2M222.7 115.6l5.4 -6.9M153.5 106.8l3.2 -3.6M148.6 93.6l5.5 -6.9M42.3 95.8l3.8 -4.7M187.1 104.9l3.4 -5.6M81.1 119.0l5.1 -8.8M157.2 106.4l5.4 -6.0M151.8 106.8l3.8 -4.4M284.1 101.7l3.5 -6.9" fill="none" stroke="#eadfc9" stroke-width="2.4" stroke-linecap="round" opacity="0.8" clip-path="url(#caption-box-left-clip)"/><path d="M89.9 16.7l3.2 -5.1M223.2 9.0l2.0 -3.8M97.2 11.7l5.1 -7.5M295.7 15.6l4.7 -5.6M226.4 21.9l3.4 -5.9M239.0 9.0l4.2 -6.7M111.6 8.5l4.8 -7.0M255.3 22.1l3.5 -6.9M143.9 20.8l2.8 -5.7M310.3 9.6l3.1 -3.8M340.1 15.0l4.4 -5.8M182.5 14.2l3.2 -5.0M209.0 22.5l3.4 -6.7M302.6 23.9l4.8 -5.8M304.1 23.4l4.7 -7.3M253.6 11.4l4.5 -7.0M106.0 9.0l3.6 -7.6M38.5 20.8l4.0 -4.8M109.1 20.3l5.7 -6.3M219.4 8.7l4.6 -6.2M311.0 23.7l2.9 -6.0M114.5 9.2l4.8 -5.3M75.9 14.5l4.6 -5.5M22.6 21.9l2.5 -5.2" fill="none" stroke="#eadfc9" stroke-width="2" stroke-linecap="round" opacity="0.6" clip-path="url(#caption-box-left-clip)"/>
+</g></g></g>
+<g filter="url(#kk-crayon)" fill="none" stroke="#3f3238" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M348 10 C352 40 352 90 348 118 C260 122 140 120 92 120 L58 150 L64 120 C46 120 30 120 12 118" fill="none" stroke="#8a6a5a" stroke-width="2"/><path d="M14 10 C60 8 100 8 140 8" fill="none" stroke="#b98e66" stroke-width="1.4"/>
+</g></g>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <!-- Body 'slim'. Neck (120,156) hidden under the head; paw line y=219; tail root (156,212). -shadow is the ground scribble (crayon, drawn first). -->
+  <defs id="catkit-body-slim-defs">
+    <clipPath id="catkit-clip-body-slim"><path d="M96 219 C86 196 88 162 104 146 C112 140 128 140 136 146 C152 162 154 196 144 219 C134 224 106 224 96 219 Z"/></clipPath>
+  </defs>
+  <g id="catkit-body-slim" stroke-linecap="round" stroke-linejoin="round">
+    <g id="catkit-body-slim-shadow">
+      <path d="M72 224 C96 219 150 219 176 225" fill="none" stroke="#5a4a52" stroke-width="5" opacity="0.45"/>
+    </g>
+    <g id="catkit-body-slim-color">
+      <path d="M96 219 C86 196 88 162 104 146 C112 140 128 140 136 146 C152 162 154 196 144 219 C134 224 106 224 96 219 Z" style="fill:var(--fur,#efd2a8)"/>
+      <path d="M137.0 197.2l5.3 -7.8M137.9 202.8l5.8 -8.7M143.1 172.7l3.2 -4.4M144.5 163.7l6.5 -8.1M138.2 162.3l5.8 -10.1M149.8 193.3l3.4 -4.5M143.0 166.3l6.7 -9.2M136.8 204.1l2.8 -5.5M142.2 189.8l4.3 -6.2M137.4 162.0l6.8 -8.5M148.0 171.3l5.3 -10.2M147.6 201.2l4.5 -7.8M136.2 185.7l6.7 -8.2M150.6 207.9l4.7 -6.4M142.1 180.8l6.8 -9.4M134.5 165.0l4.3 -9.0M142.9 186.5l4.4 -7.7M138.0 192.9l4.7 -7.6M137.3 169.2l3.4 -6.8M140.2 192.3l4.8 -5.5" fill="none" style="stroke:var(--fur-hatch,#d39a68)" stroke-width="2.2" opacity="0.8" clip-path="url(#catkit-clip-body-slim)"/>
+      <path d="M99.5 177.6l2.4 -5.0M90.2 176.8l5.7 -7.6M98.7 181.3l6.9 -9.1M95.2 209.3l4.4 -8.7M96.5 173.9l5.9 -9.2M91.7 179.6l5.8 -9.1M99.3 203.0l6.2 -9.6M96.4 196.5l3.1 -6.3M91.7 203.2l5.9 -9.7" fill="none" style="stroke:var(--fur-hatch,#d39a68)" stroke-width="2.2" opacity="0.8" clip-path="url(#catkit-clip-body-slim)"/>
+      <g id="catkit-body-slim-paws"><path d="M98 219 C97 211 103 207 110 208 C116 209 119 213 118.5 219.5 C113 222.5 102 222.5 98 219 Z" style="fill:var(--fur,#efd2a8)"/><path d="M142 219 C143 211 137 207 130 208 C124 209 121 213 121.5 219.5 C127 222.5 138 222.5 142 219 Z" style="fill:var(--fur,#efd2a8)"/></g>
+    </g>
+    <g id="catkit-body-slim-line" fill="none">
+      <path d="M94 205 C88 188 90 168 100 152" stroke="#8a6a5a" stroke-width="2"/>
+      <path d="M148 196 C150 206 148 213 144 218" stroke="#8a6a5a" stroke-width="1.8"/>
+      <path d="M104 214 L104 219.5 M112 214 L112 219.5 M128 214 L128 219.5 M136 214 L136 219.5" stroke="#3f3238" stroke-width="1.8"/>
+      <path d="M100 212 C104 208 112 207 117 211 M123 211 C128 207 136 208 140 212" stroke="#8a6a5a" stroke-width="1.4"/>
+      <path d="M98 220.5 C108 223.5 132 223.5 142 220.5" stroke="#8a6a5a" stroke-width="1.6"/>
+    </g>
+  </g>
+</svg>

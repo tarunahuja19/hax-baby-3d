@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <!-- Ears 'folded'. Roots at (84,60)/(156,60). -color goes behind the head, -front in front of it. -->
+  <g id="catkit-ears-folded" stroke-linecap="round" stroke-linejoin="round">
+    <g id="catkit-ears-folded-color">
+      <!-- behind-head colour: none -->
+    </g>
+    <g id="catkit-ears-folded-front">
+      <path d="M70 70 C66 59 74 49 88 49 C98 49 104 53 104 58 C98 63 89 68 81 73 C76 76 71 74 70 70 Z" style="fill:var(--fur,#efd2a8)"/>
+      <path d="M 170 70 C 174 59 166 49 152 49 C 142 49 136 53 136 58 C 142 63 151 68 159 73 C 164 76 169 74 170 70 Z" style="fill:var(--fur,#efd2a8)"/>
+      <path d="M72.3 59.6l2.7 -4.5M75.6 59.6l2.3 -4.0M75.8 68.4l4.1 -4.9M85.9 64.3l2.3 -4.8M74.4 58.3l4.4 -6.1M77.2 62.6l2.3 -4.6" fill="none" style="stroke:var(--fur-hatch,#d39a68)" stroke-width="2" opacity="0.8"/>
+      <path d="M144.0 61.0l2.2 -4.3M154.9 68.1l2.2 -3.3M163.9 65.3l3.5 -6.7M151.6 58.0l4.4 -5.2M142.2 68.2l3.4 -6.3M166.8 60.8l2.6 -3.0" fill="none" style="stroke:var(--fur-hatch,#d39a68)" stroke-width="2" opacity="0.8"/>
+      <path d="M77 70 C84 66 92 62 99 59" fill="none" stroke="#f4a99a" stroke-width="2.4"/>
+      <path d="M 163 70 C 156 66 148 62 141 59" fill="none" stroke="#f4a99a" stroke-width="2.4"/>
+    </g>
+    <g id="catkit-ears-folded-line" fill="none" stroke="#3f3238">
+      <path d="M81 73 C76 76 71 74 70 70 C66 59 74 49 88 49 C98 49 104 53 104 58 C98 63 91 67 85 70.5" stroke-width="2.4"/>
+      <path d="M 159 73 C 164 76 169 74 170 70 C 174 59 166 49 152 49 C 142 49 136 53 136 58 C 142 63 149 67 155 70.5" stroke-width="2.4"/>
+      <path d="M72 63 C79 58 90 55 101 55" stroke="#8a6a5a" stroke-width="1.5"/>
+      <path d="M 168 63 C 161 58 150 55 139 55" stroke="#8a6a5a" stroke-width="1.5"/>
+    </g>
+  </g>
+</svg>
