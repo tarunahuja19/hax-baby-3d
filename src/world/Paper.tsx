@@ -16,7 +16,7 @@ import { mulberry32 } from "../lib/seed";
 import type { TimeOfDay } from "../lib/visits";
 import { svgToTexture } from "./kit";
 import type { CutName, Kit, SpriteName, SpriteTex } from "./kit";
-import { buildLot, buildPopupHouse, makeRamp } from "./Solid";
+import { buildLot, buildPopupHouse } from "./Solid";
 import type { PaperLayout } from "./layout";
 
 export type { PaperLayout } from "./layout";
@@ -44,7 +44,7 @@ export function setTint(tod: TimeOfDay) {
   tintColor.set(tod === "night" ? "#a8acd6" : tod === "sunset" ? "#ffdcc4" : "#ffffff");
 }
 export const cardMat = (tex: THREE.Texture) =>
-  new THREE.MeshBasicMaterial({ map: tex, color: tintColor.clone(), transparent: true, alphaTest: 0.02, depthWrite: false, side: THREE.DoubleSide });
+  new THREE.MeshBasicMaterial({ map: tex, color: tintColor.clone(), transparent: true, alphaTest: 0.02, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
 
 function Prop({ art, width, x, z, y = 0 }: { art?: SpriteTex; width: number; x: number; z: number; y?: number }) {
   const ref = useRef<THREE.Mesh>(null);
@@ -152,9 +152,8 @@ export function Mochi({ kit, reduced }: { kit: Kit; reduced: boolean }) {
 // the empty lot -> the adopted cat's new home (both solid 3D now)
 // ----------------------------------------------------------------------------
 export function PaperLot({ z, catSvg, reduced, tod }: { z: number; catSvg: string; reduced: boolean; tod: TimeOfDay }) {
-  const ramp = useMemo(makeRamp, []);
-  const lot = useMemo(() => buildLot(ramp), [ramp]);
-  const built = useMemo(() => buildPopupHouse(tod, ramp), [tod, ramp]);
+  const lot = useMemo(() => buildLot(), []);
+  const built = useMemo(() => buildPopupHouse(tod), [tod]);
   const root = useRef<THREE.Group>(null);
   const lotRef = useRef<THREE.Group>(null);
   const houseRef = useRef<THREE.Group>(null);

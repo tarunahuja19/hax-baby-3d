@@ -25,7 +25,7 @@ import { loadKit } from "./kit";
 import type { Kit, SpriteTex } from "./kit";
 import { Mochi, PaperLot, PaperWorld, setTint } from "./Paper";
 import SolidWorld from "./Solid";
-import Sky, { horizonOf } from "./Sky";
+import Sky, { SKY_PAL, horizonOf } from "./Sky";
 import type { TimeOfDay } from "../lib/visits";
 
 export type SceneProps = {
@@ -39,13 +39,66 @@ export type SceneProps = {
 
 // sky, fog and light for each time of day (the island is the same island)
 const SKY: Record<TimeOfDay, { bg: string; sky: string; ground: string; hemi: number; sun: string; sunI: number; fog: [number, number] }> = {
-  day: { bg: "#fff1cb", sky: "#fff1cb", ground: "#f8c9ba", hemi: 1.1, sun: "#ffffff", sunI: 1.1, fog: [12, 38] },
-  sunset: { bg: "#f6c4a2", sky: "#ffe0bd", ground: "#e8a08f", hemi: 1.0, sun: "#ffb27a", sunI: 1.0, fog: [10, 34] },
-  night: { bg: "#3b3556", sky: "#9aa0d4", ground: "#4d3a50", hemi: 0.85, sun: "#aab4ff", sunI: 0.35, fog: [8, 30] },
+  day: { bg: "#fff1cb", sky: "#cfe9ff", ground: "#e9d2a6", hemi: 0.45, sun: "#ffe8c2", sunI: 2.9, fog: [12, 38] },
+  sunset: { bg: "#f6c4a2", sky: "#ffc9a0", ground: "#c98a8a", hemi: 0.4, sun: "#ff9a55", sunI: 2.6, fog: [10, 34] },
+  night: { bg: "#3b3556", sky: "#8a93d8", ground: "#3a2f4a", hemi: 0.5, sun: "#9fb0ff", sunI: 0.9, fog: [8, 30] },
 };
 
 // where the light comes from: behind the visitor, so faces turned to the street are lit and shadows fall ahead
 const LIGHT_POS: Record<TimeOfDay, [number, number, number]> = { day: [-6, 12, 9], sunset: [-11, 6, 9], night: [6, 10, 7] };
+
+const FOG_DENSITY: Record<TimeOfDay, number> = { day: 0.02, sunset: 0.024, night: 0.03 };
+
+/**
+ * Image-based lighting made in code: a small sky-and-ground environment (sky gradient, warm
+ * bounce from the ground, a bright sun spot) baked once into a PMREM map, so metal and glass
+ * have something to reflect and every surface gets soft sky light. No image downloads.
+ */
+function Env({ tod }: { tod: TimeOfDay }) {
+  const { gl, scene } = useThree();
+  useEffect(() => {
+    const pal = SKY_PAL[tod];
+    const env = new THREE.Scene();
+    const mat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      uniforms: {
+        top: { value: new THREE.Color(pal.sky[3]) },
+        mid: { value: new THREE.Color(pal.sky[1]) },
+        hor: { value: new THREE.Color(pal.sky[0]) },
+        low: { value: new THREE.Color(pal.hills[2]).lerp(new THREE.Color(pal.mist), 0.5) },
+        sunDir: { value: new THREE.Vector3(...SUN_DIR[tod]).normalize() },
+        sun: { value: new THREE.Color(pal.sun) },
+        sunPower: { value: tod === "night" ? 2.5 : 9 },
+      },
+      vertexShader: "varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+      fragmentShader: `
+        uniform vec3 top; uniform vec3 mid; uniform vec3 hor; uniform vec3 low; uniform vec3 sunDir; uniform vec3 sun; uniform float sunPower;
+        varying vec3 d;
+        void main(){
+          float h = d.y;
+          vec3 c = mix(hor, mid, smoothstep(0.0, 0.3, h));
+          c = mix(c, top, smoothstep(0.25, 0.9, h));
+          c = mix(c, low, smoothstep(0.0, -0.25, h));
+          float s = max(dot(normalize(d), sunDir), 0.0);
+          c += sun * (pow(s, 90.0) * sunPower + pow(s, 6.0) * 0.5);
+          gl_FragColor = vec4(c, 1.0);
+        }`,
+    });
+    env.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), mat));
+    const pm = new THREE.PMREMGenerator(gl);
+    const rt = pm.fromScene(env, 0.03);
+    scene.environment = rt.texture;
+    scene.environmentIntensity = tod === "night" ? 0.45 : tod === "sunset" ? 0.8 : 1.0;
+    return () => {
+      scene.environment = null;
+      rt.dispose();
+      pm.dispose();
+      mat.dispose();
+    };
+  }, [gl, scene, tod]);
+  return null;
+}
+const SUN_DIR: Record<TimeOfDay, [number, number, number]> = { day: [-0.55, 0.8, 0.6], sunset: [-0.8, 0.25, 0.5], night: [0.5, 0.6, 0.5] };
 
 const PAPER = "#fff1cb";
 const APRICOT = "#f8c9ba";
@@ -56,7 +109,7 @@ const GRASS = "#8fd46a"; // the island's lawn: a bold cartoon green
 const RADIUS = 14;
 const NEAR = 2.6; // how close counts as "at the spot"
 
-type Mats = Record<"paper" | "apricot" | "wax" | "ink" | "leaf" | "grass", THREE.MeshToonMaterial>;
+type Mats = Record<"paper" | "apricot" | "wax" | "ink" | "leaf" | "grass", THREE.Material>;
 
 function toonRamp(levels: number[] = [90, 170, 225, 255]) {
   const t = new THREE.DataTexture(new Uint8Array(levels), levels.length, 1, THREE.RedFormat);
@@ -453,11 +506,11 @@ function World({ path, reduced, tod }: { path: string; reduced: boolean; tod: Ti
   const mats = useMemo<Mats>(
     () => ({
       paper: new THREE.MeshToonMaterial({ color: PAPER, gradientMap: ramp }),
-      apricot: new THREE.MeshToonMaterial({ color: APRICOT, gradientMap: ramp }),
+      apricot: new THREE.MeshStandardMaterial({ color: "#d9a98a", roughness: 0.92, metalness: 0 }),
       wax: new THREE.MeshToonMaterial({ color: WAX, gradientMap: ramp }),
       ink: new THREE.MeshToonMaterial({ color: INK, gradientMap: ramp }),
       leaf: new THREE.MeshToonMaterial({ color: LEAF, gradientMap: ramp }),
-      grass: new THREE.MeshToonMaterial({ color: GRASS, gradientMap: ramp }),
+      grass: new THREE.MeshStandardMaterial({ color: GRASS, roughness: 0.95, metalness: 0 }),
     }),
     [ramp],
   );
@@ -514,7 +567,7 @@ function World({ path, reduced, tod }: { path: string; reduced: boolean; tod: Ti
       <mesh position={[0, -0.6, 0]} material={[mats.apricot, mats.grass, mats.apricot]} receiveShadow>
         <cylinderGeometry args={[RADIUS, RADIUS, 1.2, 40]} />
       </mesh>
-      <SolidWorld layout={layout} tod={tod} />
+      <SolidWorld layout={layout} tod={tod} reduced={reduced} />
       <PaperLot z={layout.lotZ} catSvg={catSvg} reduced={reduced} tod={tod} />
       {kit && <PaperWorld kit={kit} layout={layout} tod={tod} reduced={reduced} />}
       {SPOTS.map((s) => (
@@ -563,13 +616,14 @@ export default function Scene({ path, reducedMotion, touchRef, onFail, tod = "da
   return (
     <Canvas
       aria-hidden="true"
-      flat
       shadows
       dpr={[1, 1.5]}
       frameloop={visible ? "always" : "never"}
       camera={{ fov: 65, near: 0.1, far: 80, position: [0, 1.6, 3] }}
       gl={{ antialias: true, stencil: false, powerPreference: "high-performance" }}
       onCreated={({ gl }) => {
+        gl.toneMapping = THREE.ACESFilmicToneMapping; // filmic, so bright windows and the sun roll off softly
+        gl.toneMappingExposure = 1.05;
         const el = gl.domElement;
         el.addEventListener("webglcontextlost", (e) => {
           if (!alive.current) return; // normal teardown, not a failure
@@ -582,7 +636,8 @@ export default function Scene({ path, reducedMotion, touchRef, onFail, tod = "da
       }}
     >
       <color attach="background" args={[horizon]} />
-      <fog attach="fog" args={[horizon, sky.fog[0], sky.fog[1]]} />
+      <fogExp2 attach="fog" args={[horizon, FOG_DENSITY[tod]]} />
+      <Env tod={tod} />
       <Sky tod={tod} reduced={reducedMotion} />
       <hemisphereLight args={[sky.sky, sky.ground, sky.hemi]} />
       <directionalLight

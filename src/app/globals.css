@@ -613,6 +613,14 @@ html[lang="ja"] h2 {
   inset: 0;
   min-height: 0;
 }
+/* a soft vignette: the edges of the picture fall away a little, like a lens */
+.overlay.world .overlay-canvas::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(50, 25, 45, 0.3) 100%);
+}
 .overlay.world .overlay-bar {
   position: absolute;
   top: 8px;

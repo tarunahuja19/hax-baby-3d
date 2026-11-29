@@ -1,29 +1,42 @@
 // A tiny low-poly builder for the solid 3D world.
-// Every shape is drawn with a flat vertex colour and (optionally) a thick ink outline made
-// the classic way: the same shape slightly bigger, drawn inside-out in dark ink. Shapes are
-// merged by kind, so a whole village is a handful of draw calls:
-//   body  - toon-shaded, casts and receives shadows
-//   hull  - the ink outlines
-//   glass - window panes (warm at night)
-//   cloth - flags and ribbons (double sided)
+// Shapes carry a flat vertex colour, a baked ambient-occlusion tint (dark near the ground and
+// under overhangs) and box-projected UVs, and are merged per MATERIAL, so a whole village is
+// a handful of draw calls:
+//   plaster - painted walls            (rough, matte)
+//   clay    - roof tiles, brick         (rough)
+//   wood    - doors, benches, awnings   (satin)
+//   metal   - knobs, bells              (shiny, needs the environment map)
+//   stone   - cobbles, curbs, steps     (rough, bumpy)
+//   foliage - tree crowns, bushes       (rough)
+//   cloth   - bunting, ribbons          (double sided)
+//   glass   - window panes              (glossy, warm inside at sunset and night)
 
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { surfaceMaps } from "../lib/three/surfaceTextures";
+import type { SurfaceKind } from "../lib/three/surfaceTextures";
 
 export const INK = "#4a2a35";
-const OUTLINE = 0.05;
 
+export type MatKey = "plaster" | "clay" | "wood" | "metal" | "stone" | "foliage" | "cloth" | "glass";
 type Frame = { x: number; z: number; rot: number };
-type Opts = { rotY?: number; rotX?: number; sx?: number; sy?: number; sz?: number; t?: number | false; list?: "body" | "glass" };
+/** `t` is accepted for backwards compatibility (the old ink outline) and ignored. */
+type Opts = { rotY?: number; rotX?: number; sx?: number; sy?: number; sz?: number; t?: number | false; list?: "body" | "glass"; m?: MatKey };
+
+/** One shared clock for the breeze (seconds; stays 0 under reduced motion). */
+export const wind = { value: 0 };
 
 const lin = new THREE.Color();
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
 
 export class Kit3D {
-  body: THREE.BufferGeometry[] = [];
-  hull: THREE.BufferGeometry[] = [];
-  glass: THREE.BufferGeometry[] = [];
-  cloth: THREE.BufferGeometry[] = [];
+  groups = new Map<MatKey, THREE.BufferGeometry[]>();
   frame: Frame = { x: 0, z: 0, rot: 0 };
+  /** The material used by shapes that do not name one. */
+  current: MatKey = "plaster";
 
   /** Everything added after this is placed relative to (x, z) and turned by rot (front = local +z). */
   at(x: number, z: number, rot = 0) {
@@ -31,104 +44,174 @@ export class Kit3D {
     return this;
   }
 
-  private put(geo: THREE.BufferGeometry, color: string | null, lx: number, ly: number, lz: number, o: Opts, list: THREE.BufferGeometry[]) {
+  private list(m: MatKey) {
+    let l = this.groups.get(m);
+    if (!l) this.groups.set(m, (l = []));
+    return l;
+  }
+
+  private put(geo: THREE.BufferGeometry, color: string | null, lx: number, ly: number, lz: number, o: Opts, m: MatKey, ao = true) {
     const g = geo.index ? geo.toNonIndexed() : geo;
-    if (!g.getAttribute("color")) g.computeVertexNormals(); // flat, faceted shading
-    g.deleteAttribute("uv");
+    g.computeVertexNormals(); // flat, faceted shading
     const f = this.frame;
     const cos = Math.cos(f.rot);
     const sin = Math.sin(f.rot);
-    const m = new THREE.Matrix4()
+    const mat = new THREE.Matrix4()
       .makeTranslation(f.x + lx * cos + lz * sin, ly, f.z - lx * sin + lz * cos)
       .multiply(new THREE.Matrix4().makeRotationY(f.rot + (o.rotY ?? 0)))
       .multiply(new THREE.Matrix4().makeRotationX(o.rotX ?? 0))
       .multiply(new THREE.Matrix4().makeScale(o.sx ?? 1, o.sy ?? 1, o.sz ?? 1));
-    g.applyMatrix4(m);
-    if (color) {
-      lin.set(color);
-      const n = g.getAttribute("position").count;
-      const c = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) {
-        c[i * 3] = lin.r;
-        c[i * 3 + 1] = lin.g;
-        c[i * 3 + 2] = lin.b;
+    g.applyMatrix4(mat);
+
+    const pos = g.getAttribute("position");
+    const nor = g.getAttribute("normal");
+    const n = pos.count;
+    const colors = new Float32Array(n * 3);
+    const uvs = new Float32Array(n * 2);
+    const base = g.getAttribute("color");
+    if (color) lin.set(color);
+    for (let i = 0; i < n; i++) {
+      const y = pos.getY(i);
+      let r = color ? lin.r : base.getX(i);
+      let gg = color ? lin.g : base.getY(i);
+      let b = color ? lin.b : base.getZ(i);
+      if (ao) {
+        // baked ambient occlusion: darker near the ground and on faces that look down (eaves, awnings)
+        const ground = 0.6 + 0.4 * smooth(0.0, 0.9, y);
+        const under = nor.getY(i) < -0.5 ? 0.62 : 1;
+        const k = ground * under;
+        r *= k;
+        gg *= k;
+        b *= k;
       }
-      g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+      colors[i * 3] = r;
+      colors[i * 3 + 1] = gg;
+      colors[i * 3 + 2] = b;
+      // box-projected UVs from the world position: no stretching, one texture tile per two metres
+      const ax = Math.abs(nor.getX(i));
+      const ay = Math.abs(nor.getY(i));
+      const az = Math.abs(nor.getZ(i));
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      if (ay >= ax && ay >= az) {
+        uvs[i * 2] = x * 0.5;
+        uvs[i * 2 + 1] = z * 0.5;
+      } else if (ax >= az) {
+        uvs[i * 2] = z * 0.5;
+        uvs[i * 2 + 1] = y * 0.5;
+      } else {
+        uvs[i * 2] = x * 0.5;
+        uvs[i * 2 + 1] = y * 0.5;
+      }
     }
-    list.push(g);
+    g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    g.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+    this.list(m).push(g);
   }
 
-  private shape(make: (grow: number) => THREE.BufferGeometry, color: string, lx: number, cy: number, lz: number, o: Opts) {
-    const t = o.t === undefined ? OUTLINE : o.t;
-    this.put(make(0), color, lx, cy, lz, o, o.list === "glass" ? this.glass : this.body);
-    if (t) this.put(make(t), INK, lx, cy, lz, o, this.hull);
+  private matOf(o: Opts): MatKey {
+    return o.list === "glass" ? "glass" : o.m ?? this.current;
   }
 
   /** A box standing on y = by, centred on (lx, lz). */
   box(lx: number, by: number, lz: number, w: number, h: number, d: number, color: string, o: Opts = {}) {
-    this.shape((g) => new THREE.BoxGeometry(w + 2 * g, h + 2 * g, d + 2 * g), color, lx, by + h / 2, lz, o);
+    this.put(new THREE.BoxGeometry(w, h, d), color, lx, by + h / 2, lz, o, this.matOf(o));
   }
 
   /** A cylinder (or a cone when rTop is 0) standing on y = by. */
   cyl(lx: number, by: number, lz: number, rTop: number, rBot: number, h: number, color: string, seg = 8, o: Opts = {}) {
-    this.shape((g) => new THREE.CylinderGeometry(rTop + (rTop > 0 || g ? g : 0), rBot + g, h + 2 * g, seg), color, lx, by + h / 2, lz, o);
+    this.put(new THREE.CylinderGeometry(rTop, rBot, h, seg), color, lx, by + h / 2, lz, o, this.matOf(o));
   }
 
   /** A faceted ball centred at height cy. */
   ball(lx: number, cy: number, lz: number, r: number, color: string, detail = 1, o: Opts = {}) {
-    this.shape((g) => new THREE.IcosahedronGeometry(r + g, detail), color, lx, cy, lz, o);
+    this.put(new THREE.IcosahedronGeometry(r, detail), color, lx, cy, lz, o, this.matOf(o));
   }
 
   /** A gable roof: a triangular prism. Cross-section width w (local x), ridge runs along local z (length d). */
   roof(lx: number, by: number, lz: number, w: number, h: number, d: number, color: string, cap: string = color, o: Opts = {}) {
-    const t = o.t === undefined ? OUTLINE : o.t;
-    this.put(prism(w, h, d, color, cap), null, lx, by, lz, o, this.body);
-    if (t) this.put(prism(w + 2 * t, h + 1.6 * t, d + 2 * t, INK, INK), null, lx, by - t * 0.5, lz, o, this.hull);
+    this.put(prism(w, h, d, color, cap), null, lx, by, lz, o, o.m ?? "clay");
   }
 
   /** A flat round patch on the ground. */
   disc(lx: number, y: number, lz: number, r: number, color: string, seg = 14) {
-    this.put(new THREE.CircleGeometry(r, seg), color, lx, y, lz, { rotX: -Math.PI / 2 }, this.body);
+    this.put(new THREE.CircleGeometry(r, seg), color, lx, y, lz, { rotX: -Math.PI / 2 }, "stone", false);
   }
 
   /** A triangle of cloth in world space (flags, ribbons). */
   tri(a: [number, number, number], b: [number, number, number], c: [number, number, number], color: string) {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute([...a, ...b, ...c], 3));
-    g.computeVertexNormals();
-    lin.set(color);
-    g.setAttribute("color", new THREE.Float32BufferAttribute([lin.r, lin.g, lin.b, lin.r, lin.g, lin.b, lin.r, lin.g, lin.b], 3));
-    this.cloth.push(g);
+    this.put(g, color, 0, 0, 0, {}, "cloth", false);
   }
 
-  /** Merge everything into a group of at most four meshes. */
-  finish(ramp: THREE.Texture, glassColor: string): THREE.Group {
+  /** Merge everything into one mesh per material. `glow` is the colour inside the windows ("#000000" = none). */
+  finish(glassColor: string, glow: number): THREE.Group {
     const group = new THREE.Group();
-    const add = (list: THREE.BufferGeometry[], make: (g: THREE.BufferGeometry) => THREE.Mesh) => {
-      if (!list.length) return;
+    for (const [key, list] of this.groups) {
+      if (!list.length) continue;
       const merged = mergeGeometries(list, false);
       list.forEach((g) => g.dispose());
-      if (merged) group.add(make(merged));
-    };
-    add(this.body, (g) => {
-      const m = new THREE.Mesh(g, new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp }));
-      m.castShadow = true;
-      m.receiveShadow = true;
-      return m;
-    });
-    add(this.hull, (g) => new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide })));
-    add(this.glass, (g) => {
-      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, color: glassColor }));
-      m.name = "glass";
-      return m;
-    });
-    add(this.cloth, (g) => {
-      const m = new THREE.Mesh(g, new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, side: THREE.DoubleSide }));
-      m.castShadow = true;
-      return m;
-    });
+      if (!merged) continue;
+      const mesh = new THREE.Mesh(merged, material(key, glassColor, glow));
+      mesh.name = key;
+      mesh.castShadow = key !== "glass";
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    }
     return group;
   }
+}
+
+// ---------------------------------------------------------------------------- materials
+const TEX: Partial<Record<MatKey, SurfaceKind>> = { plaster: "plaster", clay: "clay", wood: "wood", stone: "stone", foliage: "foliage" };
+
+function material(key: MatKey, glassColor: string, glow: number): THREE.Material {
+  if (key === "glass") {
+    return new THREE.MeshPhysicalMaterial({
+      vertexColors: true,
+      color: glassColor,
+      roughness: 0.08,
+      metalness: 0.12,
+      emissive: glassColor,
+      emissiveIntensity: glow, // warm interior glow at sunset and night
+      clearcoat: 0.6,
+    });
+  }
+  const p: Record<Exclude<MatKey, "glass">, { roughness: number; metalness: number; bump: number }> = {
+    plaster: { roughness: 0.86, metalness: 0, bump: 0.35 },
+    clay: { roughness: 0.78, metalness: 0, bump: 0.5 },
+    wood: { roughness: 0.55, metalness: 0, bump: 0.4 },
+    metal: { roughness: 0.22, metalness: 0.85, bump: 0 },
+    stone: { roughness: 0.86, metalness: 0, bump: 0.8 },
+    foliage: { roughness: 0.8, metalness: 0, bump: 0.5 },
+    cloth: { roughness: 0.9, metalness: 0, bump: 0 },
+  };
+  const q = p[key];
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: q.roughness, metalness: q.metalness, side: key === "cloth" ? THREE.DoubleSide : THREE.FrontSide });
+  if (key === "foliage" || key === "cloth") {
+    // a gentle breeze: crowns and flags sway more the higher they are (flags: the lower their tips)
+    const sway = key === "foliage" ? "smoothstep(1.0, 3.2, transformed.y) * 0.05" : "clamp((2.7 - transformed.y) * 3.0, 0.0, 1.0) * 0.07";
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uWind = wind;
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nuniform float uWind;")
+        .replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\n float sw = " + sway + " * sin(uWind * 1.7 + transformed.x * 0.9 + transformed.z * 0.7);\n transformed.x += sw;\n transformed.z += sw * 0.6;",
+        );
+    };
+    mat.customProgramCacheKey = () => "wind-" + key;
+  }
+  const kind = TEX[key];
+  if (kind) {
+    const maps = surfaceMaps(kind);
+    mat.map = maps.color;
+    mat.bumpMap = maps.bump;
+    mat.bumpScale = q.bump;
+    mat.roughnessMap = maps.rough;
+  }
+  return mat;
 }
 
 /** Triangular prism, ridge along z, base on y = 0. Slopes use `main`, the two gable ends use `cap`. */
@@ -165,6 +248,5 @@ function prism(w: number, h: number, d: number, main: string, cap: string): THRE
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
   return g;
 }
