@@ -24,7 +24,7 @@ import { composeCatFromSeed } from "../lib/catkit/composeCat";
 import { loadKit } from "./kit";
 import type { Kit, SpriteTex } from "./kit";
 import { Mochi, PaperLot, PaperWorld, kitReady, setTint } from "./Paper";
-import Sky, { SKY_PAL } from "./Sky";
+import Sky, { horizonOf } from "./Sky";
 import type { TimeOfDay } from "../lib/visits";
 
 export type SceneProps = {
@@ -566,7 +566,7 @@ function Stats() {
 
 export default function Scene({ path, reducedMotion, touchRef, onFail, tod = "day" }: SceneProps) {
   const sky = SKY[tod];
-  const horizon = SKY_PAL[tod].horizon; // the fog is the horizon colour, so the island melts into the sky
+  const horizon = horizonOf(tod); // the fog is the horizon colour, so the island melts into the sky
   const [visible, setVisible] = useState(true);
   const alive = useRef(true);
   const lossTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
