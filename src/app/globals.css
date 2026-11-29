@@ -193,6 +193,89 @@ button:focus-visible {
   transform: scale(0.97);
 }
 
+/* captions + conversation panel under the 3D view */
+.dlg {
+  flex: 0 0 auto;
+  max-height: 48vh;
+  overflow: auto;
+  background: var(--paper);
+  border-top: 2.5px solid var(--ink);
+  padding: 10px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dlg > * {
+  flex-shrink: 0; /* never squash the caption or buttons; the panel scrolls instead */
+}
+.dlg-caption {
+  background: var(--apricot);
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  padding: 10px 12px;
+  min-height: 3.2em;
+  font-size: clamp(18px, 2.4vw + 8px, 26px);
+  line-height: 1.35;
+  max-width: 44ch;
+}
+.dlg-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.dlg-form {
+  display: flex;
+  gap: 8px;
+}
+.dlg-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+}
+.dlg-input:focus-visible,
+.dlg-chat select:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.dlg-chat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.95rem;
+}
+.dlg-chat span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+.dlg-chat select {
+  min-height: 44px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+.dlg-log summary {
+  cursor: pointer;
+  min-height: 24px;
+}
+.dlg-log ol {
+  margin: 8px 0 0;
+  padding-left: 1.2em;
+  font-size: 0.95rem;
+}
+
 .story {
   max-width: 40rem;
   margin: 0 auto;

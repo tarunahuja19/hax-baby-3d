@@ -42,6 +42,7 @@ export type CatSpec = {
 /** Events the 3D world emits; the rules engine (Track A) turns them into lines. */
 export type GameEvent =
   | { type: "arrive" }
+  | { type: "askLooking" } // Mochi asks "what were you trying to find?"
   | { type: "idle"; seconds: number }
   | { type: "nearLandmark"; id: string }
   | { type: "letterFound"; letter: Letter; lettersFound: number }
@@ -49,7 +50,7 @@ export type GameEvent =
   | { type: "doorOpen" }
   | { type: "stuck"; tier: 1 | 2 | 3 }
   | { type: "pet" }
-  | { type: "playerAsk"; intent: string }
+  | { type: "playerAsk"; intent: string; routeId?: string }
   | { type: "playerSilent" };
 
 /** One line of dialogue (text comes from content/strings/<lang>.json by id). */
@@ -70,4 +71,6 @@ export type Rule = {
   priority: 0 | 1 | 2 | 3 | 4;
   cooldown?: number;
   remember?: Record<string, string | number | boolean>;
+  emotion?: Emotion;
+  action?: Line["action"];
 };

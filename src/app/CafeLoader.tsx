@@ -4,6 +4,8 @@ import dynamic from "next/dynamic";
 import { Component, useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import StoryMode from "./StoryMode";
+import DialoguePanel from "./DialoguePanel";
+import SoundToggle from "./SoundToggle";
 import type { SceneProps } from "../world/Scene";
 import type { TouchInput } from "../lib/FirstPerson";
 
@@ -109,6 +111,7 @@ export default function CafeLoader() {
         <button type="button" className={storyFirst ? "btn" : "btn secondary"} onClick={openStory}>
           Story mode
         </button>
+        <SoundToggle />
       </div>
       {!caps.webgl && <p>This device can&apos;t show the 3D neighbourhood, so Story mode is the way to go.</p>}
       {caps.calm && caps.webgl && (
@@ -147,20 +150,21 @@ export default function CafeLoader() {
                 <Boundary onError={failToStory}>
                   <Scene path={path} reducedMotion={caps.calm} touchRef={touchRef} onFail={failToStory} />
                 </Boundary>
+                <div className="overlay-hud">
+                  <button
+                    type="button"
+                    className="btn hud-walk"
+                    aria-label="Hold to walk forward"
+                    onPointerDown={() => (touchRef.current.forward = true)}
+                    onPointerUp={() => (touchRef.current.forward = false)}
+                    onPointerLeave={() => (touchRef.current.forward = false)}
+                    onPointerCancel={() => (touchRef.current.forward = false)}
+                  >
+                    Hold to walk
+                  </button>
+                </div>
               </div>
-              <div className="overlay-hud">
-                <button
-                  type="button"
-                  className="btn hud-walk"
-                  aria-label="Hold to walk forward"
-                  onPointerDown={() => (touchRef.current.forward = true)}
-                  onPointerUp={() => (touchRef.current.forward = false)}
-                  onPointerLeave={() => (touchRef.current.forward = false)}
-                  onPointerCancel={() => (touchRef.current.forward = false)}
-                >
-                  Hold to walk
-                </button>
-              </div>
+              <DialoguePanel />
             </>
           )}
         </div>
