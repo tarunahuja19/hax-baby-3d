@@ -5,6 +5,7 @@
 // The visitor's path and the 3D world are added later by a tiny client island.
 import Link from "next/link";
 import PathNote from "./PathNote";
+import CafeLoader from "./CafeLoader";
 
 export default function NotFound() {
   return (
@@ -34,6 +35,7 @@ export default function NotFound() {
             Visit Us
           </Link>
         </div>
+        <CafeLoader />
       </div>
     </main>
   );

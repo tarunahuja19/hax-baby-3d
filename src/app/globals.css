@@ -126,6 +126,98 @@ button:focus-visible {
   list-style: none;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* full-screen overlay for the 3D walk and Story mode */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+}
+.overlay-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--apricot);
+  border-bottom: 2.5px solid var(--ink);
+}
+.overlay-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.overlay-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.overlay-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 16px;
+}
+.overlay-msg {
+  padding: 16px;
+}
+.overlay-hud {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.overlay-hud .btn {
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  min-width: 140px;
+  min-height: 52px;
+}
+.hud-walk:active {
+  transform: scale(0.97);
+}
+
+.story {
+  max-width: 40rem;
+  margin: 0 auto;
+}
+.story-count {
+  font-size: 0.9rem;
+  margin: 0 0 8px;
+}
+.story-home {
+  font-size: 0.95rem;
+  margin-top: 16px;
+}
+.panel-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+.btn[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
