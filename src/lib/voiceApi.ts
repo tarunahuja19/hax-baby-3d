@@ -2,6 +2,8 @@
 // so the scripted dialogue keeps working with no keys, no network or a hit cap.
 // Absolute paths only: a relative URL would break from nested 404 paths.
 
+import type { Lang } from "./i18n";
+
 export type VoiceStatus = { stt: boolean; tts: boolean; chat: boolean };
 const OFF: VoiceStatus = { stt: false, tts: false, chat: false };
 
@@ -38,19 +40,19 @@ export type ChatReply = { text: string; emotion: string; routeId: string | null 
 export type HistoryTurn = { role: "you" | "mochi"; text: string };
 
 /** Mochi's free-talk reply (Gemini). Null means "use the scripted line". */
-export async function askChat(text: string, history: HistoryTurn[]): Promise<ChatReply | null> {
+export async function askChat(text: string, history: HistoryTurn[], lang: Lang = "en"): Promise<ChatReply | null> {
   const j = await post<{ reply: ChatReply }>("/api/mochi/chat", {
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, history }),
+    body: JSON.stringify({ text, history, lang }),
   });
   return j?.reply ?? null;
 }
 
 /** Spoken version of a reply (Sarvam Bulbul). Null means "use blips". */
-export async function fetchSpeech(text: string): Promise<{ audio: string; mime: string } | null> {
+export async function fetchSpeech(text: string, lang: Lang = "en"): Promise<{ audio: string; mime: string } | null> {
   const j = await post<{ audio: string; mime: string }>("/api/mochi/tts", {
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, lang: "en" }),
+    body: JSON.stringify({ text, lang }),
   });
   return j ? { audio: j.audio, mime: j.mime } : null;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { tr, useLang } from "../lib/i18n";
 import { transcribe } from "../lib/voiceApi";
 
 // Push-to-talk. The microphone is requested ONLY when this button is pressed
@@ -12,12 +13,13 @@ type State = "idle" | "recording" | "working";
 const MAX_MS = 8000;
 const MIME_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
 
+/** Which message (an i18n key) explains this microphone error. */
 function micMessage(e: unknown): string {
   const name = e instanceof DOMException ? e.name : "";
-  if (name === "NotAllowedError" || name === "SecurityError") return "The microphone is blocked. You can type to Mochi instead.";
-  if (name === "NotFoundError" || name === "OverconstrainedError") return "No microphone was found. You can type to Mochi instead.";
-  if (name === "NotReadableError" || name === "AbortError") return "The microphone is busy right now. You can type to Mochi instead.";
-  return "The microphone isn't available. You can type to Mochi instead.";
+  if (name === "NotAllowedError" || name === "SecurityError") return "mic.blocked";
+  if (name === "NotFoundError" || name === "OverconstrainedError") return "mic.none";
+  if (name === "NotReadableError" || name === "AbortError") return "mic.busy";
+  return "mic.unavailable";
 }
 
 export default function MicButton({
@@ -27,6 +29,7 @@ export default function MicButton({
   onText: (text: string) => void;
   onNote: (msg: string) => void;
 }) {
+  const lang = useLang();
   const [state, setState] = useState<State>("idle");
   const [supported, setSupported] = useState(false);
   const rec = useRef<MediaRecorder | null>(null);
@@ -58,7 +61,7 @@ export default function MicButton({
     try {
       s = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (e) {
-      onNote(micMessage(e));
+      onNote(tr(micMessage(e)));
       typeInstead();
       return;
     }
@@ -73,7 +76,7 @@ export default function MicButton({
       r = new MediaRecorder(s, mimeType ? { mimeType } : undefined);
     } catch {
       s.getTracks().forEach((t) => t.stop());
-      onNote("Recording isn't supported here. You can type to Mochi instead.");
+      onNote(tr("mic.unsupported"));
       typeInstead();
       return;
     }
@@ -86,7 +89,7 @@ export default function MicButton({
       const blob = new Blob(chunks, { type: r.mimeType || mimeType || "audio/webm" });
       if (blob.size < 1500) {
         setState("idle");
-        onNote("I didn't hear anything. Try again, or type to Mochi.");
+        onNote(tr("mic.silent"));
         typeInstead();
         return;
       }
@@ -96,7 +99,7 @@ export default function MicButton({
       setState("idle");
       if (text) onText(text);
       else {
-        onNote("Mrrp, I couldn't make that out. Try again, or type to Mochi.");
+        onNote(tr("mic.unclear"));
         typeInstead();
       }
     };
@@ -119,10 +122,10 @@ export default function MicButton({
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`/assets/ui/mic-button${state === "recording" ? "-active" : ""}.svg`} alt="" width={26} height={26} draggable={false} />
-        {state === "recording" ? "Stop and send" : state === "working" ? "Listening to you…" : "Talk (mic)"}
+        {tr(state === "recording" ? "mic.stop" : state === "working" ? "mic.working" : "mic.talk", {}, lang)}
       </button>
       <span className="sr-only" role="status">
-        {state === "recording" ? "Recording. Press again to stop." : state === "working" ? "Turning your voice into text." : ""}
+        {state === "recording" ? tr("mic.srRec", {}, lang) : state === "working" ? tr("mic.srWork", {}, lang) : ""}
       </span>
     </>
   );

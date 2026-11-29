@@ -32,11 +32,15 @@ export function tokens(text: string): string[] {
   } catch {
     // keep raw
   }
+  // \p{M} keeps combining marks, so Devanagari words are not cut at their vowel signs
   return t
     .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
     .filter((w) => w.length >= 3);
 }
+
+// Hindi and Japanese keywords: these scripts are matched by "contains" (Japanese has no spaces).
+const NON_LATIN = /[ऀ-ॿ぀-ヿ一-鿿]/;
 
 /**
  * Best matching real route for some text, or null if nothing is close.
@@ -50,8 +54,13 @@ export function suggestRoute(
   opts: { skipHome?: boolean } = {},
 ): Suggestion | null {
   let best: Suggestion | null = null;
+  const lower = text.toLowerCase();
   for (const route of routes) {
     for (const keyword of route.keywords) {
+      if (NON_LATIN.test(keyword)) {
+        if (lower.includes(keyword) && (!best || best.distance > 0)) best = { route, keyword, distance: 0 };
+        continue;
+      }
       for (const tok of tokens(text)) {
         const d = levenshtein(tok, keyword);
         const allowed = Math.max(1, Math.floor(keyword.length / 3));

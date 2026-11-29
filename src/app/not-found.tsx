@@ -2,37 +2,46 @@
 //  - no "use client" imports that pull the 3D scene into every route,
 //  - no async work, no cookies()/headers(), no <Suspense>,
 //  - and never add app/loading.tsx or a catch-all route (they turn 404 into 200).
-// The visitor's path and the 3D world are added later by a tiny client island.
+// The visitor's path, language, visit and the 3D world are added later by tiny
+// client islands. What the server (and a visitor without JavaScript) sees is
+// English text with working links.
 import CafeSceneLive from "./CafeSceneLive";
 import PathNote from "./PathNote";
 import CafeLoader from "./CafeLoader";
-import StampLink from "./StampLink";
+import LangSwitcher from "./LangSwitcher";
+import StampNav from "./StampNav";
+import T from "./T";
 
 export default function NotFound() {
   return (
     <main id="main" className="wrap">
       <div className="counter">
+        <LangSwitcher />
         <CafeSceneLive />
-        <p className="sr-only">Error 404: page not found.</p>
-        <h1>This page has moved out.</h1>
+        <p className="sr-only">
+          <T k="card.error404" />
+        </p>
+        <h1>
+          <T k="card.title" />
+        </h1>
         <div className="pencil-note">
           <PathNote />
           <p>
-            Like a cat who found a forever home, pages sometimes move out.
-            Nothing is broken on your side, and Postmaster Mochi is a little
-            sleepy, but she can point you back to the café.
+            <T k="card.note" />
           </p>
         </div>
         <div className="actions">
           <a className="btn" href="/">
-            Back to the café
+            <T k="card.back" />
           </a>
         </div>
-        <nav className="stamps" aria-label="Pages on this site">
-          <StampLink href="/menu" id="menu" label="The Menu" />
-          <StampLink href="/cats" id="cats" label="Our Cats" />
-          <StampLink href="/visit" id="visit" label="Visit Us" />
-        </nav>
+        <StampNav
+          items={[
+            { href: "/menu", id: "menu", label: "route.menu" },
+            { href: "/cats", id: "cats", label: "route.cats" },
+            { href: "/visit", id: "visit", label: "route.visit" },
+          ]}
+        />
         <CafeLoader />
       </div>
     </main>

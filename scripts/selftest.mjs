@@ -166,11 +166,61 @@ assert.equal(di("thanks!").intent, "thanks");
 assert.equal(di("hello").intent, "hello");
 assert.equal(di("where is the next letter").intent, "next");
 assert.deepEqual(di("the matcha latte"), { intent: "route", routeId: "menu" });
+// typed Hindi and Japanese
+assert.equal(di("नमस्ते").intent, "hello");
+assert.equal(di("404 क्या है").intent, "what404");
+assert.equal(di("धन्यवाद").intent, "thanks");
+assert.equal(di("तुम कौन हो").intent, "who");
+assert.equal(di("मुझे घर जाना है").intent, "home");
+assert.equal(di("चलो").intent, "lead");
+assert.equal(di("こんにちは").intent, "hello");
+assert.equal(di("ありがとう").intent, "thanks");
+assert.equal(di("またね").intent, "goodbye");
+assert.equal(di("つぎはどこ？").intent, "next");
+assert.equal(di("エラーってなに").intent, "what404");
+assert.deepEqual(di("मेन्यू दिखाओ"), { intent: "route", routeId: "menu" }, "Hindi page name found despite combining marks");
+assert.deepEqual(di("बिल्लियाँ कहाँ हैं"), { intent: "route", routeId: "cats" });
+assert.deepEqual(di("メニューをみせて"), { intent: "route", routeId: "menu" }, "Japanese page name found without spaces");
+assert.deepEqual(di("ねこにあいたい"), { intent: "route", routeId: "cats" });
+assert.deepEqual(di("営業時間は？"), { intent: "route", routeId: "visit" });
+assert.deepEqual(di("你好吗"), { intent: "unknown" }, "other languages are handled gracefully");
 assert.deepEqual(di("zzzz qqqq"), { intent: "unknown" });
 assert.deepEqual(di(""), { intent: "unknown" });
 
+// ================= translations: EN / हिन्दी / 日本語 =================
+{
+  const LANGS = ["en", "hi", "ja"];
+  const load = (dir) => Object.fromEntries(LANGS.map((l) => [l, JSON.parse(readFileSync(new URL(`../content/${dir}/${l}.json`, import.meta.url), "utf8"))]));
+  const ph = (s) => (s.match(/\{(\w+)\}/g) ?? []).sort().join(",");
+  const MAX = { hi: 75, ja: 42 }; // caption length limits for Mochi's lines (en is checked above)
+  const EMPTY_OK = new Set(["path.post"]);
+
+  for (const [name, tables] of [["strings", load("strings")], ["ui", load("ui")]]) {
+    const enKeys = Object.keys(tables.en).sort();
+    for (const l of ["hi", "ja"]) {
+      assert.deepEqual(Object.keys(tables[l]).sort(), enKeys, `${name}/${l}.json has exactly the same keys as en.json`);
+      for (const k of enKeys) {
+        const v = tables[l][k];
+        assert.equal(typeof v, "string", `${name}/${l}/${k} is a string`);
+        if (!EMPTY_OK.has(k)) assert.ok(v.trim().length > 0, `${name}/${l}/${k} is not empty`);
+        assert.equal(ph(v), ph(tables.en[k]), `${name}/${l}/${k} keeps the same {placeholders} as English`);
+        if (name === "strings") assert.ok(v.length <= MAX[l], `${l} line ${k} is ${v.length} chars (max ${MAX[l]})`);
+      }
+    }
+    // translations must actually be translated, not copies of the English text
+    for (const l of ["hi", "ja"]) {
+      const same = enKeys.filter((k) => tables[l][k] === tables.en[k] && tables.en[k].length > 6 && !/^[\W\d]*$/.test(tables.en[k]));
+      assert.deepEqual(same, [], `${name}/${l} has untranslated entries: ${same.join(", ")}`);
+    }
+  }
+  // the right script is used (not all Latin text)
+  const hiLines = load("strings").hi, jaLines = load("strings").ja;
+  assert.ok(Object.values(hiLines).filter((s) => /[ऀ-ॿ]/.test(s)).length >= 50, "Hindi lines are in Devanagari");
+  assert.ok(Object.values(jaLines).filter((s) => /[぀-ヿ一-鿿]/.test(s)).length >= 50, "Japanese lines use kana/kanji");
+}
+
 // ================= server guards: limits, caps, reply cleaning =================
-import { allow, globalAllow, resetGuards, extractJson, cleanReply } from "../src/lib/server/guard.ts";
+import { allow, globalAllow, resetGuards, extractJson, cleanReply, scriptOk } from "../src/lib/server/guard.ts";
 import { isRude } from "../src/lib/seed.ts";
 
 resetGuards();
@@ -191,6 +241,17 @@ assert.ok(globalAllow("chat", 2, 1_000_000));
 assert.ok(globalAllow("chat", 2, 1_000_000));
 assert.equal(globalAllow("chat", 2, 1_000_000), false, "global daily cap");
 assert.ok(globalAllow("chat", 2, 1_000_000 + 2 * 86_400_000), "cap resets next day");
+
+// replies must be in the requested script
+assert.ok(scriptOk("Mrrp! Hello there.", "en"), "English is always fine");
+assert.ok(scriptOk("म्रप! नमस्ते, कैफ़े में स्वागत है।", "hi"), "Hindi in Devanagari");
+assert.ok(scriptOk("んにゃ、こんにちは！メニューをみてね。", "ja"), "Japanese in kana/kanji");
+assert.ok(scriptOk("तुम्हें 404 क्यों दिखा? ठीक है।", "hi"), "digits are fine");
+assert.equal(scriptOk("क्या तुम हमारे cats पेज पर चलना चाहोगे?", "hi"), false, "English word mixed into Hindi is rejected");
+assert.equal(scriptOk("いっしょに「cats」をのぞいてみる？", "ja"), false, "English word mixed into Japanese is rejected");
+assert.equal(scriptOk("あ、মrrp、こんにちは", "ja"), false, "a stray Bengali letter is rejected");
+assert.equal(scriptOk("Mrrp! Hello", "hi"), false, "an English reply to a Hindi visitor is rejected");
+assert.equal(scriptOk("नमस्ते", "ja"), false, "Hindi text is not Japanese");
 
 // JSON extraction tolerates fences and chatter
 assert.deepEqual(extractJson('```json\n{"text":"hi"}\n```'), { text: "hi" });

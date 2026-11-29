@@ -68,6 +68,11 @@ const server = http.createServer(async (req, res) => {
     if (lastUser.includes("evilroute")) return wrap('{"text":"Go there!","emotion":"EVIL","route":"https://evil.example/x"}');
     if (lastUser.includes("markup")) return wrap('{"text":"<b>Hi</b> **there**, mrrp!","emotion":"happy","route":"menu"}');
     if (lastUser.includes("rudereply")) return wrap('{"text":"fuck off","emotion":"calm","route":null}');
+    if (lastUser.includes("mixedscript")) return wrap('{"text":"क्या तुम हमारे cats पेज पर चलना चाहोगे?","emotion":"happy","route":"cats"}');
+    if (lastUser.includes("goodhindi")) return wrap('{"text":"म्रप! चलो मेन्यू देखते हैं।","emotion":"happy","route":"menu"}');
+    const sys = last.gemini.systemInstruction;
+    if (sys.includes("Hindi in Devanagari")) return wrap('{"text":"म्रप! चलो मेन्यू देखते हैं।","emotion":"happy","route":"menu"}');
+    if (sys.includes("Japanese script")) return wrap('{"text":"んにゃ、メニューをみてみよう。","emotion":"happy","route":"menu"}');
     return wrap('```json\n{"text":"Mrrp! Try The Menu, it is lovely.","emotion":"happy","route":"menu"}\n```');
   }
 

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Letter } from "../contracts/types";
 import { SPOTS, collect, emitQuest, lightLamp, openDoor, useQuest, walkToLamp, walkToLot, walkToNext, walkToSpot } from "../lib/quest";
+import { tr, useLang } from "../lib/i18n";
 
 // HTML layer of the quest: letter tracker, pick-up prompt, "Where next?",
 // a screen-reader list of places, and the wax-seal door. Everything the 3D
@@ -12,6 +13,7 @@ const LETTERS: Letter[] = ["H", "O", "M", "E"];
 
 function Door() {
   const q = useQuest();
+  const lang = useLang();
   const [p, setP] = useState(0);
   const raf = useRef<number | null>(null);
   const t0 = useRef(0);
@@ -47,7 +49,7 @@ function Door() {
     return (
       <div className="quest-door">
         <a ref={link} className="btn" href="/">
-          Walk through the door → Back to the café
+          {tr("q.through", {}, lang)}
         </a>
       </div>
     );
@@ -66,7 +68,7 @@ function Door() {
         // keyboard / assistive tech: a normal press opens it (no hold needed)
         onClick={(e) => e.detail === 0 && openDoor()}
       >
-        Hold the wax seal to open the door
+        {tr("q.seal", {}, lang)}
       </button>
     </div>
   );
@@ -74,6 +76,9 @@ function Door() {
 
 export default function QuestHud() {
   const q = useQuest();
+  const lang = useLang();
+  const T = (k: string, vars: Record<string, string | number> = {}) => tr(k, vars, lang);
+  const spotName = (id: string) => T(`spot.${id}`);
 
   // F = pick up, N = where next (ignored while typing)
   useEffect(() => {
@@ -102,16 +107,16 @@ export default function QuestHud() {
   const lastSpot = SPOTS.find((s) => s.letter === last);
   const status =
     q.stage === "door"
-      ? "All four letters found. The empty lot has become a house. Hold the wax seal to open the door."
+      ? T("q.stDoor")
       : q.stage === "open"
-        ? "The door is open. Use the link to go back to the café."
+        ? T("q.stOpen")
         : last
-          ? `Found the ${last} at ${lastSpot?.name}. ${q.found.length} of 4 letters.`
-          : "No letters found yet.";
+          ? T("q.stFound", { letter: last, spot: lastSpot ? spotName(lastSpot.id) : "", n: q.found.length })
+          : T("q.stNone");
 
   return (
     <div className="quest-hud">
-      <ul className="quest-tag" aria-label="Letters found">
+      <ul className="quest-tag" aria-label={T("q.letters")}>
         {LETTERS.map((L) => (
           <li key={L} className={q.found.includes(L) ? "got" : ""}>
             {q.found.includes(L) ? (
@@ -120,7 +125,7 @@ export default function QuestHud() {
             ) : (
               <span aria-hidden="true">_</span>
             )}
-            <span className="sr-only">{q.found.includes(L) ? `${L} found` : `${L} not found yet`}</span>
+            <span className="sr-only">{T(q.found.includes(L) ? "q.found" : "q.notFound", { letter: L })}</span>
           </li>
         ))}
       </ul>
@@ -128,25 +133,25 @@ export default function QuestHud() {
       <div className="quest-actions">
         {nearSpot && (
           <button type="button" className="btn" onClick={() => collect(nearSpot.id)}>
-            Pick up the {nearSpot.letter} · {nearSpot.name} (F)
+            {T("q.pick", { letter: nearSpot.letter, spot: spotName(nearSpot.id) })}
           </button>
         )}
         {!nearSpot && q.nearLamp !== null && (
           <button type="button" className="btn" onClick={() => lightLamp(q.nearLamp as number)}>
-            Light the lamp for Mochi (F)
+            {T("q.lamp")}
           </button>
         )}
         {q.stage === "quest" && (
           <button type="button" className="btn secondary" onClick={next}>
-            Where next? (N)
+            {T("q.next")}
           </button>
         )}
         {(q.stage === "popup" || q.stage === "door") && (
           <button type="button" className="btn secondary" onClick={walkToLot}>
-            Walk to the little house
+            {T("q.house")}
           </button>
         )}
-        {q.stage === "popup" && <p className="quest-note">Something is happening at the empty lot…</p>}
+        {q.stage === "popup" && <p className="quest-note">{T("q.happening")}</p>}
       </div>
 
       <Door />
@@ -154,18 +159,18 @@ export default function QuestHud() {
       <p className="sr-only" role="status">
         {status}
       </p>
-      <ul className="sr-only sr-only-focusable" aria-label="Places to explore">
+      <ul className="sr-only sr-only-focusable" aria-label={T("q.places")}>
         {SPOTS.filter((s) => !q.found.includes(s.letter)).map((s) => (
           <li key={s.id}>
             <button type="button" onClick={() => walkToSpot(s.id)}>
-              Walk to {s.name}
+              {T("q.walkTo", { place: spotName(s.id) })}
             </button>
           </li>
         ))}
         {q.stage !== "quest" && (
           <li>
             <button type="button" onClick={walkToLot}>
-              Walk to the empty lot
+              {T("q.walkLot")}
             </button>
           </li>
         )}
@@ -173,7 +178,7 @@ export default function QuestHud() {
           on ? null : (
             <li key={`lamp-${i}`}>
               <button type="button" onClick={() => walkToLamp(i)}>
-                Walk to street lamp {i + 1} (to light it for Mochi)
+                {T("q.walkLamp", { n: i + 1 })}
               </button>
             </li>
           ),

@@ -58,6 +58,24 @@ export function extractJson(raw: string): Record<string, unknown> | null {
   }
 }
 
+// Characters a Hindi / Japanese reply may contain: its own script, digits, spaces and punctuation. No Latin letters.
+const ALLOWED = {
+  hi: /^[ऀ-ॿ‌‍\s0-9.,!?'"“”‘’()\-:;~…।॥]+$/,
+  ja: /^[　-〿぀-ヿ㐀-鿿＀-￯\s0-9.,!?'"()\-:;~…]+$/,
+} as const;
+const NATIVE = { hi: /[ऀ-ॿ]/, ja: /[぀-ヿ㐀-鿿]/ } as const;
+
+/**
+ * Is this reply actually written in the requested language? The model sometimes drifts:
+ * English words inside Hindi ("हमारे cats पेज"), or a stray Bengali letter in Japanese. Such
+ * a reply is rejected so the page falls back to Mochi's scripted line.
+ */
+export function scriptOk(text: string, lang: "en" | "hi" | "ja"): boolean {
+  if (lang === "en") return true;
+  if (!ALLOWED[lang].test(text)) return false; // another script (or a Latin word) slipped in
+  return NATIVE[lang].test(text);
+}
+
 export type Cleaned = { text: string; emotion: string; routeId: string | null };
 
 /**

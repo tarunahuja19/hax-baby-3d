@@ -1,6 +1,6 @@
 import routes from "../../../content/routes.json";
 import { isRude } from "../seed";
-import { allow, cleanReply, globalAllow } from "./guard";
+import { allow, cleanReply, globalAllow, scriptOk } from "./guard";
 import type { Cleaned } from "./guard";
 
 // Server-only: talks to Sarvam (speech) and Gemini (Mochi's free-talk brain).
@@ -71,9 +71,12 @@ export async function transcribe(audio: Blob, filename: string): Promise<{ ok: t
 }
 
 // ------------------------------------------------------------------ TTS
-export async function speak(text: string, lang: "en" | "hi"): Promise<{ ok: true; audio: string; mime: string } | Fail> {
+export type ApiLang = "en" | "hi" | "ja";
+
+export async function speak(text: string, lang: ApiLang): Promise<{ ok: true; audio: string; mime: string } | Fail> {
   const key = env("SARVAM_API_KEY");
   if (!key) return { ok: false, reason: "not_configured" };
+  if (lang === "ja") return { ok: false, reason: "bad_input" }; // Sarvam Bulbul has no Japanese voice: the page uses blips
   const clean = text.replace(/\s+/g, " ").trim().slice(0, 200);
   if (!clean || isRude(clean)) return { ok: false, reason: "blocked" };
   try {
@@ -121,7 +124,15 @@ Reply with ONLY a JSON object and nothing else: {"text":"<your reply>","emotion"
 
 export type ChatTurn = { role: "you" | "mochi"; text: string };
 
-export async function chat(text: string, history: ChatTurn[]): Promise<{ ok: true; reply: Cleaned } | Fail> {
+// Added to the system prompt for the visitor's language. Only the "text" value is
+// translated; "emotion" and "route" stay as the fixed English ids the code validates.
+const LANGUAGE_NOTE: Record<ApiLang, string> = {
+  en: "",
+  hi: `\nLanguage: write the "text" value in natural, warm Hindi in Devanagari, using the casual "तुम" form (never the stiff "आप"). Avoid verb forms that assume the visitor's gender. Use ONLY Devanagari script in the text: no English words and no Latin letters. Page names in Hindi: "home" = कैफ़े में वापस, "menu" = मेन्यू, "cats" = हमारी बिल्लियाँ, "visit" = हमसे मिलने आओ. Write the cat sound as "म्रप". Keep "emotion" and "route" exactly as given, in English.`,
+  ja: `\nLanguage: write the "text" value in natural, friendly Japanese in plain (non-polite) form with endings like ね and よ, mostly hiragana, and no cat-speech sentence endings such as なのだ. Use ONLY Japanese script in the text: no English words, no Latin letters and no other scripts. Page names in Japanese: "home" = カフェ, "menu" = メニュー, "cats" = ねこたち, "visit" = お店のご案内. For a cat sound use "んにゃ" or "みゃう" only as an occasional interjection. Keep "emotion" and "route" exactly as given, in English.`,
+};
+
+export async function chat(text: string, history: ChatTurn[], lang: ApiLang = "en"): Promise<{ ok: true; reply: Cleaned } | Fail> {
   const key = env("GEMINI_API_KEY");
   if (!key) return { ok: false, reason: "not_configured" };
   const clean = text.replace(/\s+/g, " ").trim().slice(0, 300);
@@ -145,7 +156,7 @@ export async function chat(text: string, history: ChatTurn[]): Promise<{ ok: tru
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
-        system_instruction: { parts: [{ text: SYSTEM }] },
+        system_instruction: { parts: [{ text: SYSTEM + LANGUAGE_NOTE[lang] }] },
         contents,
         safetySettings: safety,
         // The reply is ~40 tokens, but the cap also counts thinking tokens, so leave headroom.
@@ -163,7 +174,8 @@ export async function chat(text: string, history: ChatTurn[]): Promise<{ ok: tru
     if (!cand || cand.finishReason === "SAFETY") return { ok: false, reason: "blocked" };
     const raw = (cand.content?.parts ?? []).map((p) => p.text ?? "").join("");
     const reply = cleanReply(raw, { emotions: EMOTIONS, routeIds: routes.map((r) => r.id) }, isRude);
-    return reply ? { ok: true, reply } : { ok: false, reason: "blocked" };
+    // a Hindi/Japanese reply that drifted into English or another script is not used
+    return reply && scriptOk(reply.text, lang) ? { ok: true, reply } : { ok: false, reason: "blocked" };
   } catch {
     return { ok: false, reason: "upstream" };
   }

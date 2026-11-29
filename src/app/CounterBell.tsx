@@ -2,10 +2,12 @@
 
 import { useRef, useState } from "react";
 import { playBell } from "../lib/audio";
+import { tr, useLang } from "../lib/i18n";
 
 // The brass bell on the counter. Click or press Enter/Space to ring it (the
 // sound plays only when Sound is On). Positions are in the 1200 x 800 scene.
 export default function CounterBell() {
+  const lang = useLang();
   const [ding, setDing] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -28,7 +30,7 @@ export default function CounterBell() {
       <button
         type="button"
         className="scene-bell"
-        aria-label="Ring the counter bell"
+        aria-label={tr("bell.aria", {}, lang)}
         onClick={ring}
         style={{ left: pct(806, 1200), top: pct(444, 800), width: pct(124, 1200), height: pct(112, 800) }}
       />

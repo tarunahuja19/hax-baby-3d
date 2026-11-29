@@ -15,6 +15,7 @@ import { onQuestEvent, setMochiEmotion } from "./quest";
 import { currentVisit, forgetMemory, readMemory, rememberFlags, todFor } from "./visits";
 import { catName, normalizePath } from "./seed";
 import { t } from "./strings";
+import { getLang, tr } from "./i18n";
 
 // The conversation between the visitor and Mochi.
 //  - Mochi's lines come from the rules engine (content/rules.json + strings)
@@ -47,16 +48,11 @@ const MAX_AI_TURNS = 10;
 // Repeatable reactions collapse: spamming "pet" must not build a backlog.
 const COALESCE = new Set<GameEvent["type"]>(["pet", "idle"]);
 export type ChoiceId = "warm" | "tease" | "curious" | "silent";
-export type Choice = { id: ChoiceId; label: string };
-export type Suggestion = { path: string; label: string };
+export type Choice = { id: ChoiceId }; // the label is looked up in the visitor's language when shown
+export type Suggestion = { path: string; id: string }; // route id; the button label is translated when shown
 
 const IDLE_AFTER_MS = 35_000;
-const CHOICES: Choice[] = [
-  { id: "warm", label: t("c_warm") },
-  { id: "tease", label: t("c_tease") },
-  { id: "curious", label: t("c_curious") },
-  { id: "silent", label: t("c_silent") },
-];
+const CHOICES: Choice[] = [{ id: "warm" }, { id: "tease" }, { id: "curious" }, { id: "silent" }];
 
 export function useDialogue(path = "/") {
   const [line, setLine] = useState<Entry | null>(null);
@@ -107,7 +103,7 @@ export function useDialogue(path = "/") {
     if (entry.offerChoices) setChoices(CHOICES);
     if (entry.action?.type === "suggestRoute") {
       const r = (routes as RouteInfo[]).find((x) => x.id === (entry.action as { routeId: string }).routeId);
-      setSuggestion(r ? { path: r.path, label: r.label } : null);
+      setSuggestion(r ? { path: r.path, id: r.id } : null);
     }
     if (entry.speaker === "mochi") setMochiEmotion(entry.emotion ?? "calm"); // her drawing in the world follows her mood
     const finish = () => {
@@ -214,7 +210,7 @@ export function useDialogue(path = "/") {
       if (event.type === "playerAsk" && event.routeId) {
         const r = (routes as RouteInfo[]).find((x) => x.id === event.routeId);
         if (r) {
-          vars.label = r.label;
+          vars.label = tr(`route.${r.id}`); // the page name in the visitor's language
           action = { type: "suggestRoute", routeId: r.id };
         }
       }
@@ -276,11 +272,13 @@ export function useDialogue(path = "/") {
       if ((hit.intent === "unknown" || hit.intent === "route") && freeTalkRef.current && voiceRef.current.chat && aiTurns.current < MAX_AI_TURNS) {
         aiTurns.current++;
         setThinking(true);
-        const reply = await askChat(text, history);
+        const lang = getLang();
+        const reply = await askChat(text, history, lang);
         if (!alive.current) return;
         if (reply) {
           // show the caption right away; the voice follows when Sarvam answers
-          const clipPromise = getSound() && voiceRef.current.tts ? fetchSpeech(reply.text) : undefined;
+          // (Sarvam has no Japanese voice: Japanese replies use Mochi's blips and captions)
+          const clipPromise = getSound() && voiceRef.current.tts && lang !== "ja" ? fetchSpeech(reply.text, lang) : undefined;
           setThinking(false);
           lastActivity.current = Date.now();
           enqueue({

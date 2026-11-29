@@ -8,6 +8,8 @@ import DialoguePanel from "./DialoguePanel";
 import QuestHud from "./QuestHud";
 import { onQuestEvent, resetQuest } from "../lib/quest";
 import { COUNT_AFTER_MS, markVisit, useVisit } from "../lib/visits";
+import { tr, useLang } from "../lib/i18n";
+import T from "./T";
 import SoundToggle from "./SoundToggle";
 import type { SceneProps } from "../world/Scene";
 import type { TouchInput } from "../lib/FirstPerson";
@@ -17,7 +19,11 @@ import type { TouchInput } from "../lib/FirstPerson";
 // clicks "Step out back" (never on page load), so the card paints first.
 const Scene = dynamic<SceneProps>(() => import("../world/Scene"), {
   ssr: false,
-  loading: () => <p className="overlay-msg">Waking Mochi up…</p>,
+  loading: () => (
+    <p className="overlay-msg">
+      <T k="card.loading" />
+    </p>
+  ),
 });
 
 type Mode = "card" | "world" | "story";
@@ -46,6 +52,7 @@ function hasWebGL(): boolean {
 
 export default function CafeLoader() {
   const { tod } = useVisit();
+  const lang = useLang();
   const [mode, setMode] = useState<Mode>("card");
   const [caps, setCaps] = useState<{ webgl: boolean; calm: boolean } | null>(null);
   const [path, setPath] = useState("/");
@@ -83,7 +90,7 @@ export default function CafeLoader() {
 
   const failToStory = useCallback(() => {
     if (modeRef.current !== "world") return; // only a live 3D session can "fail"
-    setNotice("The 3D world couldn't start on this device, so here is the story instead.");
+    setNotice(tr("w.fail"));
     setMode("story");
   }, []);
 
@@ -121,31 +128,29 @@ export default function CafeLoader() {
       <div className="actions">
         {!caps.webgl ? null : (
           <button type="button" className={storyFirst ? "btn secondary" : "btn"} onClick={open3D}>
-            Step out back →
+            {tr("card.step", {}, lang)}
           </button>
         )}
         <button type="button" className={storyFirst ? "btn" : "btn secondary"} onClick={openStory}>
-          Story mode
+          {tr("card.story", {}, lang)}
         </button>
         <SoundToggle />
       </div>
-      {!caps.webgl && <p>This device can&apos;t show the 3D neighbourhood, so Story mode is the way to go.</p>}
-      {caps.calm && caps.webgl && (
-        <p>Reduced motion or data saving is on, so Story mode is the main way in. The 3D walk is optional.</p>
-      )}
+      {!caps.webgl && <p>{tr("card.noWebgl", {}, lang)}</p>}
+      {caps.calm && caps.webgl && <p>{tr("card.calm", {}, lang)}</p>}
 
       {mode !== "card" && (
-        <div className="overlay" role="region" aria-label={mode === "world" ? "The paper neighbourhood behind the café" : "Story mode"}>
+        <div className="overlay" role="region" aria-label={mode === "world" ? tr("w.region", {}, lang) : tr("s.aria", {}, lang)}>
           <div className="overlay-bar">
             <a className="btn" href="/">
-              Back to the café
+              {tr("card.back", {}, lang)}
             </a>
             <button type="button" className="btn secondary" onClick={close}>
-              Close
+              {tr("ui.close", {}, lang)}
             </button>
             {mode === "world" && (
               <button type="button" className="btn secondary" onClick={() => setMode("story")}>
-                Story mode
+                {tr("ui.storyBtn", {}, lang)}
               </button>
             )}
           </div>
@@ -159,11 +164,9 @@ export default function CafeLoader() {
           {mode === "world" && (
             <>
               <p className="sr-only" role="status">
-                You are in the paper neighbourhood behind the café. Use W A S D to walk, Q and E to turn, drag to look
-                around, F to pick up a letter, N for where next, P to pet Mochi, and Escape to go back. Find the four
-                letters H, O, M and E. Story mode is available for a read-along version.
+                {tr("w.status", {}, lang)}
               </p>
-              <div className="overlay-canvas" tabIndex={0} aria-label="3D neighbourhood. W A S D to walk, Q and E to turn, Escape to close.">
+              <div className="overlay-canvas" tabIndex={0} aria-label={tr("w.canvas", {}, lang)}>
                 <Boundary onError={failToStory}>
                   <Scene path={path} reducedMotion={caps.calm} touchRef={touchRef} onFail={failToStory} tod={tod} />
                 </Boundary>
@@ -172,13 +175,13 @@ export default function CafeLoader() {
                   <button
                     type="button"
                     className="btn hud-walk"
-                    aria-label="Hold to walk forward"
+                    aria-label={tr("w.holdAria", {}, lang)}
                     onPointerDown={() => (touchRef.current.forward = true)}
                     onPointerUp={() => (touchRef.current.forward = false)}
                     onPointerLeave={() => (touchRef.current.forward = false)}
                     onPointerCancel={() => (touchRef.current.forward = false)}
                   >
-                    Hold to walk
+                    {tr("w.holdWalk", {}, lang)}
                   </button>
                 </div>
               </div>

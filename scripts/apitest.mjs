@@ -37,10 +37,11 @@ if (mode === "none") {
   assert.ok(!JSON.stringify(s).includes("test-"), "status never leaks a key");
 
   // ---- chat: normal reply, request shape matches the docs
+  let g;
   let r = await chat("what is a 404?", [{ role: "you", text: "hello" }, { role: "mochi", text: "Mrrp! Hello." }]);
   assert.equal(r.ok, true);
   assert.deepEqual(r.reply, { text: "Mrrp! Try The Menu, it is lovely.", emotion: "happy", routeId: "menu" }, "code-fenced JSON is parsed");
-  let g = await last("gemini");
+  g = await last("gemini");
   assert.equal(g.model, "gemini-3.5-flash-lite", "stable flash-lite model by default");
   assert.deepEqual(g.contentsRoles, ["user", "model", "user"], "history alternates user/model");
   assert.equal(g.lastUser, "what is a 404?");
@@ -64,13 +65,32 @@ if (mode === "none") {
   r = await chat("markup please");
   assert.equal(r.reply.text, "Hi there, mrrp!", "markup stripped from the reply");
 
-  // ---- rude input never reaches the model; the 7th call in a minute is limited
+  // ---- language: the system prompt asks for Hindi / Japanese; English is the default
+  const post2 = (lang) => post("/api/mochi/chat", { text: "hello there", history: [], lang }).then((r) => r.json());
+  assert.equal((await post2("hi")).ok, true);
+  g = await last("gemini");
+  assert.ok(g.systemInstruction.includes("Hindi in Devanagari") && g.systemInstruction.includes("तुम"), "Hindi reply requested in Devanagari with casual तुम");
+  assert.ok(g.systemInstruction.includes('"emotion" and "route" exactly as given'), "ids stay in English so validation keeps working");
+  assert.equal((await post2("ja")).ok, true);
+  g = await last("gemini");
+  assert.ok(g.systemInstruction.includes("Japanese") && g.systemInstruction.includes("hiragana"), "Japanese reply requested, mostly hiragana");
+  assert.equal((await post2("fr")).ok, true);
+  g = await last("gemini");
+  assert.ok(!g.systemInstruction.includes("Language:"), "an unknown language falls back to English (no language note)");
+
+  // a Hindi reply with English words is rejected (scripted fallback); a clean one is accepted
+  const mixed = await (await post("/api/mochi/chat", { text: "mixedscript please", history: [], lang: "hi" })).json();
+  assert.deepEqual(mixed, { ok: false, reason: "blocked" }, "Hindi reply that drifted into English is not used");
+  const goodHi = await (await post("/api/mochi/chat", { text: "goodhindi please", history: [], lang: "hi" })).json();
+  assert.equal(goodHi.ok, true, "a clean Hindi reply is used");
+
+  // ---- rude input never reaches the model; the 13th call in a minute is limited
   const before = await last("gemini");
   r = await chat("you are a fuck");
   assert.deepEqual(r, { ok: false, reason: "blocked" });
   assert.deepEqual(await last("gemini"), before, "rude input was not sent upstream");
   r = await chat("hello again");
-  assert.deepEqual(r, { ok: false, reason: "limit" }, "8th call in a minute hits the per-visitor limit (test server runs MOCHI_CHAT_PER_MIN=7; default is 6)");
+  assert.deepEqual(r, { ok: false, reason: "limit" }, "the call past the per-visitor limit is refused (test server runs MOCHI_CHAT_PER_MIN=12; default is 6)");
 
   // ---- validation (these do not count against the limit)
   assert.equal((await post("/api/mochi/chat", { text: "x".repeat(301) })).status, 400, "too long");
@@ -88,6 +108,13 @@ if (mode === "none") {
   assert.equal(tq.output_audio_codec, "mp3");
   assert.ok(tq.text.length <= 200);
   assert.equal((await (await post("/api/mochi/tts", { text: "fuck you" })).json()).reason, "blocked", "rude text never spoken");
+  // Hindi is spoken with Sarvam's Hindi voice; Japanese is not requested (no Sarvam voice)
+  const th = await (await post("/api/mochi/tts", { text: "म्रप! नमस्ते।", lang: "hi" })).json();
+  assert.equal(th.ok, true);
+  assert.equal((await last("tts")).language_code, "hi-IN", "Hindi uses hi-IN");
+  const tj = await (await post("/api/mochi/tts", { text: "にゃ！こんにちは。", lang: "ja" })).json();
+  assert.deepEqual(tj, { ok: false, reason: "bad_input" }, "no Japanese voice: the page falls back to blips");
+  assert.equal((await last("tts")).language_code, "hi-IN", "Japanese text never reached Sarvam");
   assert.equal((await post("/api/mochi/tts", { text: "y".repeat(201) })).status, 400);
 
   // ---- stt: multipart shape per the docs, transcript returned

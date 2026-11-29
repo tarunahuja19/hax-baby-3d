@@ -19,6 +19,6 @@ export async function POST(req: Request) {
     return Response.json({ ok: false, reason: "bad_input" }, { status: 400, headers: NO_STORE });
   }
   if (!admit("tts", visitor)) return Response.json({ ok: false, reason: "limit" }, { headers: NO_STORE });
-  const out = await speak(body.text, body.lang === "hi" ? "hi" : "en");
+  const out = await speak(body.text, body.lang === "hi" || body.lang === "ja" ? body.lang : "en");
   return Response.json(out, { headers: NO_STORE });
 }

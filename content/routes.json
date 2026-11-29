@@ -1,6 +1,6 @@
 [
-  { "id": "home", "path": "/", "label": "Back to the café", "keywords": ["home", "cafe", "café", "kettle", "start"] },
-  { "id": "menu", "path": "/menu", "label": "The Menu", "keywords": ["menu", "drink", "drinks", "coffee", "tea", "matcha", "latte", "snack", "food", "cake"] },
-  { "id": "cats", "path": "/cats", "label": "Our Cats", "keywords": ["cat", "cats", "kitten", "adopt", "adoption", "meet", "pet"] },
-  { "id": "visit", "path": "/visit", "label": "Visit Us", "keywords": ["visit", "hours", "address", "book", "booking", "location"] }
+  { "id": "home", "path": "/", "label": "Back to the café", "keywords": ["home", "cafe", "café", "kettle", "start", "कैफ़े", "कैफे", "カフェ"] },
+  { "id": "menu", "path": "/menu", "label": "The Menu", "keywords": ["menu", "drink", "drinks", "coffee", "tea", "matcha", "latte", "snack", "food", "cake", "मेन्यू", "चाय", "कॉफ़ी", "कॉफी", "केक", "मैचा", "メニュー", "のみもの", "飲み物", "ケーキ", "コーヒー", "お茶", "抹茶", "まっちゃ"] },
+  { "id": "cats", "path": "/cats", "label": "Our Cats", "keywords": ["cat", "cats", "kitten", "adopt", "adoption", "meet", "pet", "बिल्ली", "बिल्लियाँ", "बिल्लियां", "गोद", "ねこ", "猫", "ネコ", "里親", "さとおや"] },
+  { "id": "visit", "path": "/visit", "label": "Visit Us", "keywords": ["visit", "hours", "address", "book", "booking", "location", "समय", "पता", "खुलने", "बुकिंग", "नक्शा", "営業", "えいぎょう", "場所", "ばしょ", "地図", "ちず", "時間", "予約", "よやく"] }
 ]

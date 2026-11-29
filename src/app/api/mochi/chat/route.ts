@@ -10,7 +10,7 @@ const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function POST(req: Request) {
   const visitor = visitorKey(req);
-  let body: { text?: unknown; history?: unknown };
+  let body: { text?: unknown; history?: unknown; lang?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -29,6 +29,7 @@ export async function POST(req: Request) {
     : [];
 
   if (!admit("chat", visitor)) return Response.json({ ok: false, reason: "limit" }, { headers: NO_STORE });
-  const out = await chat(body.text, history);
+  const lang = body.lang === "hi" || body.lang === "ja" ? body.lang : "en"; // anything else is English
+  const out = await chat(body.text, history, lang);
   return Response.json(out, { headers: NO_STORE });
 }

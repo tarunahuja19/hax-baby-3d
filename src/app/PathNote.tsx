@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import routes from "../../content/routes.json";
+import { tr, useLang } from "../lib/i18n";
 import { catName, normalizePath } from "../lib/seed";
 import { suggestRoute } from "../lib/matcher";
 
@@ -11,6 +12,7 @@ import { suggestRoute } from "../lib/matcher";
 // for. We read window.location (not usePathname) so the statically
 // prerendered 404 never hydrates with a mismatching path.
 export default function PathNote() {
+  const lang = useLang();
   const [path, setPath] = useState<string | null>(null);
 
   useEffect(() => {
@@ -18,26 +20,32 @@ export default function PathNote() {
   }, []);
 
   if (!path) {
-    return <p>The page you wanted isn&apos;t here anymore.</p>;
+    return <p>{tr("path.fallback", {}, lang)}</p>;
   }
 
   const info = normalizePath(path);
   const shown = path.length > 60 ? `${path.slice(0, 57)}…` : path;
   const hit = suggestRoute(path, routes, { skipHome: true });
+  const pre = tr("path.dymPre", {}, lang);
+  const post = tr("path.dymPost", {}, lang);
 
   return (
     <p aria-live="polite">
-      You asked for <strong>{shown}</strong>.{" "}
+      {tr("path.pre", {}, lang)} <strong>{shown}</strong>
+      {tr("path.post", {}, lang)}{" "}
       {hit ? (
         <>
-          Did you mean{" "}
+          {pre}
+          {pre && lang !== "ja" ? " " : ""}
           <Link href={hit.route.path} prefetch={false}>
-            {hit.route.label}
+            {tr(`route.${hit.route.id}`, {}, lang)}
           </Link>
-          ?
+          {/* a word after the link needs a space (Hindi); punctuation must not get one (English "?", Japanese "かな？") */}
+          {/^[\p{L}\p{N}]/u.test(post) ? " " : ""}
+          {post}
         </>
       ) : (
-        <>{catName(info)} was adopted! The page you wanted isn&apos;t here anymore.</>
+        <>{tr("path.adopted", { name: catName(info) }, lang)}</>
       )}
     </p>
   );
