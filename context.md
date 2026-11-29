@@ -41,7 +41,7 @@ Your deliverable is **one deployed error page** paired with a small working stan
 | **30 pts** | **Weirdness & originality** | Memorable concept (not a template with a joke); surprises on visit 1 and visit 3; commits to its own strange logic | Stand out from dark/glitch/CRT entries with warm tactile stationery + dynamically turning the *visitor's exact broken URL* into a custom physical artifact/parcel that changes every visit. |
 | **20 pts** | **Helpfulness while lost** | Explains what broke in human words; visible Home/Back/suggested route working in a **fresh tab with zero history**; true HTTP `404` | Plain-language explanation visible immediately without clicking anything; always-visible Home button (`<a href="/">`); smart fuzzy URL matcher suggesting real routes. |
 | **20 pts** | **Craft & code quality** | Clean repo + runnable `README.md`; zero console errors or broken assets; responsive at `360px` phone & `1440px` desktop | Clean Next.js/Vercel structure, zero broken relative paths, responsive paper-desk layout, modular SVG/Web Audio utilities. |
-| **15 pts** | **Delight & interaction** | Rewarding discovery worth screenshotting; thoughtful motion/sound/copy timing | Tactile multi-step micro-interaction (stamp, peel/open flap, ring desk bell, read dynamic slip) + gentle procedural Web Audio with visible mute. |
+| **15 pts** | **Delight & interaction** | Rewarding discovery worth screenshotting; thoughtful motion/sound/copy timing | Tactile multi-step micro-interaction (pet Mochi, gather the H-O-M-E letters, hold-to-open wax-seal door, read the adopted cat's postcard) + gentle procedural Web Audio with visible mute. |
 | **15 pts** | **Accessibility & performance** | Keyboard (`Tab`, `Enter`, `Space`, `Esc`) & screen-reader (`aria-live`) friendly; `prefers-reduced-motion`; WCAG contrast; fast load | High-contrast strawberry ink on cream paper; full keyboard focus indicators; accessible labels on every interactive SVG/prop; instant static/SVG payload. |
 
 ---
@@ -68,9 +68,19 @@ Your deliverable is **one deployed error page** paired with a small working stan
 
 ---
 
-## 5. Three Original Concept Pitches (Pick One Before Coding)
+## 5. Selected Concept & Earlier Pitches
 
-### Pitch A (Recommended) — **"The Bureau of Unclaimed Pages" (Tiny Municipal Lost-Property Desk)**
+### ✅ Selected — **"Kettle & Kitten" (3D cat-café post office, merged concept)**
+- **The World:** Kettle & Kitten is a cat café where you can also adopt the cats. Its pages don't break; they **move out**, the way cats do when they get adopted (adopted = always happy, never sad). A missing URL drops you into a tiny floating paper neighbourhood behind the café, **built from the URL you typed**.
+- **The Character:** **Postmaster Mochi**, the café's sleepy postal cat in a tiny postal cap. She talks with you by voice (blips → pre-recorded voices → optional Claude Haiku free talk) and helps you find four runaway letters, **H-O-M-E**, that blew out of her mail sack. Each letter teaches one real reason a 404 happens.
+- **Dynamic URL Twist (Visit 1 != Visit 3):** the URL seeds both the neighbourhood and **the cat who moved out** (name, fur, pattern, accessory). `/nope` → a cat named Nope. At the finale the empty lot pops up into that cat's new home and she sends you a postcard with real routes as stamps. Visit 3 is a night world where Mochi calls you a regular.
+- **404 rule:** "404" appears only as a postage value, postmark or room number, never as a giant headline.
+- **Real routes:** `/`, `/menu`, `/cats`, `/visit`.
+- **Full design:** [`reports/Kettle and Kitten 3D 404 concept.md`](reports/Kettle%20and%20Kitten%203D%20404%20concept.md). It keeps every feature of the earlier "Unfound Hollow" 3D concept, reskinned with the Kettle & Kitten characters and theme.
+
+### Earlier pitches (not selected; kept for reference)
+
+### Pitch A (earlier recommendation) — **"The Bureau of Unclaimed Pages" (Tiny Municipal Lost-Property Desk)**
 - **The World:** Every mistyped URL on your site lands at a sunlit miniature municipal lost-and-found counter staffed by a polite little **paper-folder / origami pigeon clerk** (custom animated SVG).
 - **Dynamic URL Twist (Visit 1 != Visit 3):** Your broken URL (e.g. `/pizza/midnight`) is turned into a physical **Misrouted Parcel Tag** stamped with a tracking ID (`404-PIZ`), weight in characters, and a handwritten pencilled note guessing what you were looking for.
 - **Core Interaction (Screenshot Moment):**
@@ -97,12 +107,12 @@ Pick **3–5** that fit naturally without causing clutter ("sticker soup"):
 
 | Side Quest | Concrete Cute Implementation | Complexity |
 | :--- | :--- | :--- |
-| **01 · Guestbook of the lost** | **"Pin a Slip to the Counter Board"** — visitors leave a short friendly note (max ~120 chars, profanity-filtered) pinned as a tiny butter-paper ticket alongside the broken URL they came from. Start with local/curated fallback notes, and optionally connect a free Vercel KV / Upstash Redis or Turso endpoint via Next.js `/api/guestbook` if you decide yes on persistence. | Medium *(if persisted)* / Low *(local+seed)* |
-| **02 · It knows the way back** | **Smart Forwarding Sticker** — run lightweight Levenshtein / token similarity against our real micro-site routes (`/`, `/directory`, `/desk-notes`, `/about`, `/map`) and print `"Did you mean /directory?"` right on the envelope/ticket. | Low (High ROI!) |
-| **03 · Sound, with a mute** | **100% Procedural Web Audio** (`AudioContext`, zero MP3 fetches) — silent by default! Visible `"Sound: Off / On"` stamp button in the corner triggers gentle paper rustle, soft rubber-stamp thump, desk bell ding, and cozy music-box chime. | Low–Medium |
+| **01 · Guestbook of the lost** | **"Postcard Corkboard"** — visitors pin a postcard with a **preset phrase only** ("You'll find it!", "Try the menu, it's nice", "Mochi says hi"), so there is nothing to moderate. Start with 10–15 curated postcards that Mochi reads aloud, and optionally connect a free Vercel KV / Upstash Redis or Turso endpoint via Next.js `/api/guestbook` if you decide yes on persistence. | Medium *(if persisted)* / Low *(local+seed)* |
+| **02 · It knows the way back** | **Smart Forwarding Sticker** — run lightweight Levenshtein / token similarity against our real micro-site routes (`/`, `/menu`, `/cats`, `/visit`) and print `"Did you mean the Matcha Latte?"` (→ `/menu`) right on the adopted cat's postcard. | Low (High ROI!) |
+| **03 · Sound, with a mute** | **100% Procedural Web Audio** (`AudioContext`, zero MP3 fetches) — silent by default! Visible `"Sound: Off / On"` stamp button in the corner triggers gentle paper rustle, soft rubber-stamp thump, café counter-bell ding, purr, and cozy music-box chime. | Low–Medium |
 | **04 · Works offline** | Register a tiny Service Worker (`/sw.js`) that precaches the offline 404 shell & SVG/font assets so even pulling the network plug renders the cozy 404 desk. | Low–Medium |
-| **05 · A secret for the curious** | Ring the brass desk bell **4 times** (or enter `404` / Konami code, plus a witty `console.log` postal memo in DevTools!) to open the **"After-Hours Night Shift Ledger"** drawer with an extra tiny surprise/illustration. | Low (High Delight!) |
-| **06 · Lost in three languages** | Clean postage-stamp switcher (`EN` · `हिन्दी` · `日本語` or `ES`) translating the error message, parcel label, clerk dialogue, and Home escape link. | Low |
+| **05 · A secret for the curious** | Ring the café counter bell **4 times** (or type `404`, plus a witty `console.log` postal memo from Mochi in DevTools!) to open the **"Night Shift"**: every cat ever generated on this device pads across the counter in a parade. | Low (High Delight!) |
+| **06 · Lost in three languages** | Clean postage-stamp switcher (`EN` · `हिन्दी` · `日本語` or `ES`) translating the error message, Mochi's dialogue, the postcard, and the "Back to the café" link. | Low |
 
 ---
 
@@ -112,7 +122,7 @@ Pick **3–5** that fit naturally without causing clutter ("sticker soup"):
 Why this is the safest, fastest architecture for a 2-person team on Vercel:
 - **True HTTP `404` out of the box:** `src/app/not-found.tsx` automatically returns HTTP status `404` for **every** unmatched shallow (`/nope`) and nested (`/a/b/c`) path on Vercel.
 - **No relative-path asset bugs:** Next.js serves CSS, JS, and fonts from `/_next/static/...`, so nested 404 URLs never break styling.
-- **Built-in working site routes:** We can create `/` (`src/app/page.tsx`) plus 2–3 charming real micro-site routes (e.g., `/map`, `/lost-and-found`, `/colophon`) that return `200 OK`, making the 404's "escape home" and "suggested route" genuinely functional!
+- **Built-in working site routes:** We can create `/` (`src/app/page.tsx`) plus the three real Kettle & Kitten routes (`/menu`, `/cats`, `/visit`) that return `200 OK`, making the 404's "escape home" and "suggested route" genuinely functional!
 - **Optional serverless guestbook:** One `src/app/api/guestbook/route.ts` handles `GET`/`POST` with zero extra servers.
 
 ### Routing Pitfalls to Avoid on Vercel
@@ -139,12 +149,12 @@ curl -I https://your-project.vercel.app/deep/nested/missing/route
 *(From `29 Nov ~18:00 IST` -> Hard Freeze `30 Nov 17:17 IST`)*
 
 ### Teammate Split
-- **Builder A (Platform, Routing & Mechanics):** Next.js + Vercel deployment, `/` homepage + 2–3 real sub-routes, `not-found.tsx` true `404` verification, smart URL fuzzy matcher, optional `/api/guestbook` + Service Worker offline mode, keyboard/a11y/screen-reader audit, `README.md`.
-- **Builder B (Cute World Art, Motion, Copy & Audio):** Custom SVG character & tactile paper/envelope/stamp art in `#fff1cb` / `#f8c9ba` / `#592a35` / `#b87579`, interactive flap/stamp animations + `prefers-reduced-motion` variants, procedural Web Audio helper (silent default + mute toggle), 3-language copy, and hidden desk-bell/console secret.
+- **Builder A (Platform, Routing & Mechanics):** Next.js + Vercel deployment, `/` homepage + `/menu`, `/cats`, `/visit`, `not-found.tsx` true `404` verification, smart URL fuzzy matcher, optional `/api/guestbook` + Service Worker offline mode, keyboard/a11y/screen-reader audit, `README.md`.
+- **Builder B (Cute World Art, Motion, Copy & Audio):** Postmaster Mochi + seeded adopted-cat kit, tactile paper/envelope/stamp/postcard art in `#fff1cb` / `#f8c9ba` / `#592a35` / `#b87579`, interactive flap/stamp animations + `prefers-reduced-motion` variants, procedural Web Audio helper (silent default + mute toggle), 3-language copy, and hidden counter-bell/console secret.
 
 ### Sprint Milestones
 1. **Hour 0–2 (`18:00–20:00 IST`):** Lock concept pitch, initialize Next.js repo, deploy empty skeleton + `not-found.tsx` to Vercel early to confirm `HTTP 404` on shallow + nested URLs immediately.
-2. **Hour 2–8 (`20:00–02:00 IST`):** Build vertical slice — working `/` home + static Cute 404 layout (`360px` & `1440px`) + clear escape route + core interactive discovery (envelope/stamp/clerk).
+2. **Hour 2–8 (`20:00–02:00 IST`):** Build vertical slice — working `/` home + static Cute 404 layout (`360px` & `1440px`) + clear escape route + core interactive discovery (Mochi, letters, postcard).
 3. **Hour 8–14 (`02:00–08:00 IST`, Submissions unlock `05:17 IST`):** Add side quests (smart URL suggestion, Web Audio with mute, 3-language toggle, secret easter egg, optional persistent guestbook + offline SW).
 4. **Hour 14–19 (`08:00–13:00 IST`):** Visual polish, typography & contrast check, keyboard-only testing, reduced-motion pass, `README.md` + project story + AI/asset disclosure log.
 5. **Hour 19–23 (`13:00–17:00 IST`):** Final Vercel deploy QA (`curl -I` shallow/nested, DevTools Doc check, fresh-tab test, 360px phone test), optional 60s walkthrough video, submit in [`haX.baby` workspace](https://hax.baby/account?view=hack404&section=submission) well before **17:17 IST**!

@@ -1,4 +1,4 @@
-# Unfound Hollow (3D 404): Accessibility and Performance Notes
+# Kettle & Kitten (3D 404): Accessibility and Performance Notes
 
 Scope: the "Accessibility & performance" criterion (15 pts) for a 3D (WebGL / three.js / React Three Fiber) version of the FILE 04-B Cute 404, plus the parts of the other criteria that a 3D scene puts at risk. These include zero console errors, 360px and 1440px layouts, a working Home link in a fresh tab, and the GATE 04 rule against unmuted autoplaying audio.
 
@@ -31,7 +31,7 @@ Suggested layering:
 ## 2. Keyboard and screen reader (Tab / Enter / Space / Esc, aria-live)
 
 ### Recommended approach: drive the 3D from DOM controls
-Each interactive step in the scene (open the hollow, stamp the parcel, ring the bell, take the ticket home) gets a **real `<button>`** in the DOM. The buttons can be overlaid on the scene, or sit in a visible "counter" control strip. A click on the 3D mesh and a press of the button call the same handler. You get these for free:
+Each interactive step in the scene (pet Mochi, pick up a letter, ring the counter bell, open the wax-seal door) gets a **real `<button>`** in the DOM. The buttons can be overlaid on the scene, or sit in a visible "counter" control strip. A click on the 3D mesh and a press of the button call the same handler. You get these for free:
 - Tab order, Enter and Space activation, native focus, and a role and name for screen readers.
 - No need to raycast keyboard focus into the canvas.
 
@@ -40,7 +40,7 @@ The pmndrs library adds focus, tab index, keyboard handling, and roles to R3F me
 
 ### Specifics
 - **Canvas semantics:** if the canvas is purely decorative, give its wrapper `aria-hidden="true"` and keep the canvas out of the tab order. If it shows something meaningful, use `role="img"` with an `aria-label` that describes the scene in one sentence, and keep the full information in the HTML anyway.
-- **aria-live announcer:** use one visually hidden `aria-live="polite"` `aria-atomic="true"` region. Announce each step result, for example "Parcel stamped FORWARD. The clerk found a route: /directory." Do not announce decorative motion.
+- **aria-live announcer:** use one visually hidden `aria-live="polite"` `aria-atomic="true"` region. Announce each step result, for example "Mochi stretches and moves off the letter. She thinks you meant the menu: /menu." Do not announce decorative motion.
 - **Focus management:** after a step finishes, move focus to the next logical control, such as the "Ticket Home" link once it appears. Never trap focus.
 - **Esc:** closes any open drawer, ledger, or dialog (for example the after-hours secret), and returns focus to the control that opened it. Use a native `<dialog>` or an equivalent with `aria-modal`.
 - **Focus indicator:** use a visible `:focus-visible` outline in Strawberry ink `#592a35` that is at least 2px thick, with an offset so it shows against both paper and apricot. WCAG 2.2 SC 2.4.11 (AA) says focus must not be obscured: check that floating 3D overlays or sticky headers never cover a focused button.
@@ -98,7 +98,7 @@ A 404 is a page people land on by accident, so it must be fast. Rough targets: L
 - Model as **glTF/GLB** with **Draco or Meshopt** compression. Textures as **KTX2/Basis**, or small WebP. Target a total 3D payload around 1MB or less, and smaller is better.
 - Prefer flat or toon materials (`MeshToonMaterial`, `MeshBasicMaterial`) and baked lighting over real-time shadows and PBR. This suits the paper or storybook style and is much cheaper to render.
 - Use few draw calls: merge static meshes, and instance repeated props (leaves, letters, seeds).
-- Self-host fonts and models under `/` absolute paths (for example `/models/hollow.glb`). Relative paths break on nested 404 URLs like `/deep/lost/page`, and broken assets cost points and add console errors.
+- Self-host fonts and models under `/` absolute paths (for example `/models/cafe.glb`). Relative paths break on nested 404 URLs like `/deep/lost/page`, and broken assets cost points and add console errors.
 
 ### Runtime
 - `frameloop="demand"` with `invalidate()` on interaction is the official R3F tip for scenes that don't animate constantly. A cozy, mostly static diorama fits this well.

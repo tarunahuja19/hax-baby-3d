@@ -1,4 +1,4 @@
-# Design Inspiration for "Unfound Hollow": Creative 404s, Cozy Web 3D, Cozy Indie Games
+# Design Inspiration for "Kettle & Kitten": Creative 404s, Cozy Web 3D, Cozy Indie Games
 
 Scope note: about 15 tool calls on 2026-11-29. The primary sources I read in full were the Awwwards case studies for Messenger and Bruno Simon 2025, the Project Horseshoe coziness report, and a Three.js forum a11y thread. No transcripts were available for the A Short Hike GDC talk or "Juice it or Lose it", so secondary summaries are cited for those. All effort flags (LOW/MED/HIGH, for 2 builders in under 24h with R3F) are my estimates and are not sourced.
 
@@ -27,7 +27,7 @@ The praised 404s do three things. They show an empathetic mascot that is "lost t
   - Collection: https://awwwards.com/websites/404-pages
 
 ### Inferences
-- Wick reacts to the URL within the first second, reading it as a street sign (LOW).
+- Mochi reacts to the URL within the first second, reading it as a street sign (LOW).
 - A "Skip the quest – take me home" paper tab plus a "Did you mean" link that is always visible (LOW; helpfulness 20 pts).
 - A hold-to-open wax-seal door (Trionn pattern) that works with mouse, touch and Space (LOW).
 - Cursor or gyro parallax on the opening shot (GitHub pattern) (LOW).
@@ -40,7 +40,7 @@ Mailchimp, the CSSDA list and FWA were not covered. I did not verify how deep th
 ## 2. Web 3D patterns: Messenger (Abeto) and Bruno Simon
 
 ### Takeaway
-Messenger is the closest analog to Unfound Hollow. It has a tiny looping world, mouse-only or one-finger control, an auto camera, no arrows or tutorials, positional audio for navigation, and was pitched as a 15-minute game. Bruno 2025 adds cheap replay: global counters, cryptic achievements that unlock skins, a daily leaderboard and an automatic mobile quality preset. Both cut shared physics and text chat.
+Messenger is the closest analog to Kettle & Kitten. It has a tiny looping world, mouse-only or one-finger control, an auto camera, no arrows or tutorials, positional audio for navigation, and was pitched as a 15-minute game. Bruno 2025 adds cheap replay: global counters, cryptic achievements that unlock skins, a daily leaderboard and an automatic mobile quality preset. Both cut shared physics and text chat.
 
 ### Cited Findings
 Messenger (all from https://www.awwwards.com/messenger.html unless noted):
@@ -77,12 +77,12 @@ Bruno Simon (from https://www.awwwards.com/brunos-portfolio-case-study.html unle
 - A palette atlas built from the 4 brand colors and their tints, swappable for a dusk version (LOW).
 - Ink outlines in #592a35, via inverted hull or drei Outlines (LOW-MED).
 - A floating paper island you can circle in about 30s, with a soft boundary instead of a true sphere (LOW; a sphere would be MED).
-- Each letter hums with positional audio, and Wick glows brighter when you are near one (LOW-MED).
+- Each letter hums with positional audio, and Mochi's bell collar jingles faster and her ears perk up when you are near one (LOW-MED).
 - Paper houses fold flat when they block the camera, borrowing Bruno's leaves (MED).
 - One paper-rustle sample with randomized playbackRate (LOW).
 - A global "travelers guided home" counter via a KV store (MED), with a local fallback (LOW).
 - Preset stamps or notes only, never free text.
-- A wax-stamp achievement set that unlocks Wick colors (LOW-MED).
+- A wax-stamp achievement set (café loyalty punch card) that unlocks Mochi cap colors (LOW-MED).
 - A mobile preset using drei PerformanceMonitor and a DPR cap (LOW).
 - Lock scope by hour 12.
 
@@ -130,12 +130,12 @@ Others:
 
 ### Inferences
 - Lean into H-O-M-E as Homecoming.
-- Finale: the empty plot "never built here" becomes a pop-up house numbered with the URL (MED; this is the screenshot moment).
-- Safety props: a sleeping paper cat, steaming teacups, rain at the island edges. If you fall off, Wick catches you on a string. No fail state (LOW).
+- Finale: the empty plot "never built here" becomes a pop-up house numbered with the URL, where the cat generated from the URL now lives (MED; this is the screenshot moment).
+- Safety props: sleeping paper cats, steaming teacups, rain at the island edges. If you fall off, Mochi catches you with a ball of yarn. No fail state (LOW).
 - Paper signposts named after the path segments, pointing toward the letters (LOW).
 - NPC barks built from the URL ("Lived on /blog street all my life...") (LOW-MED).
 - Click any house to make it wobble and shed confetti (LOW).
-- Spring wobble on Wick's handle and tassel (LOW).
+- Spring wobble on Mochi's tail and postal cap (LOW).
 - Give each letter a tiny puzzle so players have agency without a fail state.
 
 ### Gaps
@@ -160,7 +160,7 @@ Juice means tweening and easing, scale pops, particles, trails and small cute so
 - H, O, M and E each play one note of an arpeggio through a Web Audio oscillator with a decay envelope, so all four together make a full chord. No audio files needed.
 - Ambient music box: random C-D-E-G-A pentatonic notes with delay or reverb (LOW-MED).
 - Paper-crinkle footsteps triggered by distance walked.
-- Wick's flicker as a hot/cold hint.
+- Mochi's bell-collar jingle and ear perk as a hot/cold hint.
 - Pop-up-book houses that unfold on approach (MED).
 - Wobbling HUD tags with a stamp thunk.
 - An FOV punch on the door, not screen shake.
@@ -181,16 +181,16 @@ Cheap replay hooks are cryptic achievements, global counters with twists and tim
 
 ### Inferences
 URL as world:
-- Hash the path into a seeded RNG so the same URL always builds the same village; it is shareable and testable (LOW).
+- Hash the path into a seeded RNG so the same URL always builds the same neighbourhood (and the same adopted cat); it is shareable and testable (LOW).
 - Segments become streets with signs. Character codes pick house variants. A query string becomes balloons, a #hash becomes a star, and numbers become house numbers (LOW-MED).
-- A Levenshtein typo match turns into a sign-relettering puzzle plus a real "Did you mean /about?" link (MED).
+- A Levenshtein typo match turns into a sign-relettering puzzle plus a real "Did you mean /menu?" link (MED).
 - The empty plot reads "/x: never built here" (LOW).
 
 Visits, tracked in localStorage:
-- Visit 2: Wick recognizes you, and a villager has moved house.
-- Visit 3: dusk palette swap, a "Hollow of everywhere you got lost" neighborhood of your past URLs' houses, and a secret 5th "!" stamp that unlocks a Wick color (MED).
+- Visit 2: Mochi recognizes you, and a neighbour's cat has moved house.
+- Visit 3: dusk palette swap, a "street of everywhere you got lost" neighborhood of your past URLs' cats, and a secret 5th "!" stamp that unlocks a Mochi cap color (MED).
 - Local clock and date set the tint and the seasons (LOW).
-- Achievement stamps: "Fell off and Wick caught you", "Read every sign", "Pet the cat 3x", "Home in under 60s", "Visit 3" (LOW).
+- Achievement stamps: "Fell off and Mochi caught you", "Read every sign", "Pet Mochi 3x", "Home in under 60s", "Visit 3" (LOW).
 
 Postcard photo mode (MED):
 - Capture the canvas with preserveDrawingBuffer or a render target.
@@ -237,10 +237,10 @@ Known pitfalls:
 - iOS Safari memory kills; alley camera collision — Awwwards Messenger (above)
 
 ### Inferences
-- Server-render a useful HTML 404 first (SVG Wick, Home, Did-you-mean, search), then load the canvas with next/dynamic. Procedural geometry means few assets (LOW).
+- Server-render a useful HTML 404 first (SVG Mochi asleep on the letter, Back to the café, Did-you-mean, search), then load the canvas with next/dynamic. Procedural geometry means few assets (LOW).
 - Never lock the pointer on load (LOW).
 - Camera: FOV 70-75, no head-bob, damped turns, no shake. Under reduced motion, switch to teleport or warp and turn off wobble and confetti (LOW).
-- Goal stated in the first 5s, plus a "Where next?" button that sends Wick ahead with a dotted ink trail. Arrows only on request (LOW).
+- Goal stated in the first 5s, plus a "Where next?" button that sends Mochi ahead with a trail of inky paw prints. Arrows only on request (LOW).
 - A visually-hidden but focusable DOM list of the spots with their lesson text, aria-live pickups, and Home first in tab order (LOW-MED).
 - frameloop="demand" when idle, DPR capped at 1.75, no post-processing on mobile (LOW).
 - Start audio only after a user gesture, with a mute toggle (LOW).
@@ -253,8 +253,8 @@ No sources on pointer-lock sickness or on bounce data for 3D 404s.
 ## 7. Synthesis: ranked features
 
 ### Must
-1. Seeded village from the URL, with segment signposts (LOW-MED)
-2. Wick's intro bark plus an "H _ _ _" tag (LOW)
+1. Seeded neighbourhood and adopted cat from the URL, with segment signposts (LOW-MED)
+2. Mochi's intro bark plus an "H _ _ _" tag (LOW)
 3. Always-visible Home tab plus a fuzzy "Did you mean" (LOW)
 4. Palette atlas plus ink outlines (LOW-MED)
 5. Tap-to-walk with an auto camera, no pointer lock (MED)
@@ -262,8 +262,8 @@ No sources on pointer-lock sickness or on bounce data for 3D 404s.
    - Typo Lane: reletter the sign
    - Moving Day: follow the boxes
    - Snapped String Bridge: the broken link
-   - Eraser Field: the removed page
-7. Humming letters with positional audio (LOW-MED)
+   - The Empty Cushion: the removed page (an adopted cat's thank-you note)
+7. Rustling letters with positional audio (LOW-MED)
 8. Juice pack plus the music-box chord (LOW)
 9. Finale: a pop-up house on the empty plot plus the hold-to-open wax-seal door (MED)
 10. A11y layer with warp mode and reduced motion (LOW-MED)
@@ -272,12 +272,12 @@ No sources on pointer-lock sickness or on bounce data for 3D 404s.
 11. Postcard mode (MED)
 12. Visit 2 and visit 3 surprises (MED)
 13. Pop-up and fold-away houses (MED)
-14. Safety props: cat, tea, rain, Wick catching falls (LOW)
+14. Safety props: cats, tea, rain, Mochi catching falls (LOW)
 15. URL-templated NPC barks (LOW)
 
 ### Could
 16. Global counter (MED)
-17. Stamp book of Wick colors (LOW-MED)
+17. Loyalty punch card of Mochi cap colors (LOW-MED)
 18. Clock and season tint (LOW)
 19. Neighbor URL islands (MED-HIGH)
 

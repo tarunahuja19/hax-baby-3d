@@ -1,4 +1,4 @@
-# Zero-cost in-browser voice (STT + TTS) for Wick and the player: browser-native and on-device options
+# Zero-cost in-browser voice (STT + TTS) for Mochi and the player: browser-native and on-device options
 
 Research date: 2026-11-29. Items marked **[UNVERIFIED]** come from training knowledge or a single weak source and should be re-checked before anyone relies on them. caniuse version ranges include future/beta versions, so "Chrome 25–161" means "every version caniuse tracks."
 (Note: saved on D: because drive C: was full, per the coordinator's instruction.)
@@ -33,7 +33,7 @@ Speech recognition is the weakest part of the stack. It works in Chrome (desktop
 - Firefox: Mozilla's "Intent to prototype and ship Web Speech: SpeechRecognition (on device)" was posted Sept 16, 2026. It describes a "strictly on device implementation" and says the team "intend[s] to ship this in 161 on all desktop platforms". Android is tracked separately (bug 1244242). — [mozilla dev-platform](https://groups.google.com/a/mozilla.org/g/dev-platform/c/6f4l8P9hO6o). A news item says **Firefox 160** (released "10 November", year not stated) added on-device desktop recognition with 40 languages, a one-time download per language and offline use, but no Android support. — [techenclave](https://techenclave.com/news/items/firefox-160-adds-on-device-speech-recognition-on-desktop). **Conflict: 160 vs 161.** caniuse still shows Firefox as "disabled by default" through 164. **[UNVERIFIED whether it is live in release Firefox today]**
 
 **Features and options:**
-- `interimResults` returns non-final results (`isFinal === false`). `continuous` defaults to false. `maxAlternatives` defaults to 1. Grammars are deprecated and have no effect. `phrases` (contextual biasing via `SpeechRecognitionPhrase(phrase, boost 0–10)`) can bias toward game words like "Wick" and "lantern". — [MDN SpeechRecognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition); [MDN Using the Web Speech API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API)
+- `interimResults` returns non-final results (`isFinal === false`). `continuous` defaults to false. `maxAlternatives` defaults to 1. Grammars are deprecated and have no effect. `phrases` (contextual biasing via `SpeechRecognitionPhrase(phrase, boost 0–10)`) can bias toward game words like "Mochi" and "meow". — [MDN SpeechRecognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition); [MDN Using the Web Speech API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API)
 - Chrome's on-device language list is user-agent dependent. — [explainer](https://github.com/WebAudio/web-speech-api/blob/main/explainers/on-device-speech-recognition.md)
 
 **Known iOS/Safari bugs:**
@@ -57,7 +57,7 @@ Speech recognition is the weakest part of the stack. It works in Chrome (desktop
 ## 2. SpeechSynthesis (TTS): support, voices, cute pitch, bugs
 
 ### Takeaway
-SpeechSynthesis is nearly universal (about 95.6% global per caniuse, including Firefox, Safari, iOS, Android, Samsung). Voices differ by OS. Chrome loads them asynchronously (`voiceschanged`), iOS and Chrome both need a user gesture before the first `speak()`, and Chrome cuts off long utterances after about 15 s. For a 404-page character, short lines with pitch around 1.6–2.0 and rate around 1.1 make a passable "cute" voice. The result sounds very different on each device, so it suits the *player* voice better than Wick's signature voice.
+SpeechSynthesis is nearly universal (about 95.6% global per caniuse, including Firefox, Safari, iOS, Android, Samsung). Voices differ by OS. Chrome loads them asynchronously (`voiceschanged`), iOS and Chrome both need a user gesture before the first `speak()`, and Chrome cuts off long utterances after about 15 s. For a 404-page character, short lines with pitch around 1.6–2.0 and rate around 1.1 make a passable "cute" voice. The result sounds very different on each device, so it suits the *player* voice better than Mochi's signature voice.
 
 ### Cited Findings
 - caniuse speech-synthesis: Chrome 33+, Edge 14–18 and 79+, Safari 7+, iOS Safari 7+, Firefox 49+, Firefox Android 161, Chrome Android 158, Samsung Internet 5+, Opera 27+. Not supported in Opera Mini or UC Browser for Android. Global 95.64%. — [caniuse](https://caniuse.com/speech-synthesis)
@@ -71,7 +71,7 @@ SpeechSynthesis is nearly universal (about 95.6% global per caniuse, including F
 ### Inferences
 - The opt-in "Turn on voices" click is the user gesture. Call a short `speechSynthesis.speak()` (or silent utterance) and `AudioContext.resume()` inside that same handler to unlock both systems on iOS and Chrome.
 - Keep every line under about 12 s (one or two sentences). This sidesteps the Chrome cutoff without fragile pause/resume hacks.
-- Voice picking: filter `getVoices()` by `lang` prefix ("en", "hi", "ja"). Prefer `localService === true` voices, which work offline and fire boundary events more reliably **[UNVERIFIED]**. Pick different voices or pitches for Wick and the player (for example player pitch 1.0 / rate 1.0, Wick pitch 1.8 / rate 1.15).
+- Voice picking: filter `getVoices()` by `lang` prefix ("en", "hi", "ja"). Prefer `localService === true` voices, which work offline and fire boundary events more reliably **[UNVERIFIED]**. Pick different voices or pitches for Mochi and the player (for example player pitch 1.0 / rate 1.0, Mochi pitch 1.8 / rate 1.15).
 - Some Linux/Firefox setups return an empty voice list (no speech-dispatcher). The code must handle `getVoices().length === 0` by falling back to blips **[UNVERIFIED for 2026]**.
 
 ### Gaps
@@ -100,7 +100,7 @@ On-device models are free and private, but every option is a 30–100+ MB downlo
 - Speed (weak, conflicting sources): about 1.5–2x realtime on WebGPU and 0.8–1x on WASM on an M4 MacBook Pro / Chrome 134. — [offlinetts.com benchmark](https://offlinetts.com/blog/browser-tts-showdown-kokoro-piper-kitten/). RTF about 0.2–0.4 on M2 Air WebGPU fp32 and about 1.1 on a mid-range x86 laptop WASM q8. — [voicechanger.live benchmarks](https://voicechanger.live/text-to-speech/benchmarks). Xenova claims "10 seconds of speech in ~1 second" on WebGPU (no hardware stated). — [HF post](https://huggingface.co/posts/Xenova/503648859052804). No phone benchmarks were found.
 
 ### Inferences
-- On a mid-range Android phone over 3G/4G, a 30–100 MB download plus WASM inference at or below realtime means a multi-second wait before Wick's first word. That breaks a "cute instant reply" feel. Recommendation: don't ship ML models in the 24 h build, or ship only behind a "Download HD voice (≈90 MB)" toggle.
+- On a mid-range Android phone over 3G/4G, a 30–100 MB download plus WASM inference at or below realtime means a multi-second wait before Mochi's first word. That breaks a "cute instant reply" feel. Recommendation: don't ship ML models in the 24 h build, or ship only behind a "Download HD voice (≈90 MB)" toggle.
 - If used, load only after opt-in via dynamic `import()` inside a Worker, cache with the Cache API (transformers.js caches by default), and keep blips/Web Speech running until the model is ready.
 
 ### Gaps
@@ -110,7 +110,7 @@ On-device models are free and private, but every option is a 30–100+ MB downlo
 ## 4. Animalese / blip procedural voices: technique, libraries, licenses
 
 ### Takeaway
-Procedural blip voices are the best fit for Wick's default voice. They need zero network (oscillators) or a tiny sample set, work in every browser with Web Audio, are charming and language-agnostic (Hindi/Japanese text just blips), and pair naturally with typewriter captions. The player can get a lower-pitched or different-waveform blip, and Web Speech TTS can be an optional "real words" mode.
+Procedural blip voices are the best fit for Mochi's default voice. They need zero network (oscillators) or a tiny sample set, work in every browser with Web Audio, are charming and language-agnostic (Hindi/Japanese text just blips), and pair naturally with typewriter captions. The player can get a lower-pitched or different-waveform blip, and Web Speech TTS can be an optional "real words" mode.
 
 ### Cited Findings
 - Undertale-style: each character has a unique voice made of a single sound played as each letter is printed. Hook it into the typewriter loop that already iterates per character. — [web search summary of Yarn Spinner/itch devlogs](https://itch.io/devlog/314373/how-to-animal-crossing-dialogue-sounds.amp)
@@ -123,7 +123,7 @@ Procedural blip voices are the best fit for Wick's default voice. They need zero
   - `retro-sound.js` is a builder over the four basic Web Audio oscillators. `wafxr` is a Web Audio sfx generator. — [npm retro-sound](https://npmjs.com/package/retro-sound); [fenomas/wafxr](https://github.com/fenomas/wafxr)
 
 ### Inferences
-- Simplest legally clean route: write a roughly 40-line oscillator blip. One `OscillatorNode` (triangle or square) per visible non-space character, a 30–60 ms gain envelope, and pitch chosen by hashing the character into a pentatonic scale around a base frequency. Wick gets about 600–900 Hz triangle, the player about 250–400 Hz square or sine. Throttle to one blip every 2–3 characters. No samples means no licensing risk from Nintendo-derived audio.
+- Simplest legally clean route: write a roughly 40-line oscillator blip. One `OscillatorNode` (triangle or square) per visible non-space character, a 30–60 ms gain envelope, and pitch chosen by hashing the character into a pentatonic scale around a base frequency. Mochi gets about 600–900 Hz triangle, the player about 250–400 Hz square or sine. Throttle to one blip every 2–3 characters. No samples means no licensing risk from Nintendo-derived audio.
 - Avoid shipping animalese.js's sample unless its LICENSE is confirmed. The sample's provenance is ambiguous.
 - Captions come for free: the typewriter text *is* the caption, and blip timing is driven by it.
 
@@ -134,7 +134,7 @@ Procedural blip voices are the best fit for Wick's default voice. They need zero
 ## 5. Mouth/bob animation sync
 
 ### Takeaway
-For blips and ML TTS (Web Audio sources), drive Wick's flame or bob from an `AnalyserNode` (RMS of the time-domain data each frame) or directly from per-character blip events. SpeechSynthesis exposes no audio stream, so its only sync hook is `boundary` events, which are inconsistent across browsers and voices. A fallback "talking" animation between `start` and `end` events is required.
+For blips and ML TTS (Web Audio sources), drive Mochi's mouth, ears or head bob from an `AnalyserNode` (RMS of the time-domain data each frame) or directly from per-character blip events. SpeechSynthesis exposes no audio stream, so its only sync hook is `boundary` events, which are inconsistent across browsers and voices. A fallback "talking" animation between `start` and `end` events is required.
 
 ### Cited Findings
 - `boundary` fires when the utterance reaches a word or sentence boundary. It is a `SpeechSynthesisEvent` with `name` and `elapsedTime` (plus `charIndex`/`charLength` in the spec). MDN marks it "Limited availability", not Baseline. — [MDN boundary event](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisUtterance/boundary_event)
@@ -160,9 +160,9 @@ Use push-to-talk (hold or tap a big mic button, or Space/Enter when it is focuse
 
 ### Inferences
 - Don't call `getUserMedia` separately when using Web Speech. `recognition.start()` triggers its own mic prompt in Chrome/Safari. Call `getUserMedia` only if feeding Whisper/Moonshine or driving a mic-level meter.
-- Ask for the mic only on the first mic-button press (never on load). Before the prompt, show one line of copy: "Wick listens only while you hold the button. Your browser may send the audio to Google/Apple to turn it into text."
-- Error mapping: `not-allowed`/`service-not-allowed` → "No mic? Type to Wick instead." and hide the mic button. `network` → "Wick can't hear right now (offline speech isn't available here). Type instead." `no-speech` → "I didn't catch that."
-- Accessibility: the mic button is a real `<button aria-pressed>` with an `aria-live="polite"` caption region. Captions show for both speakers, with labels "Wick:" and "You:". The text input stays visible at 360 px. Respect `prefers-reduced-motion` for the listening pulse.
+- Ask for the mic only on the first mic-button press (never on load). Before the prompt, show one line of copy: "Mochi listens only while you hold the button. Your browser may send the audio to Google/Apple to turn it into text."
+- Error mapping: `not-allowed`/`service-not-allowed` → "No mic? Type to Mochi instead." and hide the mic button. `network` → "Mochi can't hear right now (offline speech isn't available here). Type instead." `no-speech` → "I didn't catch that."
+- Accessibility: the mic button is a real `<button aria-pressed>` with an `aria-live="polite"` caption region. Captions show for both speakers, with labels "Mochi:" and "You:". The text input stays visible at 360 px. Respect `prefers-reduced-motion` for the listening pulse.
 
 ### Gaps
 - No primary source fetched this session on `getUserMedia` permission prompt behavior per browser (secure-context requirement is standard knowledge **[UNVERIFIED here]**).
@@ -178,14 +178,14 @@ Default to fully local, zero-network blip voices. Add Web Speech TTS as an opt-i
 - Production apps auto-fall back from on-device to cloud when `available()` says "unavailable" (Android). — [bagrounds.org](https://bagrounds.org/ai-blog/2026-05-11-1-word-meter-android-rca)
 
 ### Inferences
-**Output (Wick and player voices):**
+**Output (Mochi and player voices):**
 1. Muted by default (visible mute toggle, keyboard focusable). Captions always on.
 2. On opt-in click, inside the handler: `audioCtx.resume()` and a primer `speechSynthesis.speak()` (iOS/Chrome unlock).
-3. Tier A (default when unmuted): Web Audio oscillator blips. Wick high and bright, the player low and soft. Zero bytes, every browser, any language.
-4. Tier B (setting "Real voices"): SpeechSynthesis with Wick at pitch about 1.8 / rate 1.1 and the player at pitch about 1.0. Pick voices by `lang` after `voiceschanged` (with a timeout of about 1 s). If no voices or an `onerror`, drop back to Tier A for that line. Keep lines under 12 s.
+3. Tier A (default when unmuted): Web Audio oscillator blips. Mochi high and chirpy, the player low and soft. Zero bytes, every browser, any language.
+4. Tier B (setting "Real voices"): SpeechSynthesis with Mochi at pitch about 1.8 / rate 1.1 and the player at pitch about 1.0. Pick voices by `lang` after `voiceschanged` (with a timeout of about 1 s). If no voices or an `onerror`, drop back to Tier A for that line. Keep lines under 12 s.
 5. Tier C (optional "HD voice" download, post-hackathon): kokoro-js q8 in a Worker, English only, about 92 MB, WebGPU if available.
 
-**Input (player → Wick):**
+**Input (player → Mochi):**
 1. Always: dialogue option buttons plus a free-text box (keyboard and 360 px friendly). A picked option is spoken in the player's voice through the active output tier.
 2. If `SpeechRecognition || webkitSpeechRecognition` exists: show the mic button. On press, if the standard API exists, try `available({langs:[lang], processLocally:true})`. If it returns "available", use on-device. Otherwise use cloud mode with privacy copy. Never auto-`install()`.
 3. `continuous=false`, `interimResults=true`, `phrases` biased to game words, push-to-talk. On any error, hide or disable the mic and focus the text box.

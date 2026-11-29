@@ -1,4 +1,4 @@
-# Unfound Hollow (3D 404): rendering tech notes
+# Kettle & Kitten (3D 404): rendering tech notes
 
 Researched 29 Nov 2026. Versions are from the npm registry `latest` tags checked that day. Bundle sizes come from bundlephobia (minified + gzip, peer deps excluded), so treat them as rough.
 
@@ -10,10 +10,10 @@ Target constraints from `context.md`: Next.js App Router on Vercel, `not-found.t
 
 **Use React Three Fiber (R3F) v9 + three.js + a small set of drei helpers, rendered with the classic `WebGLRenderer`.** Load it as a client-only island inside an HTML-first `not-found.tsx`.
 
-- The 404 text, explanation, Home link and suggested route are server-rendered HTML that works without JS or WebGL. The 3D hollow is decoration you can interact with, layered behind or beside that HTML. This keeps GATE 01/02 and the "helpful while lost" points safe even if the canvas fails.
-- Build the "hollow" mostly from primitives in code (cylinders, lathe/extrude shapes, instanced leaves/mushrooms) with toon shading. Add at most one or two small glTF props. That fits a 24h, 2-person sprint and keeps the scene's assets light.
+- The 404 text, explanation, Home link and suggested route are server-rendered HTML that works without JS or WebGL. The 3D neighbourhood is decoration you can interact with, layered behind or beside that HTML. This keeps GATE 01/02 and the "helpful while lost" points safe even if the canvas fails.
+- Build the neighbourhood and cats mostly from primitives in code (cylinders, lathe/extrude shapes, rounded boxes, instanced trees/flowers) with toon shading. Add at most one or two small glTF props. That fits a 24h, 2-person sprint and keeps the scene's assets light.
 - Don't use the WebGPU renderer for this. It's real and improving, but it's riskier on a deadline (see section 4).
-- Fallback ladder: WebGL scene, then a static SVG/PNG illustration of the hollow (also used for reduced motion if needed), then plain HTML.
+- Fallback ladder: WebGL scene, then a static SVG/PNG illustration of the café counter (also used for reduced motion if needed), then plain HTML.
 
 ## 2. Current versions (npm `latest`, 29 Nov 2026)
 
@@ -41,17 +41,17 @@ npm i -D @types/three
 
 ## 3. Options compared
 
-| Option | JS cost (gzip, approx.) | Fit for a cute 3D hollow in 24h | Verdict |
+| Option | JS cost (gzip, approx.) | Fit for a cute 3D neighbourhood in 24h | Verdict |
 | :--- | :--- | :--- | :--- |
 | **R3F + three + drei** | three ~186 KB + fiber ~58 KB + only the drei pieces you import (full drei is ~520 KB, so import named helpers only) | Declarative scene in JSX, easy pointer/keyboard events on meshes, big ecosystem (`gltfjsx`, drei `Html`, `useGLTF`, `Float`, `ContactShadows`, `PerformanceMonitor`, `AdaptiveDpr`) | **Recommended** |
 | Vanilla three.js | ~186 KB | Same power, more imperative wiring for events, resize and cleanup in React | Good if one builder already knows three well |
 | OGL | ~34 KB | Very small, but no loaders, controls, raycasting helpers or materials ecosystem. You write more shader code | Only if you need a tiny shader backdrop, not a full diorama |
 | Spline (`@splinetool/react-spline`) | runtime ~282 KB + exported scene file (often several hundred KB to MBs) | Fastest way to model visually, but heavy, has less code control, its own loading behavior, and is harder to make keyboard accessible. If used, the scene must be authored during the sprint and credited | Fallback only, if art speed matters more than performance and a11y |
-| `@google/model-viewer` | ~73 KB (bundlephobia) | Great for a single rotatable glTF with AR, poor for a custom interactive scene | Not a fit for an interactive hollow |
+| `@google/model-viewer` | ~73 KB (bundlephobia) | Great for a single rotatable glTF with AR, poor for a custom interactive scene | Not a fit for an interactive neighbourhood |
 | Babylon.js (`@babylonjs/core`) | ~1.86 MB unshaken | Full engine, too heavy for a 404 page | No |
-| CSS 3D transforms (`preserve-3d`) + layered SVG | ~0 KB | A "2.5D" paper-diorama hollow with parallax layers. Matches the Cute stationery look, and is fully accessible and very fast | **Strong alternative / fallback**. Also good as the reduced-motion version |
+| CSS 3D transforms (`preserve-3d`) + layered SVG | ~0 KB | A "2.5D" paper-diorama café with parallax layers. Matches the Cute stationery look, and is fully accessible and very fast | **Strong alternative / fallback**. Also good as the reduced-motion version |
 
-Note: a 2.5D CSS/SVG paper-cutout hollow (stacked layers with `translateZ` and pointer parallax) may read as more "Cute / warm paper" than real 3D, and it costs almost nothing. Consider a hybrid: an SVG paper scene with one small R3F canvas for the hero prop.
+Note: a 2.5D CSS/SVG paper-cutout café (stacked layers with `translateZ` and pointer parallax) may read as more "Cute / warm paper" than real 3D, and it costs almost nothing. Consider a hybrid: an SVG paper scene with one small R3F canvas for the hero prop.
 
 ## 4. WebGL vs WebGPU
 
@@ -63,13 +63,13 @@ Note: a 2.5D CSS/SVG paper-cutout hollow (stacked layers with `translateZ` and p
 ## 5. Next.js integration (true 404 safe)
 
 ```
-src/app/not-found.tsx          // Server Component: HTML copy, <a href="/">, suggestion, <HollowStage/>
-src/components/HollowStage.tsx // 'use client'; next/dynamic(() => import('./HollowScene'), { ssr: false, loading: Poster })
-src/components/HollowScene.tsx // 'use client'; <Canvas> + scene
-public/hollow-poster.webp      // static fallback / LCP image (absolute path, so nested 404s don't break)
+src/app/not-found.tsx          // Server Component: HTML copy, <a href="/">, suggestion, <CafeStage/>
+src/components/CafeStage.tsx   // 'use client'; next/dynamic(() => import('./CafeScene'), { ssr: false, loading: Poster })
+src/components/CafeScene.tsx   // 'use client'; <Canvas> + scene
+public/cafe-poster.webp        // static fallback / LCP image (absolute path, so nested 404s don't break)
 ```
 
-- Since Next 15, `dynamic(..., { ssr: false })` is **not allowed in Server Components**. Put it inside a `'use client'` wrapper (`HollowStage`) and render that from `not-found.tsx`.
+- Since Next 15, `dynamic(..., { ssr: false })` is **not allowed in Server Components**. Put it inside a `'use client'` wrapper (`CafeStage`) and render that from `not-found.tsx`.
 - `not-found.tsx` still returns HTTP 404 for shallow and nested unmatched routes. The canvas island doesn't affect the status code. Don't add a catch-all `[...slug]` route, and don't redirect.
 - Read the broken path in the client island with `usePathname()` (from `next/navigation`) to seed the scene (for example, a per-URL seed for prop layout or colors, so visit 1 differs from visit 3). Alternatively, pass it via `headers()` on the server if needed.
 - Add `transpilePackages: ['three']` in `next.config` only if an untranspiled three addon causes build errors (the R3F docs suggest this).
@@ -82,13 +82,13 @@ public/hollow-poster.webp      // static fallback / LCP image (absolute path, so
 - **Outlines:** drei `<Outlines>` (inverted hull) on hero meshes is cheap and gives a hand-drawn ink line in `#592a35`. Avoid the postprocessing outline pass because it costs a full-screen pass.
 - **Background:** set `scene.background` / `gl.setClearColor('#fff1cb')`, or use a transparent canvas over a CSS paper texture so the page and canvas match. Add fog in the same color for depth.
 - **Lighting:** one hemisphere light + one warm directional light. Use drei `<ContactShadows>` (baked once with `frames={1}`) instead of real-time shadow maps.
-- **Shapes:** build the hollow (a tree-stump or burrow opening) from `LatheGeometry` or `ExtrudeGeometry` and rounded primitives (drei `RoundedBox`). Scatter mushrooms, leaves and acorns with `<Instances>`. Animate gently with drei `<Float>` or `maath` damping.
+- **Shapes:** build the café, houses and cats (big sphere head, capsule body, cone ears) from `LatheGeometry` or `ExtrudeGeometry` and rounded primitives (drei `RoundedBox`). Scatter trees, flowers and teacups with `<Instances>`. Animate gently with drei `<Float>` or `maath` damping.
 - **glTF (if any):** model during the sprint (GATE 03). Run it through `gltf-transform` (Meshopt or Draco compression, WebP textures) and use `npx gltfjsx --transform` to generate a typed JSX component. Keep the total scene payload under about 300 KB.
 - **Color management:** R3F v9 handles sRGB output by default. Pass palette hex values straight to `color` so they match the CSS tokens. Use `flat` on `<Canvas>` (no tone mapping) if colors look washed out.
 
 ## 7. Accessibility and the containment gates
 
-- The canvas gets `aria-hidden="true"` (or `role="img"` with an `aria-label` describing the hollow). All meaning and every escape route lives in real DOM: an `<h1>`, a plain-language explanation, `<a href="/">`, the suggested-route link, and an `aria-live="polite"` region for interaction results.
+- The canvas gets `aria-hidden="true"` (or `role="img"` with an `aria-label` describing the neighbourhood). All meaning and every escape route lives in real DOM: an `<h1>`, a plain-language explanation, `<a href="/">`, the suggested-route link, and an `aria-live="polite"` region for interaction results.
 - Interactive 3D props need DOM equivalents. Either use real `<button>` elements in an overlay (drei `<Html>` positioned at the prop, or a visually styled button row), or `@react-three/a11y` (`<A11y role="button">`), which mirrors focusable elements into the DOM. Plain HTML buttons are simpler and more reliable for judges testing with Tab, Enter, Space and Esc.
 - **Reduced motion:** check `matchMedia('(prefers-reduced-motion: reduce)')`. If it matches, use `frameloop="demand"`, turn off `Float` and auto-rotation, and keep instant state changes. Or render the static poster instead of the canvas.
 - **Performance:** `dpr={[1, 1.75]}`, `<AdaptiveDpr pixelated={false}/>`, `<PerformanceMonitor onDecline={...}>` to drop detail, `frameloop="demand"` when idle, and pause rendering when the tab is hidden or the canvas is off-screen. Use `gl={{ antialias: true, powerPreference: 'low-power' }}` for small scenes.
@@ -103,7 +103,7 @@ public/hollow-poster.webp      // static fallback / LCP image (absolute path, so
 
 ## 9. Open questions for the coordinator
 
-- I didn't receive the detailed "Unfound Hollow" concept brief, only the general `context.md`. These notes assume a small, warm 3D diorama of a hollow (a tree hollow or burrow lost-and-found) as the 404 hero. Adjust section 6 if the concept differs.
+- These notes were written before the concept was final, from the general `context.md` only. The selected concept is now Kettle & Kitten (a first-person 3D paper neighbourhood behind a cat café, built from the URL, with Postmaster Mochi); see `reports/Kettle and Kitten 3D 404 concept.md`. Section 6 still applies.
 - Decide between full R3F 3D and the hybrid "paper 2.5D + one 3D hero prop" approach. The hybrid is lower risk for the craft, a11y and performance points.
 
 ## Sources
