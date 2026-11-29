@@ -23,7 +23,8 @@ import { catFromSeed, mulberry32, normalizePath } from "../lib/seed";
 import { composeCatFromSeed } from "../lib/catkit/composeCat";
 import { loadKit } from "./kit";
 import type { Kit, SpriteTex } from "./kit";
-import { Mochi, PaperLot, PaperWorld, kitReady, setTint } from "./Paper";
+import { Mochi, PaperLot, PaperWorld, setTint } from "./Paper";
+import SolidWorld from "./Solid";
 import Sky, { horizonOf } from "./Sky";
 import type { TimeOfDay } from "../lib/visits";
 
@@ -42,6 +43,9 @@ const SKY: Record<TimeOfDay, { bg: string; sky: string; ground: string; hemi: nu
   sunset: { bg: "#f6c4a2", sky: "#ffe0bd", ground: "#e8a08f", hemi: 1.0, sun: "#ffb27a", sunI: 1.0, fog: [10, 34] },
   night: { bg: "#3b3556", sky: "#9aa0d4", ground: "#4d3a50", hemi: 0.85, sun: "#aab4ff", sunI: 0.35, fog: [8, 30] },
 };
+
+// where the light comes from: behind the visitor, so faces turned to the street are lit and shadows fall ahead
+const LIGHT_POS: Record<TimeOfDay, [number, number, number]> = { day: [-6, 12, 9], sunset: [-11, 6, 9], night: [6, 10, 7] };
 
 const PAPER = "#fff1cb";
 const APRICOT = "#f8c9ba";
@@ -472,7 +476,6 @@ function World({ path, reduced, tod }: { path: string; reduced: boolean; tod: Ti
       live = false;
     };
   }, [paperRamp]);
-  const paper = kitReady(kit);
   const catSvg = useMemo(() => composeCatFromSeed(path), [path]);
 
   const layout = useMemo(() => {
@@ -482,7 +485,8 @@ function World({ path, reduced, tod }: { path: string; reduced: boolean; tod: Ti
     // The street always fits inside the island: spacing shrinks as the path gets longer.
     const spacing = Math.min(5.5, 14.5 / (n + 1));
     const scale = Math.max(0.55, Math.min(1, spacing / 5.5));
-    const houses = info.segments.map((_, i) => ({
+    const houses = info.segments.map((seg, i) => ({
+      name: seg,
       x: (rnd() > 0.5 ? 1 : -1) * (3.5 + rnd() * 2),
       z: 3 - (i + 1) * spacing,
       w: (2.4 + rnd() * 1.2) * scale,
@@ -507,47 +511,12 @@ function World({ path, reduced, tod }: { path: string; reduced: boolean; tod: Ti
   return (
     <>
       {/* island: cream top, apricot paper-stack side */}
-      <mesh position={[0, -0.6, 0]} material={[mats.apricot, mats.grass, mats.apricot]}>
+      <mesh position={[0, -0.6, 0]} material={[mats.apricot, mats.grass, mats.apricot]} receiveShadow>
         <cylinderGeometry args={[RADIUS, RADIUS, 1.2, 40]} />
       </mesh>
-      {paper && kit ? (
-        <>
-          <PaperWorld kit={kit} layout={layout} tod={tod} reduced={reduced} />
-          <PaperLot kit={kit} z={layout.lotZ} catSvg={catSvg} reduced={reduced} tod={tod} />
-        </>
-      ) : (
-        <>
-          {/* the café at the start of the street, behind the player */}
-          <group position={[0, 0, 7]}>
-            <mesh position={[0, 1.4, 0]} material={mats.apricot}>
-              <boxGeometry args={[5, 2.8, 3.6]} />
-            </mesh>
-            <mesh position={[0, 3.3, 0]} rotation={[0, Math.PI / 4, 0]} material={mats.wax}>
-              <coneGeometry args={[4.2, 1.8, 4]} />
-            </mesh>
-            <mesh position={[0, 0.9, 1.85]} material={mats.ink}>
-              <boxGeometry args={[1, 1.8, 0.1]} />
-            </mesh>
-          </group>
-          {layout.houses.map((h, i) => (
-            <group key={i} position={[h.x, 0, h.z]}>
-              <mesh position={[0, h.h / 2, 0]} material={h.wall === "apricot" ? mats.apricot : mats.paper}>
-                <boxGeometry args={[h.w, h.h, h.w]} />
-              </mesh>
-              <mesh position={[0, h.h + 0.7 * (h.w / 3), 0]} rotation={[0, Math.PI / 4, 0]} material={mats.wax}>
-                <coneGeometry args={[h.w * 0.85, 1.4 * (h.w / 3), 4]} />
-              </mesh>
-            </group>
-          ))}
-          {SPOTS.map((s) => (
-            <group key={s.id} position={[s.x, 0, s.z]}>
-              <SpotProps id={s.id} mats={mats} />
-            </group>
-          ))}
-          <LotHouse z={layout.lotZ} cat={layout.cat} mats={mats} reduced={reduced} />
-          <Trees trees={layout.trees} mat={mats.leaf} />
-        </>
-      )}
+      <SolidWorld layout={layout} tod={tod} />
+      <PaperLot z={layout.lotZ} catSvg={catSvg} reduced={reduced} tod={tod} />
+      {kit && <PaperWorld kit={kit} layout={layout} tod={tod} reduced={reduced} />}
       {SPOTS.map((s) => (
         <Envelope key={s.letter} x={s.x} z={s.z} letter={s.letter} reduced={reduced} art={kit?.sprite[`letter-${s.letter.toLowerCase()}` as "letter-h"]} />
       ))}
@@ -560,7 +529,8 @@ function World({ path, reduced, tod }: { path: string; reduced: boolean; tod: Ti
 
 function Stats() {
   // lets tests (and curious judges) read the draw-call count from the canvas
-  useFrame(({ gl, clock }) => {
+  useFrame(({ gl, clock, scene, camera }) => {
+    if (typeof location !== "undefined" && location.search.includes("debug")) (window as unknown as { __kk?: unknown }).__kk = { scene, camera };
     if (Math.floor(clock.elapsedTime * 2) % 2 === 0) gl.domElement.dataset.calls = String(gl.info.render.calls);
   });
   return null;
@@ -594,6 +564,7 @@ export default function Scene({ path, reducedMotion, touchRef, onFail, tod = "da
     <Canvas
       aria-hidden="true"
       flat
+      shadows
       dpr={[1, 1.5]}
       frameloop={visible ? "always" : "never"}
       camera={{ fov: 65, near: 0.1, far: 80, position: [0, 1.6, 3] }}
@@ -614,7 +585,21 @@ export default function Scene({ path, reducedMotion, touchRef, onFail, tod = "da
       <fog attach="fog" args={[horizon, sky.fog[0], sky.fog[1]]} />
       <Sky tod={tod} reduced={reducedMotion} />
       <hemisphereLight args={[sky.sky, sky.ground, sky.hemi]} />
-      <directionalLight position={[6, 10, 4]} intensity={sky.sunI} color={sky.sun} />
+      <directionalLight
+        position={LIGHT_POS[tod]}
+        intensity={sky.sunI}
+        color={sky.sun}
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-near={1}
+        shadow-camera-far={60}
+        shadow-camera-left={-20}
+        shadow-camera-right={20}
+        shadow-camera-top={20}
+        shadow-camera-bottom={-20}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.04}
+      />
       <World path={path} reduced={reducedMotion} tod={tod} />
       <Stats />
       <FirstPerson touchRef={touchRef} reducedMotion={reducedMotion} radius={RADIUS - 0.5} start={[0, 1.6, 3]} />

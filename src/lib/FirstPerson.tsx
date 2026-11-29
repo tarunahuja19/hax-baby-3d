@@ -3,6 +3,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import type { MutableRefObject } from "react";
+import { resolve } from "./colliders";
 import { player, walkTarget } from "./quest";
 
 // First-person controller with NO physics engine and NO head bob.
@@ -22,6 +23,7 @@ type Props = {
 };
 
 const SPEED = 3.2; // m/s
+const PLAYER_R = 0.45; // body radius for collisions
 const TURN = 1.9; // rad/s
 const SNAP = Math.PI / 6;
 const PITCH_LIMIT = (60 * Math.PI) / 180;
@@ -175,6 +177,10 @@ export default function FirstPerson({ touchRef, reducedMotion, radius, start }: 
       x = (x / r) * radius;
       z = (z / r) * radius;
     }
+    // solid things (houses, trees, lamps...) stop the visitor; sliding along them comes for free
+    const solid = resolve(x, z, PLAYER_R);
+    x = solid.x;
+    z = solid.z;
     player.x = x;
     player.z = z;
     player.moving = Math.hypot(vel.current.x, vel.current.z) > 0.4;

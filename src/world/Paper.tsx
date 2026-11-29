@@ -1,120 +1,32 @@
 "use client";
 
-// The paper-diorama world built from Jemin's pencil-style art (see
-// public/assets/world/index.md and quests/index.md). Everything reads the quest
-// state imperatively inside useFrame, like the primitive fallback in Scene.tsx.
+// Jemin's pencil-style drawings that still stand up in the world as cards: the quest props,
+// the letters' hiding places, Mochi and the adopted cat. The solid 3D neighbourhood itself
+// (houses, trees, street, lamps) lives in Solid.tsx. Everything here reads the quest state
+// imperatively inside useFrame, like the rest of the scene.
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { Emotion } from "../contracts/types";
-import { SPOTS, getQuest, player, setLamps, walkTarget } from "../lib/quest";
+import { resolve } from "../lib/colliders";
+import { SPOTS, getQuest, player, walkTarget } from "../lib/quest";
 import type { SpotId } from "../lib/quest";
 import { mulberry32 } from "../lib/seed";
-import { applyNight } from "../lib/three/loadCutout";
 import type { TimeOfDay } from "../lib/visits";
 import { svgToTexture } from "./kit";
 import type { CutName, Kit, SpriteName, SpriteTex } from "./kit";
-import { cloneAt, matrixAt, mergeInstances } from "./mergeCutout";
+import { buildLot, buildPopupHouse, makeRamp } from "./Solid";
+import type { PaperLayout } from "./layout";
 
-export type PaperLayout = {
-  seed: number;
-  scale: number; // houses shrink when the street gets long
-  houses: { x: number; z: number }[];
-  lotZ: number;
-  trees: { x: number; z: number; s: number }[];
-};
+export type { PaperLayout } from "./layout";
+export { lampSpots } from "./layout";
 
-const GROUND_Y = 0.13; // the island meadow card is ~0.12 thick; things stand on top of it
+const GROUND_Y = 0.02; // the lawn is at y = 0; stand-up drawings rest just above it
 
-/** True when enough of the art loaded to build the diorama (otherwise Scene keeps its primitives). */
+/** True when enough of the art loaded for the drawn props (otherwise Scene keeps its primitives). */
 export const kitReady = (kit: Kit | null): kit is Kit =>
   !!kit && (["island-top", "cafe-building", "house-a", "tree-round"] as CutName[]).every((n) => kit.cut[n]);
-
-/** Where the street lamps stand (alternating sides, every 4.5 m, never right at the lot). */
-export function lampSpots(L: PaperLayout): { x: number; z: number }[] {
-  const out: { x: number; z: number }[] = [];
-  for (let z = 0.5, i = 0; z > L.lotZ + 2; z -= 4.5, i++) out.push({ x: i % 2 ? 2.1 : -2.1, z });
-  return out.slice(0, 4);
-}
-
-// ----------------------------------------------------------------------------
-// static world: meadow, street, café, houses, trees, bushes, flowers, lamps, sign
-// ----------------------------------------------------------------------------
-function buildStatic(kit: Kit, L: PaperLayout, tod: TimeOfDay): THREE.Group {
-  const night = tod === "night";
-  const g = new THREE.Group();
-  const c = kit.cut;
-  const rnd = mulberry32(L.seed ^ 0x51ed);
-
-  // crossed pair of cards, so a standing piece reads from every side
-  const cross = (x: number, z: number, s: number, rot = 0) => [
-    matrixAt(x, GROUND_Y, z, rot, s),
-    matrixAt(x, GROUND_Y, z, rot + Math.PI / 2, s),
-  ];
-  const scatter = (name: CutName, mats: THREE.Matrix4[]) => {
-    const src = c[name];
-    if (src && mats.length) g.add(mergeInstances(src, mats));
-  };
-
-  // meadow (flat card, covers the street area of the island)
-  if (c["island-top"]) {
-    const m = cloneAt(c["island-top"], [0, 0.003, 6.4], 0, 3.2);
-    m.rotation.x = -Math.PI / 2;
-    g.add(m);
-  }
-
-  // cobbled street from the café to the lot (tiles lie flat; art x runs along world -z)
-  if (c["street-tile"]) {
-    const s = 2;
-    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, Math.PI / 2, 0, "YXZ"));
-    const mats: THREE.Matrix4[] = [];
-    const n = Math.ceil((4.8 - (L.lotZ + 1.5)) / s) + 1;
-    for (let i = 0; i < n; i++) {
-      mats.push(new THREE.Matrix4().compose(new THREE.Vector3(0.8 * s, 0.125, 4.8 - i * s), q, new THREE.Vector3(s, s, s)));
-    }
-    scatter("street-tile", mats);
-  }
-
-  // the café at the start of the street, turned to face it
-  if (c["cafe-building"]) {
-    const cafe = cloneAt(c["cafe-building"], [0, GROUND_Y, 7.8], Math.PI, 1.15);
-    applyNight(cafe, night); // windows glow warm at night
-    g.add(cafe);
-  }
-
-  // houses along the street, doors toward the street
-  const types: CutName[] = ["house-a", "house-b", "house-c", "house-d"];
-  L.houses.forEach((h) => {
-    const t = c[types[Math.floor(rnd() * types.length)]];
-    if (!t) return;
-    const house = cloneAt(t, [h.x, GROUND_Y, h.z], h.x > 0 ? -Math.PI / 2 : Math.PI / 2, L.scale);
-    applyNight(house, night);
-    g.add(house);
-  });
-
-  // trees (three kinds), bushes and flowers
-  const treeKinds: CutName[] = ["tree-round", "tree-pine", "tree-blossom"];
-  const byKind = new Map<CutName, THREE.Matrix4[]>();
-  L.trees.forEach((t) => {
-    const k = treeKinds[Math.floor(rnd() * 3)];
-    byKind.set(k, [...(byKind.get(k) ?? []), ...cross(t.x, t.z, t.s)]);
-  });
-  byKind.forEach((mats, k) => scatter(k, mats));
-
-  const edge = (n: number, side: number) =>
-    Array.from({ length: n }, () => ({ x: side * (2.4 + rnd() * 1.1), z: 3.5 - rnd() * (4.5 - L.lotZ) }));
-  scatter("bush", edge(4, 1).concat(edge(4, -1)).flatMap((p) => cross(p.x, p.z, 0.8 + rnd() * 0.3)));
-  scatter("flowers-a", edge(5, 1).flatMap((p) => cross(p.x, p.z, 0.8)));
-  scatter("flowers-b", edge(5, -1).flatMap((p) => cross(p.x, p.z, 0.8)));
-
-  // lampposts along the street and a signpost near the start. At night the
-  // visitor lights the lamps themselves (NightLamps), so they are not static then.
-  if (!night) scatter("lamppost-unlit", lampSpots(L).flatMap((p) => cross(p.x, p.z, 1)));
-  if (c["signpost-double"]) g.add(cloneAt(c["signpost-double"], [2.7, GROUND_Y, 1.2], -0.35, 0.9));
-
-  return g;
-}
 
 // ----------------------------------------------------------------------------
 // stand-up drawings (quest props, letters, Mochi): one transparent card, faces the visitor
@@ -131,7 +43,7 @@ const tintColor = new THREE.Color(1, 1, 1);
 export function setTint(tod: TimeOfDay) {
   tintColor.set(tod === "night" ? "#a8acd6" : tod === "sunset" ? "#ffdcc4" : "#ffffff");
 }
-const cardMat = (tex: THREE.Texture) =>
+export const cardMat = (tex: THREE.Texture) =>
   new THREE.MeshBasicMaterial({ map: tex, color: tintColor.clone(), transparent: true, alphaTest: 0.02, depthWrite: false, side: THREE.DoubleSide });
 
 function Prop({ art, width, x, z, y = 0 }: { art?: SpriteTex; width: number; x: number; z: number; y?: number }) {
@@ -179,6 +91,7 @@ const UNIT = 1.2 / 240; // world units per drawing unit (Mochi is ~1.2 tall: not
 
 export function Mochi({ kit, reduced }: { kit: Kit; reduced: boolean }) {
   const ref = useRef<THREE.Mesh>(null);
+  const blob = useRef<THREE.Mesh>(null);
   const mats = useMemo(() => {
     const m: Partial<Record<SpriteName, { mat: THREE.MeshBasicMaterial; aspect: number }>> = {};
     (Object.keys(kit.sprite) as SpriteName[]).filter((k) => k.startsWith("mochi")).forEach((k) => {
@@ -204,6 +117,9 @@ export function Mochi({ kit, reduced }: { kit: Kit; reduced: boolean }) {
     const k = 1 - Math.exp(-3.2 * dt);
     pos.current.x += (tx - pos.current.x) * k;
     pos.current.z += (tz - pos.current.z) * k;
+    const r = resolve(pos.current.x, pos.current.z, 0.45); // she cannot walk through walls either
+    pos.current.x = r.x;
+    pos.current.z = r.z;
 
     const moving = player.moving || !!walkTarget.current;
     const t = clock.elapsedTime;
@@ -215,29 +131,30 @@ export function Mochi({ kit, reduced }: { kit: Kit; reduced: boolean }) {
     mesh.scale.set(h * p.aspect, h, 1);
     mesh.position.set(pos.current.x, GROUND_Y + h / 2 - 0.1, pos.current.z);
     mesh.rotation.y = Math.atan2(camera.position.x - pos.current.x, camera.position.z - pos.current.z);
+    blob.current?.position.set(pos.current.x, 0.035, pos.current.z);
   });
 
   if (!mats["mochi-sitting"]) return null;
   return (
-    <mesh ref={ref} material={mats["mochi-sitting"].mat}>
-      <planeGeometry args={[1, 1]} />
-    </mesh>
+    <>
+      <mesh ref={blob} rotation={[-Math.PI / 2, 0, 0]} scale={[1, 0.6, 1]}>
+        <circleGeometry args={[0.42, 18]} />
+        <meshBasicMaterial color="#2b1a2a" transparent opacity={0.28} depthWrite={false} />
+      </mesh>
+      <mesh ref={ref} material={mats["mochi-sitting"].mat}>
+        <planeGeometry args={[1, 1]} />
+      </mesh>
+    </>
   );
 }
 
 // ----------------------------------------------------------------------------
-// the empty lot -> the adopted cat's new home
+// the empty lot -> the adopted cat's new home (both solid 3D now)
 // ----------------------------------------------------------------------------
-export function PaperLot({ kit, z, catSvg, reduced, tod }: { kit: Kit; z: number; catSvg: string; reduced: boolean; tod: TimeOfDay }) {
-  const lotSrc = kit.cut["empty-lot"];
-  const houseSrc = kit.cut["popup-house-open"];
-  const lot = useMemo(() => (lotSrc ? cloneAt(lotSrc, [0, 0, 0], 0, 0.85) : null), [lotSrc]);
-  const house = useMemo(() => {
-    if (!houseSrc) return null;
-    const h = cloneAt(houseSrc, [0, 0, 0], 0, 1);
-    applyNight(h, tod === "night"); // the new home's window is lit on a night visit
-    return h;
-  }, [houseSrc, tod]);
+export function PaperLot({ z, catSvg, reduced, tod }: { z: number; catSvg: string; reduced: boolean; tod: TimeOfDay }) {
+  const ramp = useMemo(makeRamp, []);
+  const lot = useMemo(() => buildLot(ramp), [ramp]);
+  const built = useMemo(() => buildPopupHouse(tod, ramp), [tod, ramp]);
   const root = useRef<THREE.Group>(null);
   const lotRef = useRef<THREE.Group>(null);
   const houseRef = useRef<THREE.Group>(null);
@@ -274,63 +191,20 @@ export function PaperLot({ kit, z, catSvg, reduced, tod }: { kit: Kit; z: number
   });
 
   return (
-    <group ref={root} position={[0, GROUND_Y, z]}>
-      {lot && (
-        <group ref={lotRef}>
-          <primitive object={lot} />
-        </group>
-      )}
-      {house && (
-        <group ref={houseRef} scale={0.0001}>
-          <primitive object={house} />
-          {/* the adopted cat, in the window (art position measured from popup-house-open) */}
-          {catMat && cat && (
-            <mesh ref={catRef} position={[-0.15, 1.5, 0.3]} scale={[0.95, 0.95 / cat.aspect, 1]} material={catMat}>
-              <planeGeometry args={[1, 1]} />
-            </mesh>
-          )}
-        </group>
-      )}
+    <group ref={root} position={[0, 0, z]}>
+      <group ref={lotRef}>
+        <primitive object={lot} />
+      </group>
+      <group ref={houseRef} scale={0.0001}>
+        <primitive object={built.group} />
+        {/* the adopted cat, waving from the window */}
+        {catMat && cat && (
+          <mesh ref={catRef} position={built.catAt} scale={[0.95, 0.95 / cat.aspect, 1]} material={catMat}>
+            <planeGeometry args={[1, 1]} />
+          </mesh>
+        )}
+      </group>
     </group>
-  );
-}
-
-// ----------------------------------------------------------------------------
-// night visit: the street lamps the visitor lights for sleepy Mochi
-// ----------------------------------------------------------------------------
-function NightLamps({ kit, layout }: { kit: Kit; layout: PaperLayout }) {
-  const spots = useMemo(() => lampSpots(layout), [layout]);
-  useEffect(() => setLamps(spots), [spots]);
-  const unlit = kit.cut["lamppost-unlit"];
-  const lit = kit.cut["lamppost-lit"];
-  const parts = useMemo(
-    () =>
-      spots.map((p) => ({
-        root: new THREE.Group(),
-        off: unlit ? cloneAt(unlit, [0, 0, 0]) : null,
-        on: lit ? cloneAt(lit, [0, 0, 0]) : null,
-        p,
-      })),
-    [spots, unlit, lit],
-  );
-  useFrame(({ camera }) => {
-    const lamps = getQuest().lamps;
-    parts.forEach((a, i) => {
-      a.root.position.set(a.p.x, GROUND_Y, a.p.z);
-      a.root.rotation.y = Math.atan2(camera.position.x - a.p.x, camera.position.z - a.p.z); // a paper card that faces you
-      if (a.off) a.off.visible = !lamps[i];
-      if (a.on) a.on.visible = !!lamps[i];
-    });
-  });
-  return (
-    <>
-      {parts.map((a, i) => (
-        <primitive key={i} object={a.root}>
-          {a.off && <primitive object={a.off} />}
-          {a.on && <primitive object={a.on} />}
-        </primitive>
-      ))}
-    </>
   );
 }
 
@@ -377,17 +251,10 @@ function Fireflies({ seed, reduced }: { seed: number; reduced: boolean }) {
 
 // ----------------------------------------------------------------------------
 export function PaperWorld({ kit, layout, tod, reduced }: { kit: Kit; layout: PaperLayout; tod: TimeOfDay; reduced: boolean }) {
-  const root = useMemo(() => buildStatic(kit, layout, tod), [kit, layout, tod]);
   return (
     <>
-      <primitive object={root} />
       <QuestProps kit={kit} />
-      {tod === "night" && (
-        <>
-          <NightLamps kit={kit} layout={layout} />
-          <Fireflies seed={layout.seed} reduced={reduced} />
-        </>
-      )}
+      {tod === "night" && <Fireflies seed={layout.seed} reduced={reduced} />}
     </>
   );
 }

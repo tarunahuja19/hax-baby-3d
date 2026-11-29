@@ -294,4 +294,20 @@ import { clipsFor, hashOf } from "./render-voice.mjs";
   assert.notEqual(clipsFor("en")["c_warm"].voice.speaker, clipsFor("en")["arrive_1"].voice.speaker, "the visitor has a different voice from Mochi");
 }
 
+// collisions: solid things push the visitor out and she slides along them
+import { setColliders, resolve } from "../src/lib/colliders.ts";
+{
+  setColliders([{ kind: "box", x: 5, z: 0, hw: 1, hd: 2 }, { kind: "circle", x: -5, z: 0, r: 0.5 }]);
+  const a = resolve(3.7, 0, 0.45); // pushing into the box's left wall
+  assert.ok(Math.abs(a.x - (4 - 0.45)) < 1e-6 && a.z === 0, "a box wall stops the visitor");
+  const b = resolve(3.7, 1.5, 0.45); // sliding along it keeps the along-wall movement
+  assert.ok(Math.abs(b.x - 3.55) < 1e-6 && b.z === 1.5, "she slides along the wall");
+  const c = resolve(5, 0, 0.45); // standing inside the box: pushed out by the shortest way
+  assert.ok(c.x === 3.55 || c.x === 6.45 || Math.abs(c.z) >= 2.45, "inside a box she is pushed out");
+  const d = resolve(-4.2, 0, 0.45); // a circle
+  assert.ok(Math.abs(Math.hypot(d.x + 5, d.z) - 0.95) < 1e-6, "a tree trunk keeps her 0.95 away");
+  assert.deepEqual(resolve(0, 0, 0.45), { x: 0, z: 0 }, "open ground is untouched");
+  setColliders([]);
+}
+
 console.log("selftest: all assertions passed");
