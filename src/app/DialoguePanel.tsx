@@ -10,6 +10,7 @@ import { readMemory } from "../lib/visits";
 import SoundToggle from "./SoundToggle";
 import MicButton from "./MicButton";
 import LangSwitcher from "./LangSwitcher";
+import { duckMusic, useMusicPref } from "../lib/audio/music";
 
 // Mochi, the cat assistant: a small floating widget over the full-screen world.
 //  - the caption is a translucent bubble next to her face (always on, works with Sound Off)
@@ -37,6 +38,12 @@ export default function DialoguePanel({ path = "/" }: { path?: string }) {
   const [settings, setSettings] = useState(false);
   const root = useRef<HTMLElement>(null);
   const { start, pet } = d;
+  const [music, setMusic] = useMusicPref();
+  // the music dips while anyone is speaking
+  useEffect(() => {
+    duckMusic(d.speaking);
+    return () => duckMusic(false);
+  }, [d.speaking]);
   // does this device hold a memory of the visitor? (re-checked as the visit gets counted)
   const [remembered, setRemembered] = useState(false);
   useEffect(() => setRemembered(readMemory().visits > 0), [d.log.length]);
@@ -101,6 +108,11 @@ export default function DialoguePanel({ path = "/" }: { path?: string }) {
             </label>
             <LangSwitcher compact />
           </div>
+
+          <label className="dlg-check">
+            <input type="checkbox" checked={music} onChange={(e) => setMusic(e.target.checked)} />
+            <span>{L("dlg.music")}</span>
+          </label>
 
           {(d.voice.stt || d.voice.chat) && (
             <div className="dlg-privacy">

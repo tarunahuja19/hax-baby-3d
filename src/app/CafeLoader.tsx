@@ -5,6 +5,7 @@ import { Component, useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import StoryMode from "./StoryMode";
 import DialoguePanel from "./DialoguePanel";
+import MusicPlayer from "./MusicPlayer";
 import QuestHud from "./QuestHud";
 import { onQuestEvent, resetQuest } from "../lib/quest";
 import { COUNT_AFTER_MS, markVisit, useVisit } from "../lib/visits";
@@ -154,6 +155,8 @@ export default function CafeLoader() {
               </button>
             )}
           </div>
+
+          <MusicPlayer tod={tod} />
 
           {mode === "story" && (
             <div className="overlay-scroll">
