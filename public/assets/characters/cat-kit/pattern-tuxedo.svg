@@ -2,7 +2,7 @@
   <!-- Pattern 'tuxedo'. Pick -head, -body-<body>, -tail-<tail>. Shapes are clipped to the body/head clipPaths. -->
   <g id="catkit-pattern-tuxedo" stroke-linecap="round" stroke-linejoin="round">
     <g id="catkit-pattern-tuxedo-head" clip-path="url(#catkit-clip-head)">
-      <path d="M86 122 C86 108 100 101 112 100 C114 90 117 82 120 76 C123 82 126 90 128 100 C140 101 154 108 154 122 C154 140 138 150 120 150 C102 150 86 140 86 122 Z" style="fill:var(--fur-2,#fffaf2)"/>
+      <path d="M80 119 C80 102 95 95 109 94 C112 86 116 79 120 73 C124 79 128 86 131 94 C145 95 160 102 160 119 C160 140 141 152 120 152 C99 152 80 140 80 119 Z" style="fill:var(--fur-2,#fffaf2)"/>
     </g>
     <g id="catkit-pattern-tuxedo-body-round">
       <g clip-path="url(#catkit-clip-body-round)"><path d="M102 160 C98 186 104 208 121 211 C138 208 144 186 140 160 Z" style="fill:var(--fur-2,#fffaf2)"/></g><path d="M92 218 C91 210 99 206 107 207 C115 208 119 213 118 219 C112 223 98 223 92 218 Z" style="fill:var(--fur-2,#fffaf2)"/><path d="M124 219 C123 213 127 208 135 207 C143 206 150 210 149 218 C144 223 129 223 124 219 Z" style="fill:var(--fur-2,#fffaf2)"/>

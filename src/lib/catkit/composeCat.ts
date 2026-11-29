@@ -134,6 +134,7 @@ export function coloursFor(ch: CatChoices): Record<string, string> {
   } else if (rule.fur2 && rule.fur2.startsWith("#")) {
     c["--fur-2"] = rule.fur2;
   }
+  if (rule.faceLine) c["--face-line"] = rule.faceLine;
   return c;
 }
 

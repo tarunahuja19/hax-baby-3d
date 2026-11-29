@@ -185,7 +185,8 @@
         "caramel"
       ],
       "fur2": "#fffaf2",
-      "fur3": null
+      "fur3": null,
+      "faceLine": "#3f3238"
     },
     "calico": {
       "furs": [

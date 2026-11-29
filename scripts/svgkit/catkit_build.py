@@ -351,7 +351,7 @@ def build_pattern(name):
             f'<path d="M98 58 C100 64 102 68 104 72 M142 58 C140 64 138 68 136 72" fill="none" {ss(FUR2)} stroke-width="3.5"/>',
         )
     elif name == "tuxedo":
-        head = f'<path d="M86 122 C86 108 100 101 112 100 C114 90 117 82 120 76 C123 82 126 90 128 100 C140 101 154 108 154 122 C154 140 138 150 120 150 C102 150 86 140 86 122 Z" {sf(WHITE2)}/>'
+        head = f'<path d="M80 119 C80 102 95 95 109 94 C112 86 116 79 120 73 C124 79 128 86 131 94 C145 95 160 102 160 119 C160 140 141 152 120 152 C99 152 80 140 80 119 Z" {sf(WHITE2)}/>'
     elif name == "calico":
         head = J(
             f'<path d="M140 50 C162 50 184 62 194 84 C182 90 166 82 156 76 C146 68 140 60 140 50 Z" {sf(FUR2)}/>',
@@ -514,7 +514,8 @@ PATTERNS = ["solid", "tabby", "tuxedo", "calico", "spots"]
 PATTERN_RULES = {
     "solid": {"furs": [f["name"] for f in FURS], "fur2": None, "fur3": None},
     "tabby": {"furs": ["cream", "ginger", "caramel", "cocoa", "grey", "blue-grey", "white"], "fur2": "stripe", "fur3": None},
-    "tuxedo": {"furs": ["charcoal", "cocoa", "grey", "blue-grey", "ginger", "caramel"], "fur2": "#fffaf2", "fur3": None},
+    "tuxedo": {"furs": ["charcoal", "cocoa", "grey", "blue-grey", "ginger", "caramel"], "fur2": "#fffaf2", "fur3": None,
+               "faceLine": "#3f3238"},
     "calico": {"furs": ["white"], "pairs": [
         {"fur2": "#e58b45", "fur3": "#5c4f55"},
         {"fur2": "#e58b45", "fur3": "#9c6b52"},

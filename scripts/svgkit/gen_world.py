@@ -141,6 +141,23 @@ def ribbon(line, w0, w1=None):
     return L + R[::-1]
 
 
+def leaf(base, tip, w):
+    mx, my = (base[0] + tip[0]) / 2, (base[1] + tip[1]) / 2
+    dx, dy = tip[0] - base[0], tip[1] - base[1]
+    L = math.hypot(dx, dy)
+    nx, ny = -dy / L * w, dx / L * w
+    return qbez(base, (mx + nx, my + ny), tip, 10)[:-1] + qbez(tip, (mx - nx, my - ny), base, 10)[:-1]
+
+
+def radial_grow(p, c, d):
+    out = []
+    for x, y in p:
+        r = math.hypot(x - c[0], y - c[1]) or 1
+        k = (r + d) / r
+        out.append((c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k))
+    return out
+
+
 def sliver(x, y, length, w, ang=56):
     a = math.radians(ang)
     dx, dy = math.cos(a) * length / 2, -math.sin(a) * length / 2
@@ -245,14 +262,17 @@ class Asset:
     def add(self, layer, pts, amp=None, step=None, clamp=True, wob=True):
         p = self.wobble(pts, amp, step) if wob else list(pts)
         if clamp:
-            p = [(x, min(y, self.H)) for x, y in p]
+            lo = 0.0 if self.lock_x else -1e9
+            p = [(x, min(max(y, lo), self.H)) for x, y in p]
         self.layers[layer]["paths"].append(p)
         return p
 
-    def back(self, pts, d=4.0, layer="backing", amp=None):
+    def back(self, pts, d=4.0, layer="backing", amp=None, center=None):
+        """inked card edge; pass center= for radial (scalloped) shapes so cusps never loop."""
         if layer not in self.layers:
             self.layer(layer, 0, INK)
-        return self.add(layer, offset(pts, d), amp=(self.amp * 1.4 if amp is None else amp))
+        grown = radial_grow(pts, center, d) if center else offset(pts, d)
+        return self.add(layer, grown, amp=(self.amp * 1.4 if amp is None else amp))
 
     def hatch(self, layer, poly, count, length=12, w=1.8, ang=56, margin=3):
         """thin pencil slivers scattered inside poly (both ends inside)."""
@@ -273,7 +293,28 @@ class Asset:
                 self.layers[layer]["paths"].append(sliver(x, y, L, w * self.r.uniform(.8, 1.2), aa))
                 made += 1
 
+    def fit(self):
+        """grow the viewBox so nothing is cropped (base stays on y = H)."""
+        if self.lock_x:
+            return
+        allp = [q for L in self.layers.values() for path in L["paths"] for q in path]
+        minx = min(q[0] for q in allp)
+        maxx = max(q[0] for q in allp)
+        miny = min(q[1] for q in allp)
+        dx = 1.5 - minx if (minx < 0.5 or maxx > self.W - 0.5) else 0.0
+        if dx:
+            self.W = round(maxx - minx + 3)
+        dy = 1.5 - miny if miny < 0.5 else 0.0
+        if dy:
+            self.H = round(self.H + dy, 1)
+        if dx or dy:
+            for L in self.layers.values():
+                L["paths"] = [[(x + dx, y + dy) for x, y in path] for path in L["paths"]]
+        if dx or dy:
+            self.root_attrs["data-art-shift"] = f"{dx:.1f},{dy:.1f}"
+
     def write(self):
+        self.fit()
         lines = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.W} {self.H}" width="{self.W}" height="{self.H}"'
                  f' data-world-w="{self.W / 100:g}" data-world-h="{self.H / 100:g}" data-units-per-world="100"'
                  + "".join(f' {k}="{v}"' for k, v in self.root_attrs.items()) + ">",
@@ -339,7 +380,7 @@ def island_side():
     A.lock_x = True
     sheets = [(0, 30, PAPER, "sheet-1"), (24, 66, APRICOT, "sheet-2"), (60, 100, KRAFT, "sheet-3"),
               (94, 128, APRI_P, "sheet-4"), (122, 156, KRAFT_D, "sheet-5")]
-    A.back(rect(0, -3, 800, 160), 0, amp=2.4)
+    A.back(rect(0, 1.5, 800, 160), 0, amp=1.2)
     for i, (y0, y1, col, nm) in enumerate(reversed(sheets)):
         A.layer(nm, 2 + i, col)
     for y0, y1, col, nm in sheets:
@@ -627,7 +668,7 @@ def tree_round():
     A = Asset("tree-round", 220, 300, 201, "Round tree")
     trunk = [(98, 170), (122, 170), (126, 290), (138, 300), (82, 300), (94, 290)]
     can = cloud(110, 118, 98, 104, 9, .14, .2)
-    A.back(trunk, 4.5); A.back(can, 4.5)
+    A.back(trunk, 4.5); A.back(can, 4.5, center=(110, 118))
     A.layer("trunk", 1, WOOD_D); A.add("trunk", trunk)
     A.layer("canopy", 2, MOSS); A.add("canopy", can, amp=1)
     A.layer("canopy-light", 3, SAGE); A.add("canopy-light", cloud(86, 92, 46, 40, 5, .2, 1), amp=.8)
@@ -657,7 +698,7 @@ def tree_blossom():
     A = Asset("tree-blossom", 220, 300, 203, "Blossom tree")
     trunk = [(98, 170), (122, 170), (126, 290), (138, 300), (82, 300), (94, 290)]
     can = cloud(110, 116, 100, 100, 8, .16, .9)
-    A.back(trunk, 4.5); A.back(can, 4.5)
+    A.back(trunk, 4.5); A.back(can, 4.5, center=(110, 116))
     A.layer("trunk", 1, WOOD_D); A.add("trunk", trunk)
     A.layer("branch", 1, WOOD_D)
     A.add("branch", ribbon(qbez((112, 200), (140, 170), (158, 140), 8), 9, 3), wob=False)
@@ -681,7 +722,7 @@ def tree_blossom():
 def bush():
     A = Asset("bush", 160, 100, 204, "Bush", step=5, amp=.9)
     b = cloud(80, 64, 76, 48, 7, .18, .5)
-    A.back(b, 3.5)
+    A.back(b, 3.5, center=(80, 64))
     A.layer("bush", 1, MOSS); A.add("bush", b)
     A.layer("bush-light", 2, SAGE); A.add("bush-light", cloud(62, 50, 30, 20, 5, .2, 1), amp=.6)
     A.layer("berries", 3, RED)
@@ -700,17 +741,19 @@ def flowers(kind):
         stem = ribbon(qbez((x * .3 + 60 * .7, 110), (x, (y + 110) / 2 + 10), (x, y), 10), 4.2, 3)
         A.back(stem, 2.5)
         A.add("stems", stem, wob=False)
-    for s in (-1, 1):
-        lf = [(60, 110), (60 + s * 22, 84), (60 + s * 34, 70), (60 + s * 14, 96)]
+    for sg in (-1, 1):
+        lf = leaf((60, 110), (60 + sg * 36, 72), 9)
         A.back(lf, 2.5)
-        A.add("leaves", lf, amp=.5)
-    A.add("leaves", [(48, 110), (40, 88), (54, 100), (72, 110)], amp=.4)
+        A.add("leaves", lf, amp=.4, step=5)
+    lf = leaf((54, 110), (38, 86), 6)
+    A.back(lf, 2.5)
+    A.add("leaves", lf, amp=.3, step=5)
     if kind == "a":
         A.layer("petals", 3, WHITE)
         A.layer("centres", 4, BUTTER)
         for i, (x, y, r) in enumerate(heads):
             f = flower(x, y, r, 7, .5, i)
-            A.back(f, 3)
+            A.back(f, 3, center=(x, y))
             A.add("petals", f, amp=.4, step=3)
             A.add("centres", ellipse(x, y, r * .35, r * .35, 14), amp=.4, step=3)
     else:
@@ -812,7 +855,7 @@ def steam(big=True):
     if big:
         A = Asset("steam-cloud", 320, 200, 25, "Steam cloud (three paper layers)", step=6, amp=1)
         c0 = cloud(160, 112, 152, 92, 9, .2, .3)
-        A.back(c0, 3)
+        A.back(c0, 3, center=(160, 112))
         A.layer("mist", 1, MIST); A.add("mist", c0)
         A.layer("linen", 2, LINEN); A.add("linen", cloud(150, 118, 112, 66, 7, .22, 1.1))
         A.layer("white", 3, WHITE); A.add("white", cloud(136, 104, 66, 38, 5, .25, .6))
@@ -822,7 +865,7 @@ def steam(big=True):
     else:
         A = Asset("steam-puff", 90, 70, 251, "Single steam puff (particle)", step=4, amp=.6)
         c0 = cloud(45, 38, 42, 34, 5, .22, .5)
-        A.back(c0, 2)
+        A.back(c0, 2, center=(45, 38))
         A.layer("linen", 1, LINEN); A.add("linen", c0)
         A.layer("white", 2, WHITE); A.add("white", cloud(39, 32, 22, 16, 4, .25, .2))
     A.write()
@@ -933,7 +976,7 @@ def popup(open_):
         A.add("window", rect(140, 86, 230, 92), amp=.4)
         A.layer("door-back", 0, INK, data_part="door")
         seal = flower(300, 70, 26, 12, .9, 0, 90)
-        A.back(seal, 3, layer="door-back")
+        A.back(seal, 3, layer="door-back", center=(300, 70))
         A.layer("door", 5, WAX, data_part="door"); A.add("door", seal, amp=.4, step=3)
         A.layer("door-seal", 6, RED_H, data_part="door"); A.add("door-seal", ellipse(300, 70, 17, 17, 24), amp=.5)
         A.layer("door-paw", 7, WAX, data_part="door")
@@ -966,6 +1009,67 @@ def sprites():
     glow(os.path.join(OUT, "star-glow.png"), 128, (240, 199, 102), .55)
 
 
+NOTES = {
+    "island-top": "Extrude FLAT: rotate -90deg about X. Top view of the meadow; street/houses sit on it.",
+    "island-side": "Front elevation strip, tiles along x (ends dead straight). Bend around the island rim or repeat.",
+    "cafe-building": "`sign-face` (data-slot=cafe-sign) is the blank round sign for canvas/HTML text. Windows carry data-night.",
+    "house-a": "Tall narrow, gable roof, attic round window.",
+    "house-b": "Squat cottage, round window in thatch roof.",
+    "house-c": "Little shop, moss awning; `door-window` also carries data-night.",
+    "house-d": "Two-tone with balcony plants.",
+    "street-tile": "TOP-DOWN, extrude flat. 1 unit along x (tiling axis, ends dead straight, seam cobbles split exactly at x=0/1); y = street width 1.6.",
+    "street-edge": "Curb front elevation, 1 unit along x, tiles like street-tile.",
+    "signpost": "`sign-face` (data-slot) blank arrow face for canvas text; arrow points +x.",
+    "signpost-double": "`sign-face` (points +x) and `sign-face-2` (points -x).",
+    "lamppost-lit": "`glow` halo (butter) sits at z1 behind the pole/lantern. `lantern*` groups have data-part=lantern; `lantern` carries data-lit / data-unlit colours.",
+    "lamppost-unlit": "Same geometry as lit, minus glow + flame. Swap or recolour `lantern` via data-lit.",
+    "balloons": "Query-string balloons: `balloon-a/b/c` recolourable separately.",
+    "star": "#hash star. Pair with star-glow.png sprite.",
+    "steam-cloud": "Three paper layers mist/linen/white.",
+    "steam-puff": "Single puff for particles / instancing.",
+    "empty-lot": "`tag` (data-slot=moved-tag) is the blank kraft 'moved!' tag; text goes in HTML/canvas.",
+    "popup-house-folded": "Flat stack of the same pieces (data-part per group). Animate toward popup-house-open.",
+    "popup-house-open": "Hinged pieces: each `<part>` has its own `<part>-back` backing (z0) so it can fold independently. data-pivot (SVG coords) + data-axis on the main group of each part; child layers carry data-part.",
+}
+
+
+def write_index():
+    import glob
+    import xml.etree.ElementTree as ET
+    rows = []
+    for f in sorted(glob.glob(os.path.join(OUT, "*.svg"))):
+        n = os.path.basename(f)[:-4]
+        r = ET.parse(f).getroot()
+        layers = [f"{g.get('data-layer')}:{g.get('data-z')}" for g in r if g.tag.endswith("g")]
+        rows.append(f"| `{n}.svg` | {r.get('data-world-w')} x {r.get('data-world-h')} | {', '.join(layers)} | {NOTES.get(n, '')} |")
+    md = f"""# World cutouts (3D paper diorama)
+
+Generated by `scripts/svgkit/gen_world.py` (deterministic; edit the generator, not the SVGs).
+Validate with `python3 scripts/svgkit/check_cutouts.py`; previews via `bash scripts/svgkit/render_world.sh`
+-> `design/renders/world/NAME.png` + `_sheet.png`. Load with `src/lib/three/loadCutout.ts`.
+
+## Conventions
+- **Scale:** 100 SVG units = 1 world unit (root `data-units-per-world="100"`, `data-world-w/h`).
+- **Orientation:** front-facing, y-down, base on the bottom edge of the viewBox. `loadCutout` returns a group with
+  origin at bottom-centre, standing in XY facing +Z. Flat pieces (island-top, street-tile): rotate -PI/2 about X.
+- **Layers:** one `<g data-layer data-z fill>` per paper layer, only filled polyline `<path>`s (M/L/Z, no holes,
+  no self-intersections). data-z 0 = charcoal `#3f3238` backing (inked card edge); suggested 0.02 world units per z step.
+- **Night:** any group with `data-night` (all `window` layers, `door-window`) can be recoloured (`applyNight`).
+- **Text slots:** cutouts may not contain rects, so the STYLE `<rect id=...-slot>` is replaced by a blank paper
+  layer with `data-slot` (`sign-face`, `sign-face-2`, `tag`). Put text on a canvas texture / HTML overlay there.
+- **Sprites:** `firefly.png` (64x64) and `star-glow.png` (128x128) are soft radial butter glows (additive/Points).
+- Format of the Layers column: `name:z`.
+
+| File | World size (w x h) | Layers | Notes |
+|---|---|---|---|
+""" + "\n".join(rows) + """
+| `firefly.png` | 64x64 px sprite | - | Soft lamp-glow dot for `Points`. |
+| `star-glow.png` | 128x128 px sprite | - | Halo behind `star.svg`. |
+"""
+    with open(os.path.join(OUT, "index.md"), "w") as fh:
+        fh.write(md)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     island_top(); island_side(); cafe()
@@ -977,4 +1081,5 @@ if __name__ == "__main__":
     balloons(); star_asset(); steam(True); steam(False)
     empty_lot(); popup(False); popup(True)
     sprites()
+    write_index()
     print("ok")

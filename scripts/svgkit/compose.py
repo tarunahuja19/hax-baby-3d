@@ -200,6 +200,8 @@ def colours_for(kit, ch):
         c["--fur-2"], c["--fur-3"] = pair["fur2"], pair["fur3"]
     elif rule.get("fur2") and rule["fur2"].startswith("#"):
         c["--fur-2"] = rule["fur2"]
+    if rule.get("faceLine"):
+        c["--face-line"] = rule["faceLine"]
     return c
 
 
@@ -262,7 +264,7 @@ def emit_ts(kit, P):
         "export type Eyes = (typeof EYES)[number];",
         "",
         "export interface FurColour { name: string; fur: string; furHatch: string; stripe: string; faceLine?: string }",
-        "export interface PatternRule { furs: string[]; fur2?: string | null; fur3?: string | null; pairs?: { fur2: string; fur3: string }[] }",
+        "export interface PatternRule { furs: string[]; fur2?: string | null; fur3?: string | null; pairs?: { fur2: string; fur3: string }[]; faceLine?: string }",
         "",
         f"export const FURS: FurColour[] = {json.dumps(kit['furs'], indent=2)};",
         f"export const PATTERN_RULES: Record<Pattern, PatternRule> = {json.dumps(kit['patternRules'], indent=2)};",

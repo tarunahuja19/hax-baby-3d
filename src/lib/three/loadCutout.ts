@@ -120,7 +120,7 @@ export function buildCutout(svgText: string, opts: CutoutOptions = {}): THREE.Gr
       root.add(layerGroup);
     }
 
-    for (const shape of SVGLoader.createShapes(path)) {
+    for (const shape of path.toShapes()) {
       const geo = new THREE.ExtrudeGeometry(shape, {
         depth: depth / s,
         bevelEnabled: false,
