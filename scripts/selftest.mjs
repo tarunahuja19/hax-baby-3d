@@ -310,4 +310,19 @@ import { setColliders, resolve } from "../src/lib/colliders.ts";
   setColliders([]);
 }
 
+// path finding: "Where next?" walks around a wall instead of into it
+import { findPath } from "../src/lib/colliders.ts";
+{
+  setColliders([{ kind: "box", x: 0, z: 0, hw: 0.5, hd: 4 }]);
+  const route = findPath(-5, 0, 5, 0);
+  assert.ok(route.points.length >= 2, "a route with a corner");
+  assert.ok(route.points.some((p) => Math.abs(p.z) >= 4), "it goes round the end of the wall");
+  const last = route.points[route.points.length - 1];
+  assert.ok(Math.hypot(last.x - 5, last.z) < 0.6, "and ends at the goal");
+  setColliders([{ kind: "circle", x: 8, z: 0, r: 1.5 }]);
+  const inside = findPath(0, 0, 8, 0); // a goal inside something solid: end beside it
+  assert.ok(inside.reach > 1.5 && inside.reach < 2.6, "the route stops beside a solid goal");
+  setColliders([]);
+}
+
 console.log("selftest: all assertions passed");

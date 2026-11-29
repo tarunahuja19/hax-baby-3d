@@ -18,10 +18,10 @@ import type { SurfaceKind } from "../lib/three/surfaceTextures";
 
 export const INK = "#4a2a35";
 
-export type MatKey = "plaster" | "clay" | "wood" | "metal" | "stone" | "foliage" | "cloth" | "glass";
+export type MatKey = "plaster" | "clay" | "wood" | "metal" | "stone" | "foliage" | "cloth" | "glass" | "water";
 type Frame = { x: number; z: number; rot: number };
 /** `t` is accepted for backwards compatibility (the old ink outline) and ignored. */
-type Opts = { rotY?: number; rotX?: number; sx?: number; sy?: number; sz?: number; t?: number | false; list?: "body" | "glass"; m?: MatKey };
+type Opts = { rotY?: number; rotX?: number; rotZ?: number; sx?: number; sy?: number; sz?: number; t?: number | false; list?: "body" | "glass"; m?: MatKey };
 
 /** One shared clock for the breeze (seconds; stays 0 under reduced motion). */
 export const wind = { value: 0 };
@@ -60,6 +60,7 @@ export class Kit3D {
       .makeTranslation(f.x + lx * cos + lz * sin, ly, f.z - lx * sin + lz * cos)
       .multiply(new THREE.Matrix4().makeRotationY(f.rot + (o.rotY ?? 0)))
       .multiply(new THREE.Matrix4().makeRotationX(o.rotX ?? 0))
+      .multiply(new THREE.Matrix4().makeRotationZ(o.rotZ ?? 0))
       .multiply(new THREE.Matrix4().makeScale(o.sx ?? 1, o.sy ?? 1, o.sz ?? 1));
     g.applyMatrix4(mat);
 
@@ -135,7 +136,7 @@ export class Kit3D {
 
   /** A flat round patch on the ground. */
   disc(lx: number, y: number, lz: number, r: number, color: string, seg = 14) {
-    this.put(new THREE.CircleGeometry(r, seg), color, lx, y, lz, { rotX: -Math.PI / 2 }, "stone", false);
+    this.put(new THREE.CircleGeometry(r, seg), color, lx, y, lz, { rotX: -Math.PI / 2 }, this.current === "water" ? "water" : "stone", false);
   }
 
   /** A triangle of cloth in world space (flags, ribbons). */
@@ -178,7 +179,8 @@ function material(key: MatKey, glassColor: string, glow: number): THREE.Material
       clearcoat: 0.6,
     });
   }
-  const p: Record<Exclude<MatKey, "glass">, { roughness: number; metalness: number; bump: number }> = {
+  if (key === "water") return new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.05 });
+  const p: Record<Exclude<MatKey, "glass" | "water">, { roughness: number; metalness: number; bump: number }> = {
     plaster: { roughness: 0.86, metalness: 0, bump: 0.35 },
     clay: { roughness: 0.78, metalness: 0, bump: 0.5 },
     wood: { roughness: 0.55, metalness: 0, bump: 0.4 },

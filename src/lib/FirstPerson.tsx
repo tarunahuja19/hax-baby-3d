@@ -3,7 +3,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import type { MutableRefObject } from "react";
-import { resolve } from "./colliders";
+import { findPath, resolve } from "./colliders";
 import { player, walkTarget } from "./quest";
 
 // First-person controller with NO physics engine and NO head bob.
@@ -36,6 +36,8 @@ export default function FirstPerson({ touchRef, reducedMotion, radius, start }: 
   const vel = useRef({ x: 0, z: 0 });
   const looked = useRef(false); // the visitor dragged to look: takes control back from auto-walk
   const facing = useRef<{ x: number; z: number } | null>(null); // turn to look at this after arriving
+  // the route around solid things for the current auto-walk target
+  const route = useRef<{ tgt: object | null; points: { x: number; z: number }[]; i: number; reach: number }>({ tgt: null, points: [], i: 0, reach: 0 });
 
   useEffect(() => {
     camera.position.set(start[0], start[1], start[2]);
@@ -127,13 +129,28 @@ export default function FirstPerson({ touchRef, reducedMotion, radius, start }: 
       if (k.size > 0 || touchRef.current.forward || looked.current) {
         walkTarget.current = null;
       } else {
+        if (route.current.tgt !== tg) {
+          const p = findPath(camera.position.x, camera.position.z, tg.x, tg.z);
+          route.current = { tgt: tg, points: p.points, i: 0, reach: p.reach };
+        }
+        const rt = route.current;
         const dx = tg.x - camera.position.x;
         const dz = tg.z - camera.position.z;
-        if (Math.hypot(dx, dz) < tg.r) {
+        // arrived: close enough to the target, or as close as the solid things allow
+        if (Math.hypot(dx, dz) < Math.max(tg.r, rt.reach + 0.4)) {
           facing.current = tg.face ?? null;
           walkTarget.current = null;
+          route.current.tgt = null;
         } else {
-          const want = Math.atan2(-dx, -dz); // forward is -z at yaw 0
+          // head for the next waypoint of the route
+          let wp = rt.points[Math.min(rt.i, rt.points.length - 1)] ?? { x: tg.x, z: tg.z };
+          if (Math.hypot(wp.x - camera.position.x, wp.z - camera.position.z) < 0.55 && rt.i < rt.points.length - 1) {
+            rt.i++;
+            wp = rt.points[rt.i];
+          }
+          const wx2 = wp.x - camera.position.x;
+          const wz2 = wp.z - camera.position.z;
+          const want = Math.atan2(-wx2, -wz2); // forward is -z at yaw 0
           const diff = Math.atan2(Math.sin(want - yaw.current), Math.cos(want - yaw.current));
           yaw.current += reducedMotion ? diff : diff * Math.min(1, 6 * dt);
           fwd = 1;

@@ -532,6 +532,111 @@ function Lanterns({ spots, tod }: { spots: { x: number; z: number }[]; tod: Time
   );
 }
 
+// ----------------------------------------------------------------------------- the four quest sets
+/** The four places where a runaway letter hides, as real 3D scenes. Each faces the middle of the island. */
+export function buildQuestSet(tod: TimeOfDay): { group: THREE.Group; signs: Sign[] } {
+  const k = new Kit3D();
+  const signs: Sign[] = [];
+  const face = (id: string) => {
+    const p = SPOTS.find((s) => s.id === id)!;
+    return { x: p.x, z: p.z, rot: Math.atan2(-p.x, -p.z) };
+  };
+
+  // Typo Garden: a planter bed whose sign misspells "Roses"
+  {
+    const f = face("garden");
+    k.at(f.x, f.z, f.rot);
+    k.current = "wood";
+    for (const dz of [-0.8, 0.8]) k.box(0, 0, dz, 3.3, 0.42, 0.12, WOOD);
+    for (const dx of [-1.6, 1.6]) k.box(dx, 0, 0, 0.12, 0.42, 1.72, WOOD);
+    k.box(0, 0, 0, 3.1, 0.34, 1.6, "#6b4a3a", { m: "stone" });
+    k.current = "foliage";
+    for (let i = 0; i < 6; i++) {
+      for (const dz of [-0.4, 0.4]) {
+        const x = -1.25 + i * 0.5;
+        k.ball(x, 0.55 + ((i + (dz > 0 ? 1 : 0)) % 2) * 0.06, dz, 0.17, "#5fb457");
+        k.ball(x, 0.72 + ((i + (dz > 0 ? 1 : 0)) % 2) * 0.06, dz, 0.09, FLOWERS[(i + (dz > 0 ? 1 : 0)) % FLOWERS.length], 0);
+      }
+    }
+    k.current = "wood";
+    k.cyl(2.1, 0, 0.4, 0.04, 0.04, 0.9, "#6b5560", 6);
+    k.box(2.1, 0.62, 0.4, 0.95, 0.36, 0.06, WOOD);
+    const [sx, sz] = toWorld(f, 2.1, 0.44);
+    signs.push({ tex: signTexture("Rosse", 384, 128, "#f5e4c0", INK), pos: [sx, 0.8, sz], rotY: f.rot, w: 0.88, h: 0.3 });
+    k.current = "plaster";
+  }
+
+  // Moving Day: a little house with legs, caught mid-step, beside the packed crates
+  {
+    const f = face("moving");
+    k.at(f.x, f.z, f.rot);
+    k.current = "wood";
+    for (const [dx, dz, r] of [[-0.7, -0.5, 0.35], [0.7, -0.5, -0.35], [-0.7, 0.5, -0.35], [0.7, 0.5, 0.35]] as const) {
+      k.cyl(dx + 0.7, 0.05, dz, 0.07, 0.09, 0.6, "#c68b5c", 6, { rotX: r });
+      k.ball(dx + 0.7, 0.07, dz + r * 0.5, 0.11, "#f6e3c5", 0);
+    }
+    k.current = "plaster";
+    k.box(0.7, 0.62, 0, 1.9, 1.3, 1.6, "#f8c9ba");
+    k.roof(0.7, 1.92, 0, 1.9, 0.85, 2.1, "#c9575f", "#f8c9ba", { rotY: Math.PI / 2 });
+    k.box(0.7, 0.62, 0.8, 0.55, 0.9, 0.08, "#8f5a46", { m: "wood" });
+    k.box(1.35, 1.2, 0.8, 0.45, 0.4, 0.06, CREAM);
+    k.box(1.35, 1.25, 0.84, 0.35, 0.3, 0.05, "#ffffff", { list: "glass" });
+    // the crates
+    k.current = "wood";
+    k.box(-1.5, 0, 0.3, 1.0, 0.8, 0.85, "#d9b07a");
+    k.box(-1.45, 0.8, 0.3, 0.8, 0.6, 0.7, "#e2bb86");
+    k.box(-1.5, 0.4, 0.74, 1.0, 0.07, 0.03, "#f6ecd6");
+    k.box(-1.45, 1.1, 0.66, 0.8, 0.07, 0.03, "#f6ecd6");
+    k.current = "plaster";
+  }
+
+  // Snapped-String Bridge: planks over a small pond, the rope hanging loose in the middle
+  {
+    const f = face("bridge");
+    k.at(f.x, f.z, f.rot);
+    k.current = "water";
+    k.disc(0, 0.06, 0, 2.6, "#6fb8e0", 28);
+    k.current = "stone";
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      k.ball(Math.cos(a) * 2.7, 0.1, Math.sin(a) * 2.7, 0.2 + (i % 3) * 0.05, "#bdb5ad", 0, { sy: 0.7 });
+    }
+    k.current = "wood";
+    for (let i = 0; i < 12; i++) {
+      const x = -2.2 + i * 0.4;
+      if (Math.abs(x) < 0.45) continue; // the gap where the bridge is broken
+      k.box(x, 0.3 + (1 - Math.abs(x) / 2.4) * 0.12, 0, 0.34, 0.07, 1.1, i % 2 ? "#b07a55" : "#9a6b4f");
+    }
+    for (const sx of [-2.3, 2.3]) for (const dz of [-0.6, 0.6]) k.cyl(sx, 0, dz, 0.05, 0.06, 0.95, "#6b4a3a", 6);
+    k.current = "cloth";
+    for (const dz of [-0.6, 0.6]) {
+      k.box(-1.5, 0.82, dz, 1.6, 0.035, 0.035, "#e9c46a", { rotZ: 0.1 }); // the rope, dangling
+      k.box(1.5, 0.82, dz, 1.6, 0.035, 0.035, "#e9c46a", { rotZ: -0.1 });
+    }
+    k.current = "plaster";
+  }
+
+  // The Empty Cushion: a window seat with nobody on it
+  {
+    const f = face("cushion");
+    k.at(f.x, f.z, f.rot);
+    k.current = "wood";
+    k.box(0, 0, 0, 2.1, 0.5, 0.8, "#fff7e6");
+    k.box(0, 0.5, -0.4, 2.1, 1.4, 0.1, WOOD);
+    k.box(0, 0.7, -0.34, 1.7, 1.0, 0.06, "#ffffff", { list: "glass" });
+    k.box(0, 0.7, -0.3, 0.05, 1.0, 0.05, CREAM);
+    k.current = "plaster";
+    k.ball(0.1, 0.62, 0.02, 0.5, "#d9778c", 1, { sx: 1.25, sy: 0.32, sz: 0.85 }); // the plump cushion
+    k.ball(-0.75, 0.82, -0.2, 0.22, "#f6a6c1", 1, { sx: 1, sy: 0.9, sz: 0.5 });
+    k.current = "metal";
+    k.cyl(0.85, 0.5, 0.2, 0.09, 0.07, 0.14, "#ffffff", 12); // a mug, still warm
+    k.current = "plaster";
+  }
+
+  k.at(0, 0, 0);
+  return { group: k.finish(GLASS[tod], GLOW[tod]), signs };
+}
+
 // ----------------------------------------------------------------------------- meadow
 /** 900 tapered grass blades and 140 wildflowers: two instanced meshes, swaying in the breeze. */
 function Meadow({ colliders, lotZ, seed }: { colliders: Collider[]; lotZ: number; seed: number }) {
@@ -664,6 +769,18 @@ function Breeze({ reduced }: { reduced: boolean }) {
 export default function SolidWorld({ layout, tod, reduced = false }: { layout: PaperLayout; tod: TimeOfDay; reduced?: boolean }) {
   const built = useMemo(() => buildNeighbourhood(layout, tod), [layout, tod]);
 
+  const quest = useMemo(() => buildQuestSet(tod), [tod]);
+  useEffect(
+    () => () => {
+      quest.group.traverse((o) => {
+        const m = o as THREE.Mesh;
+        m.geometry?.dispose();
+      });
+      quest.signs.forEach((s) => s.tex.dispose());
+    },
+    [quest],
+  );
+
   // the visitor and Mochi cannot walk through what stands here
   const props = useMemo<Collider[]>(() => {
     const at = (id: string) => SPOTS.find((p) => p.id === id)!;
@@ -672,11 +789,11 @@ export default function SolidWorld({ layout, tod, reduced = false }: { layout: P
     const b = at("bridge");
     const c = at("cushion");
     return [
-      { kind: "circle", x: g.x, z: g.z, r: 1.0 },
-      { kind: "circle", x: m.x + 0.7, z: m.z, r: 0.9 },
-      { kind: "circle", x: m.x - 1.5, z: m.z + 0.3, r: 0.6 },
-      { kind: "box", x: b.x, z: b.z, hw: 2.3, hd: 0.35 },
-      { kind: "box", x: c.x, z: c.z, hw: 1.4, hd: 0.35 },
+      { kind: "circle", x: g.x, z: g.z, r: 1.5 },
+      { kind: "circle", x: m.x + 0.5, z: m.z - 0.2, r: 1.0 },
+      { kind: "circle", x: m.x - 1.6, z: m.z + 0.5, r: 0.7 },
+      { kind: "circle", x: b.x, z: b.z, r: 1.6 },
+      { kind: "circle", x: c.x, z: c.z, r: 1.2 },
     ];
   }, []);
   useEffect(() => {
@@ -701,7 +818,8 @@ export default function SolidWorld({ layout, tod, reduced = false }: { layout: P
   return (
     <>
       <primitive object={built.group} />
-      {built.signs.map((s, i) => (
+      <primitive object={quest.group} />
+      {[...built.signs, ...quest.signs].map((s, i) => (
         <mesh key={i} position={s.pos} rotation={[0, s.rotY, 0]}>
           <planeGeometry args={[s.w, s.h]} />
           <meshBasicMaterial toneMapped={false} map={s.tex} color={night ? "#a8acd6" : "#ffffff"} />

@@ -16,14 +16,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MutableRefObject } from "react";
 import * as THREE from "three";
 import FirstPerson from "../lib/FirstPerson";
+import { getColliders } from "../lib/colliders";
 import type { TouchInput } from "../lib/FirstPerson";
 import { SPOTS, getQuest, setLotZ, setNear, setNearLamp } from "../lib/quest";
 import type { SpotId } from "../lib/quest";
 import { catFromSeed, mulberry32, normalizePath } from "../lib/seed";
-import { composeCatFromSeed } from "../lib/catkit/composeCat";
-import { loadKit } from "./kit";
-import type { Kit, SpriteTex } from "./kit";
-import { Mochi, PaperLot, PaperWorld, setTint } from "./Paper";
+import type { SpriteTex } from "./kit";
+import { PaperLot, PaperWorld, setTint } from "./Paper";
+import { Envelope3D, Mochi3D } from "./Characters";
 import SolidWorld from "./Solid";
 import Sky, { SKY_PAL, horizonOf } from "./Sky";
 import type { TimeOfDay } from "../lib/visits";
@@ -515,22 +515,6 @@ function World({ path, reduced, tod }: { path: string; reduced: boolean; tod: Ti
     [ramp],
   );
 
-  // Jemin's art loads in the background; until it is ready (or if it fails) the primitives stay.
-  const [kit, setKit] = useState<Kit | null>(null);
-  // Jemin's pieces are already shaded by hand (hatching, charcoal edge), so the
-  // toon ramp only needs a gentle step: brighter than the primitives' ramp.
-  const paperRamp = useMemo(() => toonRamp([185, 212, 238, 255]), []);
-  useEffect(() => {
-    let live = true;
-    loadKit(paperRamp)
-      .then((k) => live && setKit(k))
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [paperRamp]);
-  const catSvg = useMemo(() => composeCatFromSeed(path), [path]);
-
   const layout = useMemo(() => {
     const info = normalizePath(path);
     const rnd = mulberry32(info.seed);
@@ -568,12 +552,12 @@ function World({ path, reduced, tod }: { path: string; reduced: boolean; tod: Ti
         <cylinderGeometry args={[RADIUS, RADIUS, 1.2, 40]} />
       </mesh>
       <SolidWorld layout={layout} tod={tod} reduced={reduced} />
-      <PaperLot z={layout.lotZ} catSvg={catSvg} reduced={reduced} tod={tod} />
-      {kit && <PaperWorld kit={kit} layout={layout} tod={tod} reduced={reduced} />}
+      <PaperLot z={layout.lotZ} fur={layout.cat.fur} reduced={reduced} tod={tod} />
+      <PaperWorld layout={layout} tod={tod} reduced={reduced} />
       {SPOTS.map((s) => (
-        <Envelope key={s.letter} x={s.x} z={s.z} letter={s.letter} reduced={reduced} art={kit?.sprite[`letter-${s.letter.toLowerCase()}` as "letter-h"]} />
+        <Envelope3D key={s.letter} x={s.x} z={s.z} letter={s.letter} reduced={reduced} />
       ))}
-      {kit && <Mochi kit={kit} reduced={reduced} />}
+      <Mochi3D reduced={reduced} />
       <Confetti reduced={reduced} />
       <Proximity />
     </>
@@ -583,7 +567,7 @@ function World({ path, reduced, tod }: { path: string; reduced: boolean; tod: Ti
 function Stats() {
   // lets tests (and curious judges) read the draw-call count from the canvas
   useFrame(({ gl, clock, scene, camera }) => {
-    if (typeof location !== "undefined" && location.search.includes("debug")) (window as unknown as { __kk?: unknown }).__kk = { scene, camera };
+    if (typeof location !== "undefined" && location.search.includes("debug")) (window as unknown as { __kk?: unknown }).__kk = { scene, camera, colliders: getColliders() };
     if (Math.floor(clock.elapsedTime * 2) % 2 === 0) gl.domElement.dataset.calls = String(gl.info.render.calls);
   });
   return null;
