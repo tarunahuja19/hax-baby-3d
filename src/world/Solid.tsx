@@ -95,7 +95,7 @@ function doorAt(k: Kit3D, x: number, z: number, color: string, h = 1.4) {
   k.box(x, 0, z, 1.0, h + 0.1, 0.1, CREAM, { t: false });
   k.box(x, 0, z + 0.04, 0.8, h, 0.1, color, { t: 0.02 });
   k.ball(x + 0.25, h * 0.48, z + 0.12, 0.05, "#f0c24b", 0, { m: "metal" }); // brass knob
-  k.box(x, 0, z + 0.32, 1.25, 0.1, 0.55, "#d9cdb8", { m: "stone" }); // step
+  k.box(x, 0, z + 0.32, 1.25, 0.1, 0.55, "#d9cdb8", { m: "stone", round: 0.03 }); // step
   k.current = prev;
 }
 
@@ -140,7 +140,7 @@ function bench(k: Kit3D, x: number, z: number, rot: number) {
   const prev = k.current;
   k.current = "wood";
   k.at(x, z, rot);
-  k.box(0, 0.42, 0, 1.4, 0.08, 0.46, WOOD, { t: 0.03 });
+  k.box(0, 0.42, 0, 1.4, 0.08, 0.46, WOOD, { round: 0.025 });
   k.box(0, 0.7, -0.2, 1.4, 0.4, 0.06, WOOD, { t: 0.03 });
   k.box(-0.6, 0, 0, 0.08, 0.42, 0.4, "#6b5560", { m: "metal" });
   k.box(0.6, 0, 0, 0.08, 0.42, 0.4, "#6b5560", { m: "metal" });

@@ -12,6 +12,7 @@
 //   glass   - window panes              (glossy, warm inside at sunset and night)
 
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { surfaceMaps } from "../lib/three/surfaceTextures";
 import type { SurfaceKind } from "../lib/three/surfaceTextures";
@@ -21,7 +22,7 @@ export const INK = "#4a2a35";
 export type MatKey = "plaster" | "clay" | "wood" | "metal" | "stone" | "foliage" | "cloth" | "glass" | "water";
 type Frame = { x: number; z: number; rot: number };
 /** `t` is accepted for backwards compatibility (the old ink outline) and ignored. */
-type Opts = { rotY?: number; rotX?: number; rotZ?: number; sx?: number; sy?: number; sz?: number; t?: number | false; list?: "body" | "glass"; m?: MatKey };
+type Opts = { round?: number; rotY?: number; rotX?: number; rotZ?: number; sx?: number; sy?: number; sz?: number; t?: number | false; list?: "body" | "glass"; m?: MatKey };
 
 /** One shared clock for the breeze (seconds; stays 0 under reduced motion). */
 export const wind = { value: 0 };
@@ -51,8 +52,9 @@ export class Kit3D {
   }
 
   private put(geo: THREE.BufferGeometry, color: string | null, lx: number, ly: number, lz: number, o: Opts, m: MatKey, ao = true) {
+    const smoothNormals = geo.userData.smooth === true; // rounded shapes keep their own soft normals
     const g = geo.index ? geo.toNonIndexed() : geo;
-    g.computeVertexNormals(); // flat, faceted shading
+    if (!smoothNormals) g.computeVertexNormals(); // flat, faceted shading
     const f = this.frame;
     const cos = Math.cos(f.rot);
     const sin = Math.sin(f.rot);
@@ -116,7 +118,13 @@ export class Kit3D {
 
   /** A box standing on y = by, centred on (lx, lz). */
   box(lx: number, by: number, lz: number, w: number, h: number, d: number, color: string, o: Opts = {}) {
-    this.put(new THREE.BoxGeometry(w, h, d), color, lx, by + h / 2, lz, o, this.matOf(o));
+    let geo: THREE.BufferGeometry;
+    if (o.round && o.round > 0) {
+      // soft, beveled edges (never wider than a third of the thinnest side)
+      geo = new RoundedBoxGeometry(w, h, d, 2, Math.min(o.round, Math.min(w, h, d) / 3));
+      geo.userData.smooth = true;
+    } else geo = new THREE.BoxGeometry(w, h, d);
+    this.put(geo, color, lx, by + h / 2, lz, o, this.matOf(o));
   }
 
   /** A cylinder (or a cone when rTop is 0) standing on y = by. */

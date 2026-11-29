@@ -25,6 +25,7 @@ import type { SpriteTex } from "./kit";
 import { PaperLot, PaperWorld, setTint } from "./Paper";
 import { Envelope3D, Mochi3D } from "./Characters";
 import SolidWorld from "./Solid";
+import Island from "./Island";
 import Sky, { SKY_PAL, horizonOf } from "./Sky";
 import type { TimeOfDay } from "../lib/visits";
 
@@ -47,6 +48,7 @@ const SKY: Record<TimeOfDay, { bg: string; sky: string; ground: string; hemi: nu
 // where the light comes from: behind the visitor, so faces turned to the street are lit and shadows fall ahead
 const LIGHT_POS: Record<TimeOfDay, [number, number, number]> = { day: [-6, 12, 9], sunset: [-11, 6, 9], night: [6, 10, 7] };
 
+const RIM: Record<TimeOfDay, { c: string; i: number }> = { day: { c: "#cfe0ff", i: 0.8 }, sunset: { c: "#ff9ab8", i: 0.7 }, night: { c: "#8ea2ff", i: 0.6 } };
 const FOG_DENSITY: Record<TimeOfDay, number> = { day: 0.02, sunset: 0.024, night: 0.03 };
 
 /**
@@ -548,9 +550,7 @@ function World({ path, reduced, tod }: { path: string; reduced: boolean; tod: Ti
   return (
     <>
       {/* island: cream top, apricot paper-stack side */}
-      <mesh position={[0, -0.6, 0]} material={[mats.apricot, mats.grass, mats.apricot]} receiveShadow>
-        <cylinderGeometry args={[RADIUS, RADIUS, 1.2, 40]} />
-      </mesh>
+      <Island radius={RADIUS} />
       <SolidWorld layout={layout} tod={tod} reduced={reduced} />
       <PaperLot z={layout.lotZ} fur={layout.cat.fur} reduced={reduced} tod={tod} />
       <PaperWorld layout={layout} tod={tod} reduced={reduced} />
@@ -639,6 +639,8 @@ export default function Scene({ path, reducedMotion, touchRef, onFail, tod = "da
         shadow-bias={-0.0004}
         shadow-normalBias={0.04}
       />
+      {/* a cool light from behind the scene: it picks out edges and gives the shadows some colour */}
+      <directionalLight position={[8, 5, -10]} intensity={RIM[tod].i} color={RIM[tod].c} />
       <World path={path} reduced={reducedMotion} tod={tod} />
       <Stats />
       <FirstPerson touchRef={touchRef} reducedMotion={reducedMotion} radius={RADIUS - 0.5} start={[0, 1.6, 3]} />
