@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Letter } from "../contracts/types";
-import { SPOTS, collect, emitQuest, lightLamp, openDoor, useQuest, walkToLamp, walkToLot, walkToNext, walkToSpot } from "../lib/quest";
+import { SPOTS, collect, emitQuest, goHome, lightLamp, openDoor, useQuest, walkToLamp, walkToLot, walkToNext, walkToSpot } from "../lib/quest";
 import { tr, useLang } from "../lib/i18n";
 
 // HTML layer of the quest: letter tracker, pick-up prompt, "Where next?",
@@ -33,6 +33,7 @@ function Door() {
       if (v >= 1) {
         raf.current = null;
         openDoor();
+        goHome(); // through the door and back to the café
       } else raf.current = requestAnimationFrame(tick);
     };
     raf.current = requestAnimationFrame(tick);
@@ -48,7 +49,7 @@ function Door() {
   if (q.stage === "open") {
     return (
       <div className="quest-door">
-        <a ref={link} className="btn" href="/">
+        <a ref={link} className="btn" href="/" onClick={() => goHome()}>
           {tr("q.through", {}, lang)}
         </a>
       </div>
@@ -65,8 +66,11 @@ function Door() {
         onPointerUp={stop}
         onPointerLeave={stop}
         onPointerCancel={stop}
-        // keyboard / assistive tech: a normal press opens it (no hold needed)
-        onClick={(e) => e.detail === 0 && openDoor()}
+        // a plain click, tap or key press opens the door at once; holding the seal is just the fancy way
+        onClick={() => {
+          openDoor();
+          goHome();
+        }}
       >
         {tr("q.seal", {}, lang)}
       </button>

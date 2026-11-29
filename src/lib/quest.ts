@@ -162,7 +162,7 @@ export function openDoor() {
  * Walk through the door: the screen fades to the café's cream and the real home page loads.
  * (With reduced motion there is no fade, just a very short pause.)
  */
-export function goHome(reduced = false) {
+export function goHome(reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches) {
   if (state.leaving) return;
   set({ leaving: true });
   setTimeout(() => window.location.assign("/"), reduced ? 120 : 900);
@@ -186,5 +186,8 @@ export function walkToSpot(id: SpotId) {
 export function walkToLot() {
   // stand in front of the facade, far enough back that the door, window and
   // cat are all in view, and turn to face the house
-  walkTarget.current = { x: 0, z: state.lotZ + 5.5, r: 0.7, face: { x: 0, z: state.lotZ } };
+  const ready = state.stage === "door" || state.stage === "open";
+  walkTarget.current = ready
+    ? { x: 0.8, z: state.lotZ + 3.3, r: 0.7, face: { x: 0.8, z: state.lotZ } } // at the door: stepping up to it takes you home
+    : { x: 0, z: state.lotZ + 5.5, r: 0.7, face: { x: 0, z: state.lotZ } };
 }
