@@ -25,9 +25,11 @@ function micMessage(e: unknown): string {
 export default function MicButton({
   onText,
   onNote,
+  compact = false,
 }: {
   onText: (text: string) => void;
   onNote: (msg: string) => void;
+  compact?: boolean;
 }) {
   const lang = useLang();
   const [state, setState] = useState<State>("idle");
@@ -110,19 +112,21 @@ export default function MicButton({
   };
 
   if (!supported) return null;
+  const micLabel = tr(state === "recording" ? "mic.stop" : state === "working" ? "mic.working" : "mic.talk", {}, lang);
 
   return (
     <>
       <button
         type="button"
-        className={`${state === "recording" ? "btn mic-on" : "btn secondary"} icon-btn`}
+        className={`${state === "recording" ? "btn mic-on" : "btn secondary"} icon-btn${compact ? " compact" : ""}`}
         aria-pressed={state === "recording"}
         disabled={state === "working"}
+        title={compact ? micLabel : undefined}
         onClick={() => (state === "recording" ? stop() : start())}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`/assets/ui/mic-button${state === "recording" ? "-active" : ""}.svg`} alt="" width={26} height={26} draggable={false} />
-        {tr(state === "recording" ? "mic.stop" : state === "working" ? "mic.working" : "mic.talk", {}, lang)}
+        {compact ? <span className="sr-only">{micLabel}</span> : micLabel}
       </button>
       <span className="sr-only" role="status">
         {state === "recording" ? tr("mic.srRec", {}, lang) : state === "working" ? tr("mic.srWork", {}, lang) : ""}

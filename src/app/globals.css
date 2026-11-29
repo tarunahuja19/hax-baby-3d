@@ -452,10 +452,6 @@ html[lang="ja"] h2 {
   padding: 6px 12px;
   font-size: 0.92rem;
 }
-.dlg .btn {
-  padding: 8px 14px;
-  font-size: 0.95rem;
-}
 .overlay-bar {
   display: flex;
   flex-wrap: wrap;
@@ -605,56 +601,266 @@ html[lang="ja"] h2 {
   pointer-events: auto;
 }
 
-/* captions + conversation panel under the 3D view */
+/* ------------------------------------------------------------------
+   Full-screen world: the 3D view fills the window; the top buttons, the
+   letter tracker, the walk button and Mochi (the cat assistant) float over it.
+   ------------------------------------------------------------------ */
+.overlay.world {
+  background: #000;
+}
+.overlay.world .overlay-canvas {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+}
+.overlay.world .overlay-bar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 6;
+  max-width: calc(100% - 190px);
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  pointer-events: none;
+}
+.overlay.world .overlay-bar .btn {
+  pointer-events: auto;
+  min-height: 34px;
+  padding: 4px 12px;
+  font-size: 0.82rem;
+  background: rgba(255, 241, 203, 0.82);
+  color: var(--ink);
+  border-width: 2px;
+  backdrop-filter: blur(4px);
+}
+.overlay.world .overlay-bar .btn:first-child {
+  background: rgba(89, 42, 53, 0.86);
+  color: var(--paper);
+}
+.overlay.world .quest-tag {
+  top: 8px;
+  left: 8px;
+}
+.overlay.world .quest-tag li {
+  width: 30px;
+  height: 38px;
+  font-size: 1.1rem;
+  background: rgba(255, 241, 203, 0.85);
+  border-width: 2px;
+}
+.overlay.world .quest-door {
+  top: 70px;
+}
+/* walk + "Where next?" sit on the right, above the assistant on a phone */
+.overlay.world .overlay-hud {
+  left: auto;
+  right: 12px;
+  bottom: calc(var(--dlg-h, 130px) + 20px);
+  justify-content: flex-end;
+}
+.overlay.world .overlay-hud .btn {
+  min-width: 118px;
+  min-height: 46px;
+  background: rgba(89, 42, 53, 0.88);
+}
+.overlay.world .quest-actions {
+  left: auto;
+  right: 12px;
+  bottom: calc(var(--dlg-h, 130px) + 76px);
+  align-items: flex-end;
+}
+.overlay.world .quest-actions .btn {
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: 0.9rem;
+  background: rgba(255, 241, 203, 0.88);
+}
+.overlay.world .quest-actions .btn:not(.secondary) {
+  background: var(--ink);
+  color: var(--paper);
+}
+.overlay.world .quest-note {
+  max-width: 260px;
+  font-size: 0.85rem;
+  background: rgba(255, 241, 203, 0.88);
+}
+@media (min-width: 640px) {
+  .overlay.world .overlay-bar {
+    max-width: calc(100% - 220px);
+  }
+  .overlay.world .overlay-hud {
+    bottom: 16px;
+  }
+  .overlay.world .quest-actions {
+    bottom: 76px;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Mochi, the cat assistant: a small floating widget (bottom left on a big
+   screen, full width at the bottom of a phone). The caption bubble is
+   translucent so the world shows through.
+   ------------------------------------------------------------------ */
 .dlg {
-  flex: 0 0 auto;
-  max-height: 42vh;
-  overflow: auto;
-  background: var(--paper);
-  border-top: 2.5px solid var(--ink);
-  padding: 10px 12px 14px;
+  position: absolute;
+  z-index: 5;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
+  pointer-events: none; /* only the pieces below catch the pointer, so you can still drag to look */
+  max-height: calc(100% - 60px);
 }
-.dlg > * {
-  flex-shrink: 0; /* never squash the caption or buttons; the panel scrolls instead */
+.dlg > *,
+.dlg-top > * {
+  pointer-events: auto;
+}
+.dlg-top {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+.dlg-face {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  padding: 2px;
+  border-radius: 50%;
+  border: 2.5px solid var(--ink);
+  background: rgba(255, 241, 203, 0.9);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.dlg-face img {
+  display: block;
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+}
+.dlg-face:focus-visible,
+.dlg-gear:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.dlg.talking .dlg-face {
+  animation: face-bob 0.5s ease-in-out infinite alternate;
+}
+@keyframes face-bob {
+  to {
+    transform: translateY(-3px);
+  }
 }
 .dlg-caption {
-  background: var(--apricot);
-  border: 2.5px solid var(--ink);
-  border-radius: 12px;
-  padding: 10px 12px;
-  min-height: 3.2em;
-  font-size: clamp(18px, 2.4vw + 8px, 26px);
+  position: relative;
+  min-width: 0;
+  background: rgba(255, 241, 203, 0.8);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 2px solid rgba(89, 42, 53, 0.7);
+  border-radius: 16px 16px 16px 4px;
+  padding: 8px 12px;
+  min-height: 2.6em;
+  font-size: clamp(15px, 1.1vw + 11px, 19px);
   line-height: 1.35;
+  color: var(--ink);
   max-width: 44ch;
+}
+.dlg-chips {
+  gap: 4px;
 }
 .dlg-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
+}
+.dlg-chips .btn {
+  min-height: 32px;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  background: rgba(255, 241, 203, 0.88);
+}
+.dlg-chips .btn:not(.secondary) {
+  background: var(--ink);
+  color: var(--paper);
 }
 .dlg-form {
   display: flex;
-  gap: 8px;
+  gap: 6px;
+  align-items: center;
+}
+.dlg-form .btn {
+  min-width: 0;
+  min-height: 40px;
+  padding: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  justify-content: center;
+  background: rgba(255, 241, 203, 0.88);
+}
+.dlg-form .btn.mic-on {
+  background: var(--wax);
+}
+.dlg-form .btn.icon-btn img {
+  width: 28px;
+  height: 28px;
+}
+.dlg-form .dlg-send {
+  background: var(--ink);
+  color: var(--paper);
+}
+.dlg-gear.on {
+  background: var(--ink);
+  color: var(--paper);
 }
 .dlg-input {
   flex: 1;
   min-width: 0;
-  min-height: 44px;
-  padding: 8px 12px;
+  min-height: 40px;
+  padding: 6px 14px;
   font: inherit;
+  font-size: 0.95rem;
   color: var(--ink);
-  background: #fff;
-  border: 2.5px solid var(--ink);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(4px);
+  border: 2px solid rgba(89, 42, 53, 0.75);
   border-radius: 999px;
 }
 .dlg-input:focus-visible,
 .dlg-chat select:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
+}
+.dlg-status {
+  align-self: flex-start;
+  background: rgba(255, 241, 203, 0.86);
+  border-radius: 10px;
+  padding: 4px 10px;
+}
+.dlg-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: auto;
+  max-height: 55vh;
+  padding: 10px 12px;
+  background: rgba(255, 241, 203, 0.95);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  max-width: 440px;
+}
+.dlg-settings .btn {
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: 0.88rem;
 }
 .dlg-chat {
   display: inline-flex;
@@ -670,30 +876,37 @@ html[lang="ja"] h2 {
   clip: rect(0, 0, 0, 0);
 }
 .dlg-chat select {
-  min-height: 44px;
+  min-height: 36px;
   font: inherit;
+  font-size: 0.88rem;
   color: var(--ink);
   background: var(--paper);
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--ink);
   border-radius: 999px;
-  padding: 4px 10px;
+  padding: 2px 10px;
 }
 .dlg-note {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   line-height: 1.4;
+  color: var(--ink);
 }
 .dlg-check {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 44px;
+  min-height: 40px;
   font-weight: 700;
 }
 .dlg-check input {
   width: 24px;
   height: 24px;
   accent-color: var(--ink);
+}
+.dlg-privacy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .btn.mic-on {
   background: var(--wax);
@@ -708,11 +921,28 @@ html[lang="ja"] h2 {
 .dlg-log summary {
   cursor: pointer;
   min-height: 24px;
+  font-size: 0.9rem;
 }
 .dlg-log ol {
   margin: 8px 0 0;
   padding-left: 1.2em;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
+}
+.dlg.min .dlg-caption {
+  opacity: 0.9;
+}
+@media (min-width: 640px) {
+  .dlg {
+    right: auto;
+    left: 12px;
+    bottom: 12px;
+    width: min(440px, calc(100% - 24px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dlg.talking .dlg-face {
+    animation: none;
+  }
 }
 
 .story {

@@ -140,7 +140,7 @@ export default function CafeLoader() {
       {caps.calm && caps.webgl && <p>{tr("card.calm", {}, lang)}</p>}
 
       {mode !== "card" && (
-        <div className="overlay" role="region" aria-label={mode === "world" ? tr("w.region", {}, lang) : tr("s.aria", {}, lang)}>
+        <div className={`overlay${mode === "world" ? " world" : ""}`} role="region" aria-label={mode === "world" ? tr("w.region", {}, lang) : tr("s.aria", {}, lang)}>
           <div className="overlay-bar">
             <a className="btn" href="/">
               {tr("card.back", {}, lang)}
