@@ -2,7 +2,9 @@
 // Everything it says is available in English, हिन्दी and 日本語 (see i18n.js).
 import { SECTIONS, guess, search } from './routes.js';
 import { catFromPath } from './catgen.js';
-import { play, setSound, soundOn } from './audio.js';
+import { play, setSound, soundOn, tone } from './audio.js';
+import { treatGame, yarnToy } from './play.js';
+import { corkboard } from './board.js';
 import { T, describe, getLang, homeLine, homeName, initLang, placeTitle, setLang } from './i18n.js';
 
 const $ = s => document.querySelector(s);
@@ -20,6 +22,7 @@ function bubble(msg) {
   b.textContent = msg; b.classList.add('show');
   clearTimeout(bubbleTimer); bubbleTimer = setTimeout(() => b.classList.remove('show'), 2400);
 }
+const burstXY = (x, y, kind, n) => window.kkFx?.burst(x, y, kind, n);
 function burstAt(el, kind, n) {
   const r = el.getBoundingClientRect();
   window.kkFx?.burst(r.left + r.width / 2, r.top + r.height / 2, kind, n);
@@ -39,6 +42,7 @@ const best = guess(path);
 document.documentElement.classList.toggle('night', night);
 
 let awake = false; // Mochi has been woken
+let board = null; // the corkboard (made once the page text exists)
 
 // --- Text: every word on the page, in the chosen language ------------------------------------------
 const KEYS = { '/': 'home', '/menu': 'menu', '/cats': 'cats', '/visit': 'visit' };
@@ -52,17 +56,6 @@ function renderRoutes() {
     a.innerHTML = `<img src="${esc(r.stamp)}" alt=""><span>${esc(r.label)}</span><small>${esc(r.blurb)}</small>`;
     stamps.appendChild(a);
   }
-}
-function renderPunch() {
-  const punch = $('#punch-slots');
-  punch.innerHTML = '';
-  for (let i = 0; i < 5; i++) {
-    const li = document.createElement('li'); li.className = 'slot' + (i < Math.min(visits, 5) ? ' stamped' : '');
-    li.innerHTML = i < visits ? '<img src="/assets/mail/paw-stamp.svg" alt="">' : '';
-    punch.appendChild(li);
-  }
-  punch.setAttribute('aria-label', T('punch.aria', { n: Math.min(visits, 5) }));
-  $('#punch-msg').textContent = visits === 1 ? T('punch.m1') : visits === 2 ? T('punch.m2') : visits < 5 ? T('punch.m3') : T('punch.m5');
 }
 function paintSound() {
   const snd = $('#sound');
@@ -84,6 +77,7 @@ function renderText() {
   $('#hot-mochi').setAttribute('aria-label', T(awake ? 'hot.mochiAgain' : 'hot.mochi'));
   for (const k of EXTRA) hot[k]?.setAttribute('aria-label', T('hot.' + k));
   paintFinds();
+  board?.render();
 
   // the postcard
   $('#pc-title').textContent = T('pc.title', { name: cat.name });
@@ -95,7 +89,6 @@ function renderText() {
   $('#pc-try').textContent = best && best.u !== '/' ? T('pc.try1', { t: placeTitle(best) }) : T('pc.try0');
   $('#flip').textContent = $('#postcard-card').classList.contains('show-front') ? T('pc.flip') : T('pc.front');
   renderRoutes();
-  renderPunch();
   paintSound();
   $('#search').dispatchEvent(new Event('input')); // refresh results and their status line
 }
@@ -109,7 +102,6 @@ if (history.length > 1 && document.referrer && new URL(document.referrer).origin
 // Remember every cat met on this device (for the parade).
 const met = store.get('kk-cats', []);
 if (!met.some(c => c.key === cat.key)) { met.push({ key: cat.key, name: cat.name }); store.set('kk-cats', met.slice(-12)); }
-if (visits >= 3) $('#punch').classList.add('regular');
 
 // --- Postcard: flip, and the address line is a search box ----------------------------------------------
 $('#flip').addEventListener('click', () => {
@@ -142,7 +134,7 @@ for (const b of langBox.querySelectorAll('.lang')) {
 let scene = null, opened = false, rings = 0;
 const stageEl = $('#stage');
 const hot = { mochi: $('#hot-mochi'), bell: $('#hot-bell'), envelope: $('#hot-letter') };
-const EXTRA = ['window', 'kettle', 'statue', 'cake', 'display'];
+const EXTRA = ['window', 'kettle', 'statue', 'cake', 'display', 'cups'];
 for (const k of EXTRA) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'hot'; b.id = 'hot-' + k;
   stageEl.appendChild(b); hot[k] = b;
@@ -159,8 +151,8 @@ function place(rects) {
 }
 
 // Counter finds: a little collection game. Touch everything and Mochi calls the parade.
-const FINDS = ['mochi', 'bell', 'letter', 'kettle', 'statue', 'cake', 'display', 'window'];
-const FIND_COLORS = ['#ff8fa8', '#ffb86b', '#ffd95e', '#8fe3b0', '#7fd0ff', '#b79cff', '#ff9ee0', '#ff7f6e'];
+const FINDS = ['mochi', 'bell', 'letter', 'kettle', 'statue', 'cake', 'display', 'window', 'cups', 'yarn', 'board'];
+const FIND_COLORS = ['#ff8fa8', '#ffb86b', '#ffd95e', '#8fe3b0', '#7fd0ff', '#b79cff', '#ff9ee0', '#ff7f6e', '#a0e86f', '#ff9a3c', '#58c4dd'];
 const found = new Set(store.get('kk-finds', []).filter(k => FINDS.includes(k)));
 function paintFinds() {
   const box = $('#finds'); if (!box) return;
@@ -237,7 +229,6 @@ const TOUCH = {
   kettle: { line: () => T('bub.kettle'), fx: ['steam', 7], snd: ['ding', .3] },
   statue: { line: () => T(Math.random() < .5 ? 'bub.statue1' : 'bub.statue2'), fx: ['sparkle', 8], snd: ['thunk', .4] },
   cake: { line: () => T(Math.random() < .5 ? 'bub.cake' : 'bub.cake2'), fx: ['hearts', 8], snd: ['purr', .3] },
-  display: { line: () => T('bub.display'), fx: ['mix', 9], snd: ['rustle', .4] },
 };
 for (const k of Object.keys(TOUCH)) {
   hot[k].addEventListener('click', () => {
@@ -245,11 +236,25 @@ for (const k of Object.keys(TOUCH)) {
     find(k); bubble(msg); say(msg); burstAt(hot[k], t.fx[0], t.fx[1]); play(t.snd[0], t.snd[1]); scene?.react();
   });
 }
+// The pastry case starts a little game: catch the treats Mochi loves
+let game = null;
+hot.display.addEventListener('click', () => {
+  game ||= treatGame({ stage: stageEl, T, say, bubble, find, burstXY, getScene: () => scene, store, play, reduced });
+  if (game.active) return;
+  burstAt(hot.display, 'mix', 9); play('rustle', .4); game.start();
+});
+// The teacups play a little music-box song, one note per tap
+const SONG = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 880, 783.99];
+let cupNote = 0;
+hot.cups.addEventListener('click', () => {
+  tone(SONG[cupNote++ % SONG.length]); find('cups'); burstAt(hot.cups, 'notes', 5); scene?.react();
+  if (cupNote === 1 || cupNote % 8 === 0) { const m = T(soundOn() ? 'bub.cups' : 'bub.cupsMute'); bubble(m); say(m); }
+});
 function toggleNight() { // the window: day <-> night, live
   night = !night; document.documentElement.classList.toggle('night', night);
   $('#night-line').hidden = !night; scene?.setNight(night); find('window');
   const msg = T(night ? 'bub.win.night' : 'bub.win.day');
-  bubble(msg); say(msg); burstAt(hot.window, 'sparkle', 12); play('chord', .35);
+  bubble(msg); say(msg); burstAt(hot.window, 'sparkle', 12); play('chord', .35); if (night) window.kkFx?.shoot();
 }
 hot.window.addEventListener('click', toggleNight);
 
@@ -288,6 +293,7 @@ function noThreeD() {
 function webglOK() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }
 
 renderText();
+board = corkboard({ T, store, find, say, play, burstXY });
 
 (async () => {
   if (!webglOK()) { noThreeD(); return; }
@@ -297,6 +303,7 @@ renderText();
     scene = await mod.createScene($('#scene'), { night, reduced, name: cat.name, onFrame: place });
     window.__snap = () => mod.snapshotCat(cat.traits, cat.home);
     stageEl.classList.add('ready');
+    yarnToy({ stage: stageEl, T, getScene: () => scene, find, bubble, play, reduced });
     if (reduced) { await scene.pet(); awake = true; hot.envelope.hidden = false; await scene.openLetter(); opened = true; }
     scene.ready.then(() => {
       stageEl.classList.add('loaded');

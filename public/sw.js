@@ -3,11 +3,11 @@
 //  - Online, every request still goes to the network first, so a missing address is still answered with a
 //    real HTTP 404 by the server: this worker never turns a 404 into a 200 for a page that is online.
 //  - Offline, a page it has seen loads from the cache; any other address shows the error page (as a 404).
-const VERSION = 'kk-v3';
+const VERSION = 'kk-v5';
 const SHELL = [
   '/lost.html', '/', '/menu', '/cats', '/visit',
   '/css/site.css', '/css/lost.css', '/css/lost-i18n.css', '/css/fx.css', '/css/pages.css', '/fonts/fonts.css',
-  '/js/lost.js', '/js/fx.js', '/js/i18n.js', '/js/routes.js', '/js/catgen.js', '/js/audio.js', '/js/toon.js', '/js/scene3d.js', '/js/cat3d.js', '/js/walk-launch.js',
+  '/js/lost.js', '/js/fx.js', '/js/play.js', '/js/board.js', '/js/i18n.js', '/js/routes.js', '/js/catgen.js', '/js/audio.js', '/js/toon.js', '/js/scene3d.js', '/js/cat3d.js', '/js/walk-launch.js',
   '/vendor/three/three.module.min.js',
   '/assets/brand/logo-mark.svg', '/assets/ui/sound-off.svg', '/assets/ui/sound-on.svg',
   '/assets/characters/mochi/mochi-asleep-letter.svg', '/assets/characters/mochi/mochi-sitting.svg',
@@ -32,7 +32,8 @@ self.addEventListener('activate', e => {
   })());
 });
 
-const STATIC = /^\/(assets|models|fonts|css|js|vendor)\//;
+const STATIC = /^\/(assets|models|fonts|vendor)\//; // never change under the same name: cache first
+const CODE = /^\/(css|js)\//; // scripts and styles change with every release: network first, so a page and its scripts always match
 
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -57,7 +58,17 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Art, fonts, scripts, models: the cache first, refreshed in the background.
+  // Scripts and styles: the network first, the cache only when offline.
+  if (CODE.test(url.pathname)) {
+    e.respondWith((async () => {
+      const cache = await caches.open(VERSION);
+      try { const res = await fetch(req); if (res.ok) cache.put(req, res.clone()); return res; }
+      catch { return (await cache.match(req)) || Response.error(); }
+    })());
+    return;
+  }
+
+  // Art, fonts, models: the cache first, refreshed in the background.
   if (STATIC.test(url.pathname)) {
     e.respondWith((async () => {
       const cache = await caches.open(VERSION);

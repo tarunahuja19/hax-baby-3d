@@ -32,7 +32,7 @@
 @media (min-width: 900px) {
   .lost { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
   .stage { height: clamp(420px, 70vh, 680px); }
-  .postcard-wrap, .punch { grid-column: 1 / -1; }
+  .postcard-wrap, .board { grid-column: 1 / -1; }
 }
 
 /* Postcard: flip between back (message, routes) and front (the generated cat at home) */
@@ -69,14 +69,6 @@
   .note h1 { margin-right: 64px; } .note-postmark { width: 64px; }
 }
 
-.punch h2 { font-size: 1.3rem; }
-.punch-slots { display: flex; gap: 10px; list-style: none; padding: 0; margin: 0 0 8px; }
-.slot { width: 52px; height: 52px; border: 2.5px dashed var(--wax); border-radius: 50%; display: grid; place-items: center; }
-.slot.stamped { border-style: solid; border-color: var(--ink); background: var(--apricot); }
-.slot img { width: 34px; height: 34px; transform: rotate(-12deg); }
-.slot.stamped:last-of-type img { animation: thunk .4s cubic-bezier(.3, 1.6, .5, 1); }
-@keyframes thunk { from { transform: scale(1.8) rotate(-30deg); opacity: 0; } }
-.punch.regular { background: var(--butter); }
 .tiny { font-size: .9rem; margin: 0; }
 kbd { font: 700 .9em var(--font-body); border: 2px solid var(--ink); border-bottom-width: 3px; border-radius: 6px; padding: 0 5px; background: var(--white); }
 .night body, html.night body { background-color: #f3dfbf; }

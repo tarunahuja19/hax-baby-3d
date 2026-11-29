@@ -201,7 +201,7 @@ export async function createScene(host, { night = false, reduced = false, name =
   }
 
   // More things to touch: fixed points in the room (x, y, z, radius in metres)
-  const SPOTS = { kettle: [-.42, .68, -.78, .13], statue: [-.82, .66, -.82, .1], cake: [-.3, .17, -.32, .15], display: [.66, .17, -.12, .26], window: [.55, .62, -.98, .36] };
+  const SPOTS = { kettle: [-.42, .68, -.78, .13], statue: [-.82, .66, -.82, .1], cake: [-.3, .17, -.32, .15], display: [.66, .17, -.12, .26], cups: [-.68, .07, -.12, .2], window: [.55, .62, -.98, .36] };
   const sv = new THREE.Vector3();
   function rectOfPoint([x, y, z, r]) {
     sv.set(x, y, z);
@@ -211,7 +211,7 @@ export async function createScene(host, { night = false, reduced = false, name =
   }
 
   // Pointer: Mochi's eyes follow, ears flick when the cursor comes close.
-  let px = 0, py = 0, near = false;
+  let px = 0, py = 0, near = false, lookOverride = null; // lookOverride: something else Mochi is watching (the yarn ball)
   addEventListener('pointermove', e => {
     const b = host.getBoundingClientRect(); px = ((e.clientX - b.left) / b.width) * 2 - 1; py = -((e.clientY - b.top) / b.height) * 2 + 1;
     const m = rectOf(mochi.head, .2); const d = Math.hypot(e.clientX - b.left - m.x, e.clientY - b.top - m.y);
@@ -228,7 +228,8 @@ export async function createScene(host, { night = false, reduced = false, name =
     const now = performance.now(), dt = Math.min(clock.getDelta(), .1), t = clock.elapsedTime;
     stepTweens(now);
     if (!visible) return;
-    M.lookX += ((px * .55) - M.lookX) * .08; M.lookY += ((-py * .25) - M.lookY) * .08;
+    const lx = lookOverride ? lookOverride[0] : px, ly = lookOverride ? lookOverride[1] : py;
+    M.lookX += ((lx * .55) - M.lookX) * .12; M.lookY += ((-ly * .25) - M.lookY) * .12;
     mochi.update(t);
     if (bell.userData.ring > 0) { bell.userData.ring -= .03; bell.userData.wobble.rotation.z = Math.sin(t * 40) * .15 * bell.userData.ring; }
     for (const w of walkers) { w.cat.root.position.x += w.speed * dt; w.cat.update(t + w.phase); if (w.cat.root.position.x > 2) { scene.remove(w.cat.root); walkers.delete(w); } }
@@ -268,7 +269,8 @@ export async function createScene(host, { night = false, reduced = false, name =
       card.visible = true; await tween(card.position, { y: .09, z: .05 }, 420, easeOutBack);
     },
     ringBell() { bell.userData.ring = 1; },
-    react() { flick(); }, // Mochi's ear flicks when you touch something else
+    react() { flick(); },
+    lookAt(nx, ny) { lookOverride = nx == null ? null : [nx, ny]; }, // -1..1 across the stage, or null to follow the pointer again // Mochi's ear flicks when you touch something else
     // Window: swap between day and night live (the room, the light and the sky colour)
     setNight(n) {
       scene.remove(room);

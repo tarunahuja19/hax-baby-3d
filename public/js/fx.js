@@ -120,6 +120,12 @@ function paintBg(t) {
     bctx.restore();
   }
 }
+// A shooting star across the sky (at night, and when the window turns to night)
+let shooter = null;
+function shoot() {
+  if (reduced) return;
+  shooter = { x: W * rnd(.45, .95), y: -10, vx: -rnd(380, 520), vy: rnd(240, 320), life: 1.4, age: 0 };
+}
 let last = 0;
 function loop(ms) {
   const t = ms / 1000, dt = Math.min(.05, t - last || .016); last = t;
@@ -129,6 +135,11 @@ function loop(ms) {
       const b = bits[i]; b.y += b.vy * dt * (isNight() ? .5 : 1);
       if (b.y < -30) bits[i] = spawn(false);
     }
+    if (shooter) {
+      shooter.age += dt; shooter.x += shooter.vx * dt; shooter.y += shooter.vy * dt;
+      for (let i = 0; i < 2; i++) sparks.push({ x: shooter.x + rnd(-3, 3), y: shooter.y + rnd(-3, 3), vx: rnd(-10, 10), vy: rnd(-10, 10), g: 0, life: .7, age: 0, kind: Math.random() < .5 ? 'star' : 'dot', r: rnd(3, 6), color: pick(PALETTE), rot: rnd(-1, 1), faint: true });
+      if (shooter.age > shooter.life || shooter.y > H + 20) shooter = null;
+    } else if (isNight() && Math.random() < dt / 22) shoot(); // now and then, at night
     paintBg(t); paintFg(dt);
   }
   requestAnimationFrame(loop);
@@ -181,4 +192,4 @@ if (!reduced) {
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change', () => location.reload());
 }
 // the page (lost.js) uses this to celebrate things you touch; the night flag is read live
-window.kkFx = { burst };
+window.kkFx = { burst, shoot };
