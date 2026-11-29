@@ -1,0 +1,259 @@
+// The error page in three languages: English, हिन्दी, 日本語 ("Lost in three languages").
+// The choice is saved on this device (kk.lang, the same key the 3D game uses); ?lang=hi|ja previews
+// a language without saving it. Everything on the error page reads its words from here.
+
+export const LANGS = [
+  { id: 'en', label: 'EN', name: 'English' },
+  { id: 'hi', label: 'हिन्दी', name: 'हिन्दी' },
+  { id: 'ja', label: '日本語', name: '日本語' },
+];
+
+const KEY = 'kk.lang';
+const ok = l => LANGS.some(x => x.id === l);
+let lang = 'en';
+
+export function initLang() {
+  const q = new URLSearchParams(location.search).get('lang');
+  if (ok(q)) lang = q; // a preview is never saved
+  else { try { const s = localStorage.getItem(KEY); if (ok(s)) lang = s; } catch {} }
+  document.documentElement.lang = lang;
+  return lang;
+}
+export const getLang = () => lang;
+export function setLang(l) {
+  if (!ok(l)) return;
+  lang = l; document.documentElement.lang = l;
+  try { localStorage.setItem(KEY, l); } catch {}
+}
+
+const S = {
+  en: {
+    'skip': 'Skip to the explanation',
+    'nav.aria': 'Main',
+    'nav.home': 'Home', 'nav.menu': 'Menu', 'nav.cats': 'Our Cats', 'nav.visit': 'Visit',
+    'lang.aria': 'Language',
+    'sound.on': 'Sound on', 'sound.off': 'Sound off',
+    'scene.aria': 'The café counter, where Postmaster Mochi sleeps on the mail',
+    'loading': 'Mochi is warming up the oven…',
+    'hot.mochi': 'Pet Mochi, the sleeping postal cat', 'hot.mochiAgain': 'Pet Mochi again',
+    'hot.letter': 'Open the letter', 'hot.bell': 'Ring the counter bell',
+    'back': '→ Back to the café', 'goBack': '← Go back', 'enter': 'Enter cat café →',
+    'kicker': 'Addressee moved · Postage due: 404',
+    'title': "{name}'s page has moved out.",
+    'body': "{She} was adopted! The page you wanted, {path}, isn't here anymore, so our postal cat is sitting on the letter.",
+    'night': 'The café is closed for the night, but the post still gets through.',
+    'guess': 'Maybe you were looking for: ',
+    'controls.aria': 'Things to do at the counter',
+    'chip.pet': 'Pet Mochi', 'chip.open': 'Open the letter', 'chip.bell': 'Ring the bell',
+    'pc.title': 'A postcard from {name}',
+    'pc.caption': 'Greetings from my new home!',
+    'pc.wish': 'Wish you were here!',
+    'pc.love': 'love, {name}, {desc}',
+    'pc.try1': "Looking for the {t}? It's right here →",
+    'pc.try0': 'Looking for something? Try one of these →',
+    'pc.alt': '{name}, {desc}, sitting on a cushion in a {home}.',
+    'pc.flip': 'Turn it over', 'pc.front': 'See the front',
+    'pc.nav': 'Real pages',
+    'pc.home2': 'I have a {home} now and a human who says my name in a silly voice.',
+    'search.label': 'Write a new address…', 'search.ph': 'matcha, cats, hours…',
+    'search.one': '1 address found', 'search.many': '{n} addresses found',
+    'search.none': 'No such address. Try "menu", "cats" or "hours".',
+    'punch.title': 'Lost & Found card',
+    'punch.aria': '{n} of 5 paws stamped',
+    'punch.m1': 'First time lost? Mochi stamped your card.',
+    'punch.m2': 'Back again! Two paws. Mochi opened one eye.',
+    'punch.m3': "You again? You're a regular now. ★ Lost Regular",
+    'punch.m5': 'Five paws! Honorary postal cat. Mochi saves you the sunny stool.',
+    'punch.tiny': 'Kept only on this device. Psst: ring the bell four times, or type 404.',
+    'route.home': 'the café front', 'route.menu': 'drinks & bakes', 'route.cats': 'meet & adopt', 'route.visit': 'hours & booking', 'route.guess': 'best guess',
+    'say.woke': 'Mochi stretches, yawns, and steps off the letter. You can open it now.',
+    'say.purr1': 'Mochi purrs.', 'say.purr2': 'Mochi leans into your hand.', 'say.purr3': 'Purr purr. Mochi approves.',
+    'say.postcard': 'The letter is a postcard from {name}, who was adopted and loves {pos} new home.',
+    'say.ding': 'Ding!', 'say.dingMany': 'Ding! Ding! Something is padding across the counter…',
+    'say.parade1': '1 cat you have met on this device pads across the counter to say hi.',
+    'say.paradeN': '{n} cats you have met on this device pad across the counter to say hi.',
+    'say.wakeFallback': 'Mochi wakes up and steps off the letter.',
+    'parade.note': "Secret parade! Cats you've met: {names}.",
+    'footer.addr': 'Kettle & Kitten · 12 Teapot Lane, Bandra West, Mumbai',
+    'footer.hours': 'Hours',
+    'footer.credits': '3D models: Poly Haven (CC0), restyled. Fonts: Fraunces, Nunito, Caveat (SIL OFL). Built with three.js (MIT).',
+    'doc.title': '{name} moved out · Kettle & Kitten',
+    'sub.he': 'He', 'sub.she': 'She', 'pos.he': 'his', 'pos.she': 'her',
+  },
+  hi: {
+    'skip': 'सीधे समझाने वाले हिस्से पर जाएँ',
+    'nav.aria': 'मुख्य',
+    'nav.home': 'होम', 'nav.menu': 'मेन्यू', 'nav.cats': 'हमारी बिल्लियाँ', 'nav.visit': 'आइए',
+    'lang.aria': 'भाषा',
+    'sound.on': 'आवाज़ चालू', 'sound.off': 'आवाज़ बंद',
+    'scene.aria': 'कैफ़े का काउंटर, जहाँ पोस्टमास्टर मोची चिट्ठियों पर सो रही है',
+    'loading': 'मोची ओवन गरम कर रही है…',
+    'hot.mochi': 'सोई हुई डाकिया बिल्ली मोची को सहलाओ', 'hot.mochiAgain': 'मोची को फिर से सहलाओ',
+    'hot.letter': 'चिट्ठी खोलो', 'hot.bell': 'काउंटर की घंटी बजाओ',
+    'back': '→ कैफ़े में वापस', 'goBack': '← पीछे जाओ', 'enter': 'बिल्ली कैफ़े में आओ →',
+    'kicker': 'पाने वाला चला गया · डाक शुल्क: 404',
+    'title': '{name} का पन्ना कहीं और रहने चला गया।',
+    'body': 'उसे गोद ले लिया गया! तुम जिस पन्ने को ढूँढ रहे थे, {path}, अब यहाँ नहीं है, इसीलिए हमारी डाकिया बिल्ली चिट्ठी पर बैठी है।',
+    'night': 'कैफ़े रात के लिए बंद है, पर डाक फिर भी पहुँच जाती है।',
+    'guess': 'शायद तुम यह ढूँढ रहे थे: ',
+    'controls.aria': 'काउंटर पर करने के काम',
+    'chip.pet': 'मोची को सहलाओ', 'chip.open': 'चिट्ठी खोलो', 'chip.bell': 'घंटी बजाओ',
+    'pc.title': '{name} की ओर से एक पोस्टकार्ड',
+    'pc.caption': 'मेरे नए घर से नमस्ते!',
+    'pc.wish': 'काश तुम यहाँ होते!',
+    'pc.love': 'प्यार सहित, {name}, {desc}',
+    'pc.try1': '{t} ढूँढ रहे हो? वह यहीं है →',
+    'pc.try0': 'कुछ ढूँढ रहे हो? इनमें से कोई आज़माओ →',
+    'pc.alt': '{name}, {desc}, {home} में एक कुशन पर बैठी है।',
+    'pc.flip': 'पलटकर देखो', 'pc.front': 'आगे का हिस्सा देखो',
+    'pc.nav': 'असली पन्ने',
+    'pc.home2': 'अब मेरे पास {home} है, और एक इंसान है जो मेरा नाम मज़ेदार आवाज़ में बुलाता है।',
+    'search.label': 'नया पता लिखो…', 'search.ph': 'मेन्यू, बिल्लियाँ, समय…',
+    'search.one': '1 पता मिला', 'search.many': '{n} पते मिले',
+    'search.none': 'ऐसा कोई पता नहीं। "मेन्यू", "बिल्लियाँ" या "समय" आज़माओ।',
+    'punch.title': 'खोया-पाया कार्ड',
+    'punch.aria': '5 में से {n} पंजे लगे',
+    'punch.m1': 'पहली बार खो गए? मोची ने तुम्हारे कार्ड पर मुहर लगा दी।',
+    'punch.m2': 'फिर आ गए! दो पंजे। मोची ने एक आँख खोली।',
+    'punch.m3': 'फिर तुम? अब तो तुम पक्के मेहमान हो। ★ खोया-पाया नियमित',
+    'punch.m5': 'पाँच पंजे! तुम मानद डाकिया बिल्ली हो। मोची तुम्हारे लिए धूप वाला स्टूल रखती है।',
+    'punch.tiny': 'सिर्फ़ इसी डिवाइस पर रहता है। श्श्श: घंटी चार बार बजाओ, या 404 टाइप करो।',
+    'route.home': 'कैफ़े का सामने का हिस्सा', 'route.menu': 'पेय और बेकरी', 'route.cats': 'मिलो और गोद लो', 'route.visit': 'समय और बुकिंग', 'route.guess': 'सबसे अच्छा अंदाज़ा',
+    'say.woke': 'मोची अँगड़ाई लेती है, जम्हाई लेती है और चिट्ठी से उतर जाती है। अब तुम उसे खोल सकते हो।',
+    'say.purr1': 'मोची गुर्राती है — खुशी से।', 'say.purr2': 'मोची तुम्हारे हाथ से सट जाती है।', 'say.purr3': 'घर्र घर्र। मोची को पसंद आया।',
+    'say.postcard': 'यह चिट्ठी {name} का पोस्टकार्ड है, जिसे गोद लिया गया और जो अपने नए घर से बहुत खुश है।',
+    'say.ding': 'टन!', 'say.dingMany': 'टन! टन! काउंटर पर कोई दबे पाँव चल रहा है…',
+    'say.parade1': 'इस डिवाइस पर मिली 1 बिल्ली काउंटर पर चलकर नमस्ते कहने आती है।',
+    'say.paradeN': 'इस डिवाइस पर मिली {n} बिल्लियाँ काउंटर पर चलकर नमस्ते कहने आती हैं।',
+    'say.wakeFallback': 'मोची जाग जाती है और चिट्ठी से उतर जाती है।',
+    'parade.note': 'गुप्त परेड! तुम्हारी मिली बिल्लियाँ: {names}।',
+    'footer.addr': 'केटल एंड किटन · 12 टीपॉट लेन, बांद्रा वेस्ट, मुंबई',
+    'footer.hours': 'समय',
+    'footer.credits': '3D मॉडल: Poly Haven (CC0), नए रंग-रूप में। फ़ॉन्ट: Fraunces, Nunito, Caveat (SIL OFL)। three.js (MIT) से बना।',
+    'doc.title': '{name} कहीं और चला गया · Kettle & Kitten',
+    'sub.he': 'उसे', 'sub.she': 'उसे', 'pos.he': 'अपने', 'pos.she': 'अपने',
+  },
+  ja: {
+    'skip': 'せつめいへジャンプ',
+    'nav.aria': 'メイン',
+    'nav.home': 'ホーム', 'nav.menu': 'メニュー', 'nav.cats': 'ねこたち', 'nav.visit': 'あそびにきて',
+    'lang.aria': 'ことば',
+    'sound.on': '音あり', 'sound.off': '音なし',
+    'scene.aria': 'カフェのカウンター。ポストマスターのモチが手紙の上でねむっています',
+    'loading': 'モチがオーブンをあたためています…',
+    'hot.mochi': 'ねむっているゆうびんねこ、モチをなでる', 'hot.mochiAgain': 'モチをもう一度なでる',
+    'hot.letter': '手紙をひらく', 'hot.bell': 'カウンターのベルをならす',
+    'back': '→ カフェにもどる', 'goBack': '← もどる', 'enter': 'ねこカフェにはいる →',
+    'kicker': 'あて先、おひっこし · ゆうびん代：404',
+    'title': '{name}のページはおひっこししました。',
+    'body': 'もらわれていきました！さがしていたページ {path} は、もうここにはありません。だから、ゆうびんねこが手紙の上にすわっています。',
+    'night': 'カフェは夜のあいだおやすみですが、おたよりはちゃんととどきます。',
+    'guess': 'もしかして、これをさがしていた？ ',
+    'controls.aria': 'カウンターでできること',
+    'chip.pet': 'モチをなでる', 'chip.open': '手紙をひらく', 'chip.bell': 'ベルをならす',
+    'pc.title': '{name}からのポストカード',
+    'pc.caption': 'あたらしいおうちからこんにちは！',
+    'pc.wish': 'いっしょにいられたらなあ！',
+    'pc.love': 'だいすきをこめて、{name}、{desc}',
+    'pc.try1': '{t}をさがしてる？ここにあるよ →',
+    'pc.try0': 'なにかさがしてる？ これをためしてみて →',
+    'pc.alt': '{name}、{desc}。{home}のクッションにすわっています。',
+    'pc.flip': 'うらがえす', 'pc.front': 'おもてを見る',
+    'pc.nav': 'ほんとうのページ',
+    'pc.home2': 'いまは{home}があって、わたしの名前をへんな声でよんでくれる人がいるよ。',
+    'search.label': 'あたらしいあて先をかく…', 'search.ph': 'メニュー、ねこ、じかん…',
+    'search.one': '1けんみつかりました', 'search.many': '{n}けんみつかりました',
+    'search.none': 'そんなあて先はありません。「メニュー」「ねこ」「じかん」をためしてね。',
+    'punch.title': 'おとしもの・みつけもの カード',
+    'punch.aria': '5つのうち{n}つ、にくきゅうスタンプ',
+    'punch.m1': 'はじめてまいごになった？モチがカードにスタンプをおしたよ。',
+    'punch.m2': 'また来たね！スタンプ2つ。モチが片目をあけたよ。',
+    'punch.m3': 'またあなた？もう常連さんだね。★ まいごの常連',
+    'punch.m5': 'スタンプ5つ！名誉ゆうびんねこ。モチがひなたのスツールをとっておいてくれるよ。',
+    'punch.tiny': 'このたんまつにだけのこります。ひみつ：ベルを4回ならすか、404とうってみて。',
+    'route.home': 'カフェのいりぐち', 'route.menu': 'のみものとパン', 'route.cats': 'あって、むかえよう', 'route.visit': 'じかんとよやく', 'route.guess': 'いちばんのよそう',
+    'say.woke': 'モチはのびをして、あくびをして、手紙からおりました。もう手紙をひらけます。',
+    'say.purr1': 'モチがゴロゴロいっています。', 'say.purr2': 'モチがあなたの手によりかかります。', 'say.purr3': 'ゴロゴロ。モチはごきげん。',
+    'say.postcard': 'この手紙は、もらわれていって、あたらしいおうちが大すきな{name}からのポストカードです。',
+    'say.ding': 'チーン！', 'say.dingMany': 'チーン！チーン！カウンターをだれかがそっと歩いています…',
+    'say.parade1': 'このたんまつで出会った1ぴきのねこが、あいさつにカウンターを歩いてきます。',
+    'say.paradeN': 'このたんまつで出会った{n}ひきのねこが、あいさつにカウンターを歩いてきます。',
+    'say.wakeFallback': 'モチは目をさまして、手紙からおりました。',
+    'parade.note': 'ひみつのパレード！出会ったねこたち：{names}。',
+    'footer.addr': 'ケトル＆キトン · ムンバイ、バンドラ・ウェスト、ティーポット通り12番地',
+    'footer.hours': 'えいぎょうじかん',
+    'footer.credits': '3Dモデル：Poly Haven（CC0）をアレンジ。フォント：Fraunces、Nunito、Caveat（SIL OFL）。three.js（MIT）でつくりました。',
+    'doc.title': '{name}はおひっこし · Kettle & Kitten',
+    'sub.he': '', 'sub.she': '', 'pos.he': '', 'pos.she': '',
+  },
+};
+
+/** A translated string; {placeholders} are filled from vars. Falls back to English, then to the key. */
+export function T(key, vars = {}) {
+  const s = (S[lang] && S[lang][key]) ?? S.en[key] ?? key;
+  return s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
+}
+
+// ---- the adopted cat, in words -------------------------------------------------------------------
+const FUR = {
+  en: { cream: 'cream', white: 'white', ginger: 'ginger', caramel: 'caramel', cocoa: 'cocoa', grey: 'grey', 'blue-grey': 'blue-grey', charcoal: 'charcoal' },
+  hi: { cream: 'क्रीम रंग की', white: 'सफ़ेद', ginger: 'अदरक रंग की', caramel: 'कैरेमल रंग की', cocoa: 'कोको रंग की', grey: 'स्लेटी', 'blue-grey': 'नीली-स्लेटी', charcoal: 'कोयले-सी काली' },
+  ja: { cream: 'クリーム色の', white: '白い', ginger: 'オレンジ色の', caramel: 'キャラメル色の', cocoa: 'ココア色の', grey: 'グレーの', 'blue-grey': '青みがかったグレーの', charcoal: 'チャコール色の' },
+};
+const PAT = {
+  hi: { solid: '', tabby: 'धारीदार', tuxedo: 'टक्सीडो', calico: 'तिरंगी', spots: 'चितकबरी' },
+  ja: { solid: '', tabby: 'とら模様の', tuxedo: 'はちわれの', calico: '三毛の', spots: 'ぶち模様の' },
+};
+const ACC = {
+  hi: { none: '', bow: ', लाल रिबन के साथ', scarf: ', हरे स्कार्फ़ में', bell: ', घंटी वाले पट्टे के साथ', hat: ', छोटी टोपी में' },
+  ja: { none: '', bow: '赤いリボンの', scarf: 'みどりのスカーフの', bell: 'すずの首輪の', hat: '小さな帽子の' },
+};
+
+/** "a ginger tabby cat with a red bow" in the chosen language. */
+export function describe(t) {
+  if (lang === 'hi') return `${t.pattern === 'calico' ? '' : FUR.hi[t.furName] + ' '}${PAT.hi[t.pattern]} बिल्ली${ACC.hi[t.acc]}`.replace(/\s+/g, ' ').trim();
+  if (lang === 'ja') return `${ACC.ja[t.acc]}${t.pattern === 'calico' ? '' : FUR.ja[t.furName]}${PAT.ja[t.pattern]}ねこ`;
+  const acc = { none: '', bow: ' with a red bow', scarf: ' in a little sage scarf', bell: ' with a bell collar', hat: ' in a tiny hat' }[t.acc];
+  const pat = { solid: '', tabby: ' tabby', tuxedo: ' tuxedo', calico: ' calico', spots: ' spotty' }[t.pattern];
+  return `a ${t.pattern === 'calico' ? '' : FUR.en[t.furName]}${pat} cat${acc}`.replace(/\s+/g, ' ');
+}
+
+const HOME_NAME = {
+  hi: { 'sunny window': 'धूप वाली खिड़की', 'cushion fort': 'कुशन का किला', bookshelf: 'किताबों की अलमारी', 'balcony garden': 'बालकनी का बग़ीचा' },
+  ja: { 'sunny window': 'ひなたの窓辺', 'cushion fort': 'クッションのとりで', bookshelf: '本だな', 'balcony garden': 'ベランダの庭' },
+};
+const HOME_LINE = {
+  hi: {
+    'sunny window': 'नए सोफ़े पर दो से चार बजे तक धूप आती है, और मैंने वह सारी धूप अपनी कर ली है।',
+    'cushion fort': 'मेरे नए इंसान ने मेरे लिए कुशनों का किला बनाया है। वही अब मेरा घर है, और वहाँ मेरा ही राज है।',
+    bookshelf: 'यहाँ एक अलमारी है जिसमें बिल्ली के नाप की ठीक एक जगह खाली है। जैसे मेरे लिए ही बनी हो।',
+    'balcony garden': 'हमारी बालकनी में पुदीना और कबूतर हैं। कबूतर मुझे देखते हैं और मैं उन्हें।',
+  },
+  ja: {
+    'sunny window': '新しいソファには2時から4時までお日さまが当たるの。その時間はぜんぶ、わたしのものにしたよ。',
+    'cushion fort': '新しい人がクッションのとりでを作ってくれたの。そこがいまのわたしのおうち。そこでは、わたしがいちばんえらいんだよ。',
+    bookshelf: 'ここの本だなには、ねこサイズのすきまがちょうど1つあるの。わたしのために空いていたみたい。',
+    'balcony garden': 'ベランダにはミントとハトがいるよ。わたしはハトを見て、ハトもわたしを見かえすの。',
+  },
+};
+export const homeName = h => (lang === 'en' ? h.id : HOME_NAME[lang][h.id] ?? h.id);
+export const homeLine = h => (lang === 'en' ? h.line : HOME_LINE[lang][h.id] ?? h.line);
+
+// ---- places the search can find, with their names in each language --------------------------------
+const PLACE_NAME = {
+  hi: {
+    '/': 'होम', '/menu': 'मेन्यू', '/menu#matcha-latte': 'मैचा लाटे', '/menu#chai': 'मसाला चाय', '/menu#coffee': 'फ़्लैट व्हाइट', '/menu#hot-chocolate': 'हॉट चॉकलेट',
+    '/menu#bakery': 'बेकरी काउंटर', '/menu#croissant': 'बटर क्रोसां', '/menu#cinnamon-swirl': 'दालचीनी स्विरल', '/menu#melon-pan': 'मेलन पैन', '/menu#cookies': 'बिल्ली-कान कुकीज़',
+    '/menu#cake': 'स्ट्रॉबेरी शॉर्टकेक', '/menu#carrot-cake': 'गाजर केक', '/menu#sourdough': 'सावरडो ब्रेड', '/cats': 'हमारी बिल्लियाँ', '/cats#adopt': 'बिल्ली गोद लो',
+    '/cats#pepper': 'पेपर (टक्सीडो)', '/cats#sage': 'सेज (स्लेटी धारीदार)', '/cats#marmalade': 'मार्मलेड (अदरक)', '/cats#clover': 'क्लोवर (कैलिको)', '/cats#bao': 'बाओ (कलरपॉइंट)', '/cats#earl-grey': 'अर्ल ग्रे (नीली-स्लेटी)',
+    '/visit': 'आइए', '/visit#hours': 'खुलने का समय', '/visit#book': 'टेबल बुक करो',
+  },
+  ja: {
+    '/': 'ホーム', '/menu': 'メニュー', '/menu#matcha-latte': '抹茶ラテ', '/menu#chai': 'マサラチャイ', '/menu#coffee': 'フラットホワイト', '/menu#hot-chocolate': 'ホットチョコレート',
+    '/menu#bakery': 'ベーカリーカウンター', '/menu#croissant': 'バタークロワッサン', '/menu#cinnamon-swirl': 'シナモンロール', '/menu#melon-pan': 'メロンパン', '/menu#cookies': 'ねこ耳クッキー',
+    '/menu#cake': 'いちごのショートケーキ', '/menu#carrot-cake': 'キャロットケーキ', '/menu#sourdough': 'サワードウ', '/cats': 'ねこたち', '/cats#adopt': 'ねこをむかえる',
+    '/cats#pepper': 'ペッパー（はちわれ）', '/cats#sage': 'セージ（グレーのとら）', '/cats#marmalade': 'マーマレード（茶トラ）', '/cats#clover': 'クローバー（三毛）', '/cats#bao': 'バオ（シャム系）', '/cats#earl-grey': 'アールグレイ（青みグレー）',
+    '/visit': 'あそびにきて', '/visit#hours': 'えいぎょうじかん', '/visit#book': 'テーブルをよやくする',
+  },
+};
+export const placeTitle = p => (lang === 'en' ? p.t : PLACE_NAME[lang][p.u] ?? p.t);

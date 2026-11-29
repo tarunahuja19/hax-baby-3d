@@ -8,8 +8,8 @@ export const SECTIONS = [
 
 // Searchable destinations (title, url, words people type).
 export const PLACES = [
-  { t: 'Home', u: '/', k: 'home index cafe front start welcome kettle kitten' },
-  { t: 'Menu', u: '/menu', k: 'menu food drinks eat order prices' },
+  { t: 'Home', u: '/', k: 'home index cafe front start welcome kettle kitten होम घर शुरू ホーム' },
+  { t: 'Menu', u: '/menu', k: 'menu food drinks eat order prices मेन्यू मेनू खाना पीना ऑर्डर メニュー のみもの たべもの ごはん' },
   { t: 'Matcha Latte', u: '/menu#matcha-latte', k: 'matcha macha latte green tea' },
   { t: 'Masala Chai', u: '/menu#chai', k: 'chai tea masala kulhad spice' },
   { t: 'Flat White', u: '/menu#coffee', k: 'coffee flat white espresso latte cappuccino americano' },
@@ -22,20 +22,20 @@ export const PLACES = [
   { t: 'Strawberry Shortcake', u: '/menu#cake', k: 'cake shortcake strawberry slice dessert' },
   { t: 'Carrot Cake', u: '/menu#carrot-cake', k: 'carrot cake walnut' },
   { t: 'Sourdough Loaf', u: '/menu#sourdough', k: 'sourdough loaf bread' },
-  { t: 'Our Cats', u: '/cats', k: 'cats cat kitten kittens adopt adoption meet residents' },
-  { t: 'Adopt a cat', u: '/cats#adopt', k: 'adopt adoption apply home rehome' },
+  { t: 'Our Cats', u: '/cats', k: 'cats cat kitten kittens adopt adoption meet residents बिल्ली बिल्लियाँ बिल्लियां कैट गोद अपनाना ねこ ネコ 猫 ようし' },
+  { t: 'Adopt a cat', u: '/cats#adopt', k: 'adopt adoption apply home rehome गोद अपनाना ようし むかえる' },
   { t: 'Pepper (tuxedo)', u: '/cats#pepper', k: 'pepper tuxedo' },
   { t: 'Sage (grey tabby)', u: '/cats#sage', k: 'sage grey tabby' },
   { t: 'Marmalade (ginger)', u: '/cats#marmalade', k: 'marmalade ginger orange' },
   { t: 'Clover (calico)', u: '/cats#clover', k: 'clover calico' },
   { t: 'Bao (colourpoint)', u: '/cats#bao', k: 'bao colourpoint siamese' },
   { t: 'Earl Grey (blue-grey)', u: '/cats#earl-grey', k: 'earl grey blue grumpy' },
-  { t: 'Visit us', u: '/visit', k: 'visit find location address map directions contact' },
-  { t: 'Opening hours', u: '/visit#hours', k: 'hours open opening times closed when' },
-  { t: 'Book a table', u: '/visit#book', k: 'book booking reserve reservation table' },
+  { t: 'Visit us', u: '/visit', k: 'visit find location address map directions contact आइए पता मिलने संपर्क ほうもん あそびにきて ばしょ アクセス' },
+  { t: 'Opening hours', u: '/visit#hours', k: 'hours open opening times closed when समय खुलने घंटे えいぎょう じかん' },
+  { t: 'Book a table', u: '/visit#book', k: 'book booking reserve reservation table बुक बुकिंग टेबल よやく' },
 ];
 
-const norm = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, ' ').trim();
+const norm = s => s.toLowerCase().normalize('NFKD').replace(/([a-z])\p{M}+/gu, '$1').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 
 export function lev(a, b) {
   if (a === b) return 0;

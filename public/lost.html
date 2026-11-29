@@ -14,19 +14,25 @@
   <link rel="preload" href="/fonts/caveat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/site.css">
   <link rel="stylesheet" href="/css/lost.css">
+  <link rel="stylesheet" href="/css/lost-i18n.css">
   <link rel="modulepreload" href="/vendor/three/three.module.min.js">
   <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.min.js" } }</script>
 </head>
 <body>
-  <a class="skip" href="#note">Skip to the explanation</a>
+  <a class="skip" href="#note" data-i18n="skip">Skip to the explanation</a>
   <header class="site-header">
     <a class="brand" href="/"><img src="/assets/brand/logo-mark.svg" alt="" width="44" height="44">Kettle &amp; Kitten</a>
-    <nav aria-label="Main">
+    <nav aria-label="Main" data-i18n-aria="nav.aria">
       <ul class="stamps">
-        <li><a class="stamp" href="/">Home</a></li>
-        <li><a class="stamp" href="/menu">Menu</a></li>
-        <li><a class="stamp" href="/cats">Our Cats</a></li>
-        <li><a class="stamp" href="/visit">Visit</a></li>
+        <li><a class="stamp" href="/" data-i18n="nav.home">Home</a></li>
+        <li><a class="stamp" href="/menu" data-i18n="nav.menu">Menu</a></li>
+        <li><a class="stamp" href="/cats" data-i18n="nav.cats">Our Cats</a></li>
+        <li><a class="stamp" href="/visit" data-i18n="nav.visit">Visit</a></li>
+        <li class="langs" role="group" aria-label="Language" data-i18n-aria="lang.aria" hidden>
+          <button class="stamp lang" type="button" data-lang="en" lang="en" aria-label="English">EN</button>
+          <button class="stamp lang" type="button" data-lang="hi" lang="hi" aria-label="हिन्दी">हिन्दी</button>
+          <button class="stamp lang" type="button" data-lang="ja" lang="ja" aria-label="日本語">日本語</button>
+        </li>
         <li><button id="sound" class="stamp sound" type="button" aria-pressed="false"><img src="/assets/ui/sound-off.svg" alt="" width="22" height="22"><span>Sound off</span></button></li>
       </ul>
     </nav>
@@ -34,34 +40,34 @@
   <div class="awning" aria-hidden="true"></div>
 
   <main id="main" class="lost">
-    <section id="stage" class="stage" aria-label="The café counter, where Postmaster Mochi sleeps on the mail">
+    <section id="stage" class="stage" aria-label="The café counter, where Postmaster Mochi sleeps on the mail" data-i18n-aria="scene.aria">
       <div id="scene" class="scene">
         <img id="scene-fallback" class="scene-fallback" src="/assets/characters/mochi/mochi-asleep-letter.svg" alt="">
-        <p class="loading hand" aria-hidden="true">Mochi is warming up the oven…</p>
+        <p class="loading hand" aria-hidden="true" data-i18n="loading">Mochi is warming up the oven…</p>
       </div>
-      <button id="hot-mochi" class="hot" type="button" aria-label="Pet Mochi, the sleeping postal cat"></button>
-      <button id="hot-letter" class="hot" type="button" aria-label="Open the letter" hidden></button>
-      <button id="hot-bell" class="hot" type="button" aria-label="Ring the counter bell"></button>
-      <a class="stage-home btn" href="/">→ Back to the café</a>
+      <button id="hot-mochi" class="hot" type="button" aria-label="Pet Mochi, the sleeping postal cat" data-i18n-aria="hot.mochi"></button>
+      <button id="hot-letter" class="hot" type="button" aria-label="Open the letter" data-i18n-aria="hot.letter" hidden></button>
+      <button id="hot-bell" class="hot" type="button" aria-label="Ring the counter bell" data-i18n-aria="hot.bell"></button>
+      <a class="stage-home btn" href="/" data-i18n="back">→ Back to the café</a>
       <p id="parade-note" class="parade-note hand" hidden></p>
     </section>
 
     <article id="note" class="note" tabindex="-1">
       <img class="note-postmark" src="/assets/mail/postmark.svg" alt="" width="96" height="96">
-      <p class="note-kicker">Addressee moved · Postage due: 404</p>
-      <h1><span id="cat-name">Biscuit</span>'s page has moved out.</h1>
-      <p><span id="pronoun">She</span> was adopted! The page you wanted, <code id="lost-path">/</code>, isn't here anymore, so our postal cat is sitting on the letter.</p>
-      <p id="night-line" class="night-line" hidden>The café is closed for the night, but the post still gets through.</p>
-      <p id="guess" class="guess" hidden>Maybe you were looking for: <a href="/">Menu</a></p>
+      <p class="note-kicker" data-i18n="kicker">Addressee moved · Postage due: 404</p>
+      <h1 id="cat-title">This page has moved out.</h1>
+      <p id="lost-body">The page you wanted isn't here anymore, so our postal cat is sitting on the letter.</p>
+      <p id="night-line" class="night-line" data-i18n="night" hidden>The café is closed for the night, but the post still gets through.</p>
+      <p id="guess" class="guess" hidden><span data-i18n="guess">Maybe you were looking for: </span><a href="/">Menu</a></p>
       <div class="actions">
-        <a class="btn" href="/">→ Back to the café</a>
-        <button id="step-out" class="btn" type="button" hidden>Enter cat café →</button>
-        <button id="back" class="btn ghost" type="button" hidden>← Go back</button>
+        <a class="btn" href="/" data-i18n="back">→ Back to the café</a>
+        <button id="step-out" class="btn" type="button" data-i18n="enter" hidden>Enter cat café →</button>
+        <button id="back" class="btn ghost" type="button" data-i18n="goBack" hidden>← Go back</button>
       </div>
-      <div class="controls" role="group" aria-label="Things to do at the counter">
-        <button id="pet-btn" class="chip" type="button">Pet Mochi</button>
-        <button id="open-btn" class="chip" type="button">Open the letter</button>
-        <button id="bell-btn" class="chip" type="button">Ring the bell</button>
+      <div class="controls" role="group" aria-label="Things to do at the counter" data-i18n-aria="controls.aria">
+        <button id="pet-btn" class="chip" type="button" data-i18n="chip.pet">Pet Mochi</button>
+        <button id="open-btn" class="chip" type="button" data-i18n="chip.open">Open the letter</button>
+        <button id="bell-btn" class="chip" type="button" data-i18n="chip.bell">Ring the bell</button>
       </div>
     </article>
 
@@ -71,42 +77,42 @@
         <div class="pc-face pc-front">
           <img id="pc-img" alt="" width="600" height="400">
           <p id="pc-alt" class="visually-hidden"></p>
-          <span class="pc-caption hand">Greetings from my new home!</span>
+          <span class="pc-caption hand" data-i18n="pc.caption">Greetings from my new home!</span>
         </div>
         <div class="pc-face pc-back">
           <div class="pc-message">
-            <p class="hand">Wish you were here!</p>
+            <p class="hand" data-i18n="pc.wish">Wish you were here!</p>
             <p id="pc-body" class="hand"></p>
             <p id="pc-try" class="hand"></p>
-            <p class="pc-sign"><img src="/assets/mail/paw-stamp.svg" alt="" width="40" height="40"><span class="hand">love, <span id="pc-who"></span></span></p>
+            <p class="pc-sign"><img src="/assets/mail/paw-stamp.svg" alt="" width="40" height="40"><span id="pc-love" class="hand"></span></p>
           </div>
           <div class="pc-address">
-            <nav aria-label="Real pages"><div id="pc-stamps" class="route-stamps"></div></nav>
+            <nav aria-label="Real pages" data-i18n-aria="pc.nav"><div id="pc-stamps" class="route-stamps"></div></nav>
             <form id="search-form" class="address" role="search">
-              <label for="search" class="hand">Write a new address…</label>
-              <input id="search" type="search" autocomplete="off" placeholder="matcha, cats, hours…">
+              <label for="search" class="hand" data-i18n="search.label">Write a new address…</label>
+              <input id="search" type="search" autocomplete="off" placeholder="matcha, cats, hours…" data-i18n-ph="search.ph">
               <p id="search-status" class="search-status" aria-live="polite"></p>
               <ul id="search-results" class="search-results"></ul>
             </form>
           </div>
         </div>
       </div>
-      <button id="flip" class="btn ghost" type="button">Turn it over</button>
+      <button id="flip" class="btn ghost" type="button" data-i18n="pc.flip">Turn it over</button>
     </section>
 
     <section id="punch" class="punch card" aria-labelledby="punch-title">
-      <h2 id="punch-title">Lost &amp; Found card</h2>
+      <h2 id="punch-title" data-i18n="punch.title">Lost &amp; Found card</h2>
       <ol id="punch-slots" class="punch-slots"></ol>
       <p id="punch-msg" class="hand"></p>
-      <p class="tiny">Kept only on this device. Psst: ring the bell five times, or type <kbd>meow</kbd>.</p>
+      <p class="tiny" data-i18n="punch.tiny">Kept only on this device. Psst: ring the bell four times, or type 404.</p>
     </section>
 
     <p id="live" class="visually-hidden" aria-live="polite"></p>
   </main>
 
   <footer class="site-footer">
-    <small>Kettle &amp; Kitten · 12 Teapot Lane, Bandra West, Mumbai · <a href="/visit#hours">Hours</a></small>
-    <small>3D models: Poly Haven (CC0), restyled. Fonts: Fraunces, Nunito, Caveat (SIL OFL). Built with three.js (MIT).</small>
+    <small><span data-i18n="footer.addr">Kettle &amp; Kitten · 12 Teapot Lane, Bandra West, Mumbai</span> · <a href="/visit#hours" data-i18n="footer.hours">Hours</a></small>
+    <small data-i18n="footer.credits">3D models: Poly Haven (CC0), restyled. Fonts: Fraunces, Nunito, Caveat (SIL OFL). Built with three.js (MIT).</small>
   </footer>
   <script type="module" src="/js/lost.js"></script>
   <script type="module" src="/js/walk-launch.js"></script>

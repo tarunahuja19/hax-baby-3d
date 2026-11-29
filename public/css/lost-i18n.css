@@ -1,0 +1,29 @@
+/* The error page in Hindi and Japanese: pick fonts that have the glyphs (the Latin ones do not). */
+html[lang="hi"] {
+  --font-head: "Noto Sans Devanagari", "Fraunces", system-ui, sans-serif;
+  --font-body: "Noto Sans Devanagari", "Nunito", system-ui, sans-serif;
+  --font-hand: "Noto Sans Devanagari", "Caveat", system-ui, sans-serif;
+}
+html[lang="ja"] {
+  --font-head: "Noto Sans JP", "Fraunces", system-ui, sans-serif;
+  --font-body: "Noto Sans JP", "Nunito", system-ui, sans-serif;
+  --font-hand: "Noto Sans JP", "Gaegu", system-ui, sans-serif;
+}
+/* handwriting at 1.35em is large for these scripts, and Devanagari needs more line height */
+html[lang="hi"] .hand,
+html[lang="ja"] .hand { font-size: 1.1em; line-height: 1.5; font-weight: 500; }
+html[lang="hi"] body { line-height: 1.75; }
+html[lang="ja"] body { line-height: 1.8; }
+html[lang="hi"] h1, html[lang="hi"] h2, html[lang="hi"] h3,
+html[lang="ja"] h1, html[lang="ja"] h2, html[lang="ja"] h3 { line-height: 1.4; }
+
+/* the three language stamps sit together in the nav */
+.stamps .langs { display: inline-flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.stamp.lang { min-width: 44px; padding: 6px 10px; }
+.stamp.lang[aria-pressed="true"] { background: var(--apricot); }
+@media (max-width: 480px) {
+  .stamp.lang { min-width: 40px; padding: 4px 8px; font-size: .85rem; }
+}
+
+/* inline links stay easy to hit on a phone */
+.guess a, .site-footer a { display: inline-block; padding: 10px 4px; margin: -10px -4px; }

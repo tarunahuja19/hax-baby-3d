@@ -1,92 +1,129 @@
-// The 404 page: a letter for a cat who moved out (adopted!), and Postmaster Mochi asleep on it.
+// The error page: a letter for a cat who moved out (adopted!), and Postmaster Mochi asleep on it.
+// Everything it says is available in English, हिन्दी and 日本語 (see i18n.js).
 import { SECTIONS, guess, search } from './routes.js';
-import { catFromPath, describe } from './catgen.js';
+import { catFromPath } from './catgen.js';
 import { play, setSound, soundOn } from './audio.js';
+import { T, describe, getLang, homeLine, homeName, initLang, placeTitle, setLang } from './i18n.js';
 
 const $ = s => document.querySelector(s);
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const live = $('#live');
 const say = msg => { live.textContent = ''; setTimeout(() => { live.textContent = msg; }, 30); };
 
+initLang();
 const params = new URLSearchParams(location.search);
 const path = location.pathname;
 const cat = catFromPath(path);
 const P = cat.pronoun;
 const hour = new Date().getHours();
-const night = params.get('time') ? params.get('time') === 'night' : (hour >= 20 || hour < 7);
+// Visit 1 is daytime; from the third lost visit the café is open late (night), as is any evening.
+const visits = store.get('kk-lost-visits', 0) + 1; store.set('kk-lost-visits', visits);
+const night = params.get('time') ? params.get('time') === 'night' : (visits >= 3 || hour >= 20 || hour < 7);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const best = guess(path);
 document.documentElement.classList.toggle('night', night);
 
-// --- First frame: plain words + a way home, no interaction needed ------------------------------
-$('#cat-name').textContent = cat.name;
-$('#lost-path').textContent = decodeURI(path);
-$('#pronoun').textContent = P.sub[0].toUpperCase() + P.sub.slice(1);
-document.title = `${cat.name} moved out · Kettle & Kitten`;
+let awake = false; // Mochi has been woken
+
+// --- Text: every word on the page, in the chosen language ------------------------------------------
+const KEYS = { '/': 'home', '/menu': 'menu', '/cats': 'cats', '/visit': 'visit' };
+function renderRoutes() {
+  const stamps = $('#pc-stamps'); stamps.innerHTML = '';
+  const guessed = best && !SECTIONS.some(s => s.path === best.u)
+    ? [{ path: best.u, label: placeTitle(best), stamp: SECTIONS.find(s => best.u.startsWith(s.path) && s.path !== '/')?.stamp || SECTIONS[0].stamp, blurb: T('route.guess') }] : [];
+  const real = SECTIONS.map(s => ({ ...s, label: T('nav.' + KEYS[s.path]), blurb: T('route.' + KEYS[s.path]) }));
+  for (const r of [...guessed, ...real]) {
+    const a = document.createElement('a'); a.className = 'route-stamp'; a.href = r.path;
+    a.innerHTML = `<img src="${esc(r.stamp)}" alt=""><span>${esc(r.label)}</span><small>${esc(r.blurb)}</small>`;
+    stamps.appendChild(a);
+  }
+}
+function renderPunch() {
+  const punch = $('#punch-slots');
+  punch.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const li = document.createElement('li'); li.className = 'slot' + (i < Math.min(visits, 5) ? ' stamped' : '');
+    li.innerHTML = i < visits ? '<img src="/assets/mail/paw-stamp.svg" alt="">' : '';
+    punch.appendChild(li);
+  }
+  punch.setAttribute('aria-label', T('punch.aria', { n: Math.min(visits, 5) }));
+  $('#punch-msg').textContent = visits === 1 ? T('punch.m1') : visits === 2 ? T('punch.m2') : visits < 5 ? T('punch.m3') : T('punch.m5');
+}
+function paintSound() {
+  const snd = $('#sound');
+  snd.setAttribute('aria-pressed', soundOn());
+  snd.querySelector('img').src = soundOn() ? '/assets/ui/sound-on.svg' : '/assets/ui/sound-off.svg';
+  snd.querySelector('span').textContent = T(soundOn() ? 'sound.on' : 'sound.off');
+}
+function renderText() {
+  const lang = getLang();
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = T(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', T(el.dataset.i18nAria)));
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = T(el.dataset.i18nPh); });
+  document.querySelectorAll('.lang').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+
+  $('#cat-title').textContent = T('title', { name: cat.name });
+  $('#lost-body').innerHTML = T('body', { She: T(P.sub === 'she' ? 'sub.she' : 'sub.he'), path: `<code>${esc(decodeURI(path))}</code>` });
+  document.title = T('doc.title', { name: cat.name });
+  if (best && best.u !== '/') { const g = $('#guess'); g.hidden = false; g.querySelector('a').href = best.u; g.querySelector('a').textContent = placeTitle(best); }
+  $('#hot-mochi').setAttribute('aria-label', T(awake ? 'hot.mochiAgain' : 'hot.mochi'));
+
+  // the postcard
+  $('#pc-title').textContent = T('pc.title', { name: cat.name });
+  const desc = describe(cat.traits);
+  const msgs = [homeLine(cat.home), T('pc.home2', { home: homeName(cat.home) })];
+  $('#pc-body').textContent = msgs[cat.seed % 2];
+  $('#pc-love').textContent = T('pc.love', { name: cat.name, desc });
+  $('#pc-alt').textContent = T('pc.alt', { name: cat.name, desc, home: homeName(cat.home) });
+  $('#pc-try').textContent = best && best.u !== '/' ? T('pc.try1', { t: placeTitle(best) }) : T('pc.try0');
+  $('#flip').textContent = $('#postcard-card').classList.contains('show-front') ? T('pc.flip') : T('pc.front');
+  renderRoutes();
+  renderPunch();
+  paintSound();
+  $('#search').dispatchEvent(new Event('input')); // refresh results and their status line
+}
+
+// --- First frame: plain words + a way home, no interaction needed ------------------------------------
 if (night) $('#night-line').hidden = false;
-if (best && best.u !== '/') { const g = $('#guess'); g.hidden = false; g.querySelector('a').href = best.u; g.querySelector('a').textContent = best.t; }
 if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) {
   const b = $('#back'); b.hidden = false; b.addEventListener('click', () => history.back());
 }
 
-// --- Lost & Found punch card: one paw per lost visit -----------------------------------------
-const visits = store.get('kk-lost-visits', 0) + 1; store.set('kk-lost-visits', visits);
-const punch = $('#punch-slots');
-for (let i = 0; i < 5; i++) {
-  const li = document.createElement('li'); li.className = 'slot' + (i < Math.min(visits, 5) ? ' stamped' : '');
-  li.innerHTML = i < visits ? '<img src="/assets/mail/paw-stamp.svg" alt="">' : '';
-  punch.appendChild(li);
-}
-punch.setAttribute('aria-label', `${Math.min(visits, 5)} of 5 paws stamped`);
-$('#punch-msg').textContent = visits === 1 ? 'First time lost? Mochi stamped your card.'
-  : visits === 2 ? 'Back again! Two paws. Mochi opened one eye.'
-  : visits < 5 ? 'You again? You\'re a regular now. ★ Lost Regular' : 'Five paws! Honorary postal cat. Mochi saves you the sunny stool.';
-if (visits >= 3) $('#punch').classList.add('regular');
-
 // Remember every cat met on this device (for the parade).
 const met = store.get('kk-cats', []);
 if (!met.some(c => c.key === cat.key)) { met.push({ key: cat.key, name: cat.name }); store.set('kk-cats', met.slice(-12)); }
+if (visits >= 3) $('#punch').classList.add('regular');
 
-// --- Postcard ---------------------------------------------------------------------------------
-const msgs = [cat.home.line, `I have a ${cat.home.id} now and a human who says my name in a silly voice.`];
-$('#pc-name').textContent = cat.name;
-$('#pc-body').textContent = msgs[cat.seed % 2];
-$('#pc-who').textContent = `${cat.name}, ${describe(cat.traits)}`;
-$('#pc-alt').textContent = `${cat.name}, ${describe(cat.traits)}, sitting on a cushion in a ${cat.home.id}.`;
-$('#pc-try').textContent = best && best.u !== '/' ? `Looking for the ${best.t}? It's right here →` : 'Looking for something? Try one of these →';
-const stamps = $('#pc-stamps');
-const routes = [...(best && !SECTIONS.some(s => s.path === best.u) ? [{ path: best.u, label: best.t, stamp: SECTIONS.find(s => best.u.startsWith(s.path) && s.path !== '/')?.stamp || SECTIONS[0].stamp, blurb: 'best guess' }] : []), ...SECTIONS];
-for (const r of routes) {
-  const a = document.createElement('a'); a.className = 'route-stamp'; a.href = r.path;
-  a.innerHTML = `<img src="${r.stamp}" alt=""><span>${r.label}</span><small>${r.blurb}</small>`;
-  stamps.appendChild(a);
-}
+// --- Postcard: flip, and the address line is a search box ----------------------------------------------
 $('#flip').addEventListener('click', () => {
-  const pc = $('#postcard-card'); const front = pc.classList.toggle('show-front');
-  $('#flip').textContent = front ? 'Turn it over' : 'See the front';
+  const pc = $('#postcard-card'); pc.classList.toggle('show-front');
+  $('#flip').textContent = pc.classList.contains('show-front') ? T('pc.flip') : T('pc.front');
   play('rustle', .4);
 });
-
-// The envelope's address line is a search box.
 const results = $('#search-results');
-$('#search').addEventListener('input', e => {
-  const found = search(e.target.value, 5);
+$('#search').addEventListener('input', () => {
+  const q = $('#search').value;
+  const found = search(q, 5);
   results.innerHTML = '';
-  for (const p of found) { const li = document.createElement('li'); li.innerHTML = `<a href="${p.u}">${p.t}</a>`; results.appendChild(li); }
-  $('#search-status').textContent = e.target.value.trim() ? (found.length ? `${found.length} address${found.length > 1 ? 'es' : ''} found` : 'No such address. Try "menu", "cats" or "hours".') : '';
+  for (const p of found) { const li = document.createElement('li'); li.innerHTML = `<a href="${esc(p.u)}">${esc(placeTitle(p))}</a>`; results.appendChild(li); }
+  $('#search-status').textContent = q.trim() ? (found.length ? (found.length === 1 ? T('search.one') : T('search.many', { n: found.length })) : T('search.none')) : '';
 });
 $('#search-form').addEventListener('submit', e => { e.preventDefault(); const a = results.querySelector('a'); if (a) location.href = a.href; });
 
-// --- Sound toggle -----------------------------------------------------------------------------
-const snd = $('#sound');
-const paintSound = () => { snd.setAttribute('aria-pressed', soundOn()); snd.querySelector('img').src = soundOn() ? '/assets/ui/sound-on.svg' : '/assets/ui/sound-off.svg'; snd.querySelector('span').textContent = soundOn() ? 'Sound on' : 'Sound off'; };
-snd.addEventListener('click', () => { setSound(!soundOn()); paintSound(); play('ding', .4); });
-paintSound();
+// --- Sound toggle (silent until you turn it on) --------------------------------------------------------
+$('#sound').addEventListener('click', () => { setSound(!soundOn()); paintSound(); play('ding', .4); });
 
-// --- The 3D counter ---------------------------------------------------------------------------
+// --- Language switcher ---------------------------------------------------------------------------------
+const langBox = $('.langs'); langBox.hidden = false; // hidden until the script runs, so it never shows without working
+for (const b of langBox.querySelectorAll('.lang')) {
+  b.addEventListener('click', () => { setLang(b.dataset.lang); renderText(); });
+}
+
+// --- The 3D counter ------------------------------------------------------------------------------------
 let scene = null, opened = false, rings = 0;
 const hot = { mochi: $('#hot-mochi'), bell: $('#hot-bell'), envelope: $('#hot-letter') };
 function place({ mochi, bell, envelope }) {
@@ -100,8 +137,8 @@ async function pet() {
   if (!scene) return fallbackPet();
   const was = scene.state;
   const r = await scene.pet();
-  if (r === 'woke' && was === 'asleep') { play('purr', .5); say('Mochi stretches, yawns, and steps off the letter. You can open it now.'); $('#hot-mochi').setAttribute('aria-label', 'Pet Mochi again'); hot.envelope.hidden = false; }
-  else if (r === 'purr') { play('purr', .5); say(['Mochi purrs.', 'Mochi leans into your hand.', 'Purr purr. Mochi approves.'][Math.floor(Math.random() * 3)]); }
+  if (r === 'woke' && was === 'asleep') { play('purr', .5); say(T('say.woke')); awake = true; $('#hot-mochi').setAttribute('aria-label', T('hot.mochiAgain')); hot.envelope.hidden = false; }
+  else if (r === 'purr') { play('purr', .5); say(T('say.purr' + (1 + Math.floor(Math.random() * 3)))); }
 }
 async function openLetter() {
   if (opened) { $('#postcard').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); return; }
@@ -113,28 +150,30 @@ async function openLetter() {
 function showPostcard(focus) {
   const pc = $('#postcard'); pc.hidden = false;
   const img = $('#pc-img'); if (!img.getAttribute('src')) img.src = window.__snap ? window.__snap() : '/assets/finale/postcard-front.svg';
-  say(`The letter is a postcard from ${cat.name}, who was adopted and loves ${P.pos} new home.`);
+  say(T('say.postcard', { name: cat.name, pos: T(P.sub === 'she' ? 'pos.she' : 'pos.he') }));
   if (focus) { pc.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); $('#pc-title').focus({ preventScroll: true }); }
 }
 function ring() {
   scene?.ringBell(); play('ding', .5); rings++;
-  say(rings < 5 ? 'Ding!' : 'Ding! Ding! Something is padding across the counter…');
-  if (rings === 5) { rings = 0; parade(); }
+  say(rings < 4 ? T('say.ding') : T('say.dingMany'));
+  if (rings === 4) { rings = 0; parade(); } // four rings open the Night Shift
 }
 let parading = false;
 async function parade() {
   if (parading) return; parading = true; setTimeout(() => parading = false, 6000);
-  const list = store.get('kk-cats', []).map(c => catFromPath(c.key).traits);
+  const mine = store.get('kk-cats', []);
+  const list = mine.map(c => catFromPath(c.key).traits);
   if (scene) scene.parade(list.length ? list : [cat.traits]);
   play('chord', .5);
-  say(`${list.length} cat${list.length === 1 ? '' : 's'} you have met on this device pad across the counter to say hi.`);
-  const n = $('#parade-note'); n.hidden = false; n.textContent = `Secret parade! ${list.map(c => c.name || '').length} cat${list.length === 1 ? '' : 's'} you've met: ${store.get('kk-cats', []).map(c => c.name).join(', ')}.`;
+  const n = list.length || 1;
+  say(n === 1 ? T('say.parade1') : T('say.paradeN', { n }));
+  const note = $('#parade-note'); note.hidden = false; note.textContent = T('parade.note', { names: (mine.length ? mine : [{ name: cat.name }]).map(c => c.name).join(', ') });
 }
 let typed = '';
 addEventListener('keydown', e => {
   if (e.target.closest('input, textarea')) return;
   typed = (typed + e.key.toLowerCase()).slice(-4);
-  if (typed === 'meow') parade();
+  if (typed === 'meow' || typed.endsWith('404')) parade(); // type 404 (or meow) for the Night Shift
 });
 
 hot.mochi.addEventListener('click', pet); $('#pet-btn').addEventListener('click', pet);
@@ -143,9 +182,11 @@ hot.bell.addEventListener('click', ring); $('#bell-btn').addEventListener('click
 
 // Without WebGL the hand-drawn Mochi stands in.
 const fb = $('#scene-fallback');
-function fallbackPet() { fb.src = '/assets/characters/mochi/mochi-sitting.svg'; hot.envelope.hidden = false; say('Mochi wakes up and steps off the letter.'); }
+function fallbackPet() { fb.src = '/assets/characters/mochi/mochi-sitting.svg'; awake = true; hot.envelope.hidden = false; say(T('say.wakeFallback')); }
 
 function webglOK() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }
+
+renderText();
 
 (async () => {
   if (!webglOK()) { $('#stage').classList.add('no3d'); if (reduced) { fallbackPet(); opened = true; showPostcard(false); } return; }
@@ -155,9 +196,22 @@ function webglOK() { try { const c = document.createElement('canvas'); return !!
     scene = await mod.createScene($('#scene'), { night, reduced, name: cat.name, onFrame: place });
     window.__snap = () => mod.snapshotCat(cat.traits, cat.home);
     $('#stage').classList.add('ready');
-    if (reduced) { await scene.pet(); hot.envelope.hidden = false; await scene.openLetter(); opened = true; showPostcard(false); }
+    if (reduced) { await scene.pet(); awake = true; hot.envelope.hidden = false; await scene.openLetter(); opened = true; showPostcard(false); }
     scene.ready.then(() => $('#stage').classList.add('loaded'));
   } catch (err) {
     $('#stage').classList.add('no3d');
   }
 })();
+
+// --- A note for anyone who opens DevTools --------------------------------------------------------------
+console.info(
+  '%c📮 Postmaster Mochi, Kettle & Kitten\n%cDear curious person,\nThe address %s has moved out (it was adopted; %s is very happy). Nothing is broken on your side.\nPsst: ring the counter bell four times, or type 404, and every cat you have met will pad across the counter.\nThe real post goes to / , /menu , /cats and /visit.\n— M. (mrrp)',
+  'font:700 15px/1.4 Georgia,serif;color:#592a35;background:#fff1cb;padding:4px 8px;border-radius:6px',
+  'font:13px/1.5 system-ui,sans-serif;color:#592a35',
+  path, cat.name,
+);
+
+// --- Works offline: a tiny service worker keeps this page, its art and the café's pages ----------------
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); }, { once: true });
+}

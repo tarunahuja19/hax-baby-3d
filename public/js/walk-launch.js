@@ -17,7 +17,7 @@ if (btn) {
   const open = () => {
     if (frame) return;
     const q = new URLSearchParams(location.search);
-    const extra = ['visit', 'lang'].filter(k => q.has(k)).map(k => '&' + k + '=' + encodeURIComponent(q.get(k))).join('');
+    const extra = (q.has('visit') ? '&visit=' + encodeURIComponent(q.get('visit')) : '') + '&lang=' + encodeURIComponent(document.documentElement.lang || 'en'); // the walk speaks the language chosen here
     frame = document.createElement('iframe');
     frame.id = 'kk-walk';
     frame.title = 'The neighbourhood behind the café (3D walk)';
