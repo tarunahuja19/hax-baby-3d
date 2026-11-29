@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" width="1200" height="600">
+  <defs>
+    <filter id="kk-pencil" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="3" seed="3" result="warp"/>
+      <feDisplacementMap in="SourceGraphic" in2="warp" scale="9" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.5 0.035" numOctaves="3" seed="8" result="streak"/>
+      <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="2" result="tooth"/>
+      <feComposite in="streak" in2="tooth" operator="arithmetic" k2="0.7" k3="0.55" result="tex"/>
+      <!-- alpha from texture: strong contrast so paper shows through -->
+      <feColorMatrix in="tex" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -5 4.6" result="texA"/>
+      <feComposite in="rough" in2="texA" operator="in" result="grainy"/>
+      <!-- darker pressure streaks -->
+      <feColorMatrix in="streak" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 6 -3.9" result="darkA"/>
+      <feComposite in="rough" in2="darkA" operator="in" result="dk0"/>
+      <feColorMatrix in="dk0" type="matrix" values="0.72 0 0 0 0  0 0.68 0 0 0  0 0 0.7 0 0  0 0 0 0.55 0" result="dark"/>
+      <feMerge result="m"><feMergeNode in="grainy"/><feMergeNode in="dark"/></feMerge>
+      <feComposite in="m" in2="rough" operator="in"/>
+    </filter>
+  </defs>
+  <rect width="600" height="300" fill="#fffdf7"/>
+  <!-- rotate filter space so streaks run diagonally -->
+  <g transform="rotate(-28 300 150)"><g filter="url(#kk-pencil)"><g transform="rotate(28 300 150)">
+    <ellipse cx="120" cy="150" rx="90" ry="70" fill="#e9893f"/>
+    <ellipse cx="300" cy="150" rx="80" ry="80" fill="#5d6670"/>
+    <path d="M440 90 C480 70 560 80 570 140 C580 200 520 230 470 220 C420 210 400 120 440 90 Z" fill="#f2c8a8"/>
+  </g></g></g>
+</svg>

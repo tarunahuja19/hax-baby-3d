@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60" width="100" height="60" role="img" aria-label="A loose wooden bridge plank">
+  <defs>
+    <filter id="kk-pencil" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="3" result="warp"/>
+      <feDisplacementMap in="SourceGraphic" in2="warp" scale="4.5" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.75 0.16" numOctaves="3" seed="8" result="streak"/>
+      <feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="2" seed="2" result="tooth"/>
+      <feComposite in="streak" in2="tooth" operator="arithmetic" k2="0.7" k3="0.55" result="tex"/>
+      <feColorMatrix in="tex" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.6 3.55" result="texA"/>
+      <feComposite in="rough" in2="texA" operator="in"/>
+    </filter>
+    <filter id="kk-crayon" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="5" result="w"/>
+      <feDisplacementMap in="SourceGraphic" in2="w" scale="1.8" xChannelSelector="R" yChannelSelector="G" result="r"/>
+      <feTurbulence type="fractalNoise" baseFrequency="1.8" numOctaves="2" seed="9" result="t"/>
+      <feColorMatrix in="t" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3 2.6" result="tA"/>
+      <feComposite in="r" in2="tA" operator="in"/>
+    </filter>
+  </defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<g id="missing-plank">
+<g transform="rotate(-30 50 30)"><g filter="url(#kk-pencil)"><g transform="rotate(30 50 30)">
+<path d="M21 12C24 11.8 30.7 12.3 35.5 12.4C40.3 12.5 45.2 12.7 50 12.6C54.8 12.6 59.7 12.3 64.5 12.2C69.3 12.1 76 11.8 79 12C82 12.2 81.7 12.6 82.5 13.5C83.4 14.3 83.8 12.1 84 17C84.2 21.9 84.2 38.1 84 43C83.8 47.9 83.4 45.7 82.5 46.5C81.7 47.4 82 47.8 79 48C76 48.2 69.3 47.6 64.5 47.4C59.7 47.3 54.8 47.2 50 47.3C45.2 47.4 40.3 47.7 35.5 47.8C30.7 48 24 48.2 21 48C18 47.8 18.3 47.4 17.5 46.5C16.6 45.7 16.2 47.9 16 43C15.8 38.1 15.8 21.9 16 17C16.2 12.1 16.6 14.3 17.5 13.5C18.3 12.6 18 12.2 21 12Z" fill="#cf9a72"/>
+<path d="M79.2 47.1l4.2 -4.8M71.5 43.2l6.5 -8.5M56.8 40.9l6.5 -7.7M45.6 37.1l4.8 -10.0M78.8 39.8l5.6 -7.2M20.3 30.5l5.6 -7.4M42.3 46.1l5.3 -8.1M33.1 30.4l5.3 -6.3M50.7 48.0l6.8 -8.3" fill="none" stroke="#a8714f" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>
+<path d="M38.4 21C38.5 21.5 38 22.2 37.2 22.7C36.5 23.1 35 23.4 33.8 23.6C32.6 23.9 31.3 24 30 24.1C28.7 24.1 27 24.1 25.9 23.9C24.7 23.6 23.6 23.1 22.9 22.6C22.2 22.2 21.8 21.5 21.9 21C21.9 20.5 22.5 19.9 23.2 19.4C23.9 19 24.8 18.5 26 18.2C27.1 17.9 28.7 17.8 30 17.8C31.3 17.8 32.9 17.9 34 18.2C35.1 18.5 36 19 36.7 19.5C37.4 19.9 38.3 20.5 38.4 21Z" fill="#e6c3a0"/>
+</g></g></g>
+<g filter="url(#kk-crayon)" fill="none" stroke="#3f3238" stroke-width="2.2">
+<path d="M18 46 C36 50 64 50 82 44" stroke="#3f3238" stroke-width="2.4"/>
+<path d="M30 29 C40 27 52 31 62 28" stroke="#8a6a5a" stroke-width="1.6"/>
+</g>
+</g>
+</g>
+</svg>

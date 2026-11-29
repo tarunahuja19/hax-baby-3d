@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <!-- Tail 'straight-up'. Root (156,212), drawn behind the body. -->
+  <g id="catkit-tail-straight-up" stroke-linecap="round" stroke-linejoin="round">
+    <g id="catkit-tail-straight-up-color">
+      <path d="M150 212 C178 214 196 200 198 176 C200 156 196 140 200 126 C202 118 210 116 212 122" fill="none" style="stroke:var(--fur,#efd2a8)" stroke-width="12"/>
+    </g>
+    <g id="catkit-tail-straight-up-line" fill="none" stroke="#8a6a5a" stroke-width="1.8">
+      <path d="M186 212 C198 206 204 194 204.5 178"/>
+      <path d="M204.5 170 C206 156 203 146 205.5 134"/>
+    </g>
+  </g>
+</svg>

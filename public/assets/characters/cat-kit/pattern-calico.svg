@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <!-- Pattern 'calico'. Pick -head, -body-<body>, -tail-<tail>. Shapes are clipped to the body/head clipPaths. -->
+  <g id="catkit-pattern-calico" stroke-linecap="round" stroke-linejoin="round">
+    <g id="catkit-pattern-calico-head" clip-path="url(#catkit-clip-head)">
+      <path d="M140 50 C162 50 184 62 194 84 C182 90 166 82 156 76 C146 68 140 60 140 50 Z" style="fill:var(--fur-2,#c98a52)"/>
+      <path d="M58 80 C62 64 76 54 94 52 C96 62 88 72 76 78 C68 82 62 84 58 80 Z" style="fill:var(--fur-3,#5a4d53)"/>
+      <path d="M150 136 C160 132 172 132 182 138 C176 148 164 152 154 150 C150 146 149 140 150 136 Z" style="fill:var(--fur-2,#c98a52)"/>
+    </g>
+    <g id="catkit-pattern-calico-body-round">
+      <g clip-path="url(#catkit-clip-body-round)"><path d="M58 172 C70 162 88 166 92 182 C95 198 82 208 64 205 Z" style="fill:var(--fur-2,#c98a52)"/><path d="M148 156 C164 152 186 168 184 194 C172 198 156 190 150 176 C147 168 146 161 148 156 Z" style="fill:var(--fur-3,#5a4d53)"/></g>
+    </g>
+    <g id="catkit-pattern-calico-body-slim">
+      <g clip-path="url(#catkit-clip-body-slim)"><g transform="translate(14 0)"><path d="M58 172 C70 162 88 166 92 182 C95 198 82 208 64 205 Z" style="fill:var(--fur-2,#c98a52)"/></g><g transform="translate(-14 0)"><path d="M148 156 C164 152 186 168 184 194 C172 198 156 190 150 176 C147 168 146 161 148 156 Z" style="fill:var(--fur-3,#5a4d53)"/></g></g>
+    </g>
+    <g id="catkit-pattern-calico-body-loaf">
+      <g clip-path="url(#catkit-clip-body-loaf)"><g transform="translate(-6 0)"><path d="M58 172 C70 162 88 166 92 182 C95 198 82 208 64 205 Z" style="fill:var(--fur-2,#c98a52)"/></g><g transform="translate(6 0)"><path d="M148 156 C164 152 186 168 184 194 C172 198 156 190 150 176 C147 168 146 161 148 156 Z" style="fill:var(--fur-3,#5a4d53)"/></g></g>
+    </g>
+    <g id="catkit-pattern-calico-tail-curl">
+      <path d="M200 172 C199 158 189 149 180 154" fill="none" style="stroke:var(--fur-2,#c98a52)" stroke-width="13"/>
+    </g>
+    <g id="catkit-pattern-calico-tail-straight-up">
+      <path d="M199.5 134 C200 126 202 118 208 117.5 C211 117.5 212.5 120 212 122" fill="none" style="stroke:var(--fur-2,#c98a52)" stroke-width="12"/>
+    </g>
+    <g id="catkit-pattern-calico-tail-fluffy">
+      <path d="M208 178 C208 160 201 150 192 152" fill="none" style="stroke:var(--fur-2,#c98a52)" stroke-width="18"/>
+    </g>
+  </g>
+</svg>

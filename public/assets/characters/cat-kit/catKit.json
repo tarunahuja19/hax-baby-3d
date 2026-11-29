@@ -1,0 +1,284 @@
+{
+  "version": 1,
+  "viewBox": [
+    0,
+    0,
+    240,
+    240
+  ],
+  "anchors": {
+    "headCentre": [
+      120,
+      104
+    ],
+    "headTop": [
+      120,
+      48
+    ],
+    "neck": [
+      120,
+      156
+    ],
+    "chin": [
+      120,
+      158
+    ],
+    "earLeftRoot": [
+      84,
+      60
+    ],
+    "earRightRoot": [
+      156,
+      60
+    ],
+    "tailRoot": [
+      156,
+      212
+    ],
+    "pawLineY": 219,
+    "groundY": 222,
+    "eyeLeft": [
+      97,
+      106
+    ],
+    "eyeRight": [
+      143,
+      106
+    ],
+    "nose": [
+      120,
+      120
+    ]
+  },
+  "bodies": [
+    "round",
+    "slim",
+    "loaf"
+  ],
+  "ears": [
+    "pointy",
+    "round",
+    "folded"
+  ],
+  "tails": [
+    "curl",
+    "straight-up",
+    "fluffy"
+  ],
+  "patterns": [
+    "solid",
+    "tabby",
+    "tuxedo",
+    "calico",
+    "spots"
+  ],
+  "accessories": [
+    "none",
+    "bow",
+    "scarf",
+    "bell-collar",
+    "tiny-hat"
+  ],
+  "eyes": [
+    "open",
+    "happy",
+    "closed"
+  ],
+  "eyeWeights": {
+    "open": 3,
+    "happy": 1,
+    "closed": 1
+  },
+  "patternWeights": {
+    "solid": 2,
+    "tabby": 3,
+    "tuxedo": 2,
+    "calico": 1,
+    "spots": 1
+  },
+  "furs": [
+    {
+      "name": "cream",
+      "fur": "#f2dcb6",
+      "furHatch": "#d5a876",
+      "stripe": "#d39a62"
+    },
+    {
+      "name": "white",
+      "fur": "#fffaf2",
+      "furHatch": "#d9cbbd",
+      "stripe": "#c4b5a7"
+    },
+    {
+      "name": "ginger",
+      "fur": "#e58b45",
+      "furHatch": "#c4652a",
+      "stripe": "#b6531f"
+    },
+    {
+      "name": "caramel",
+      "fur": "#d9a066",
+      "furHatch": "#b07a46",
+      "stripe": "#9a6234"
+    },
+    {
+      "name": "cocoa",
+      "fur": "#9c6b52",
+      "furHatch": "#74493a",
+      "stripe": "#5e3a2d"
+    },
+    {
+      "name": "grey",
+      "fur": "#b9b0aa",
+      "furHatch": "#8f8580",
+      "stripe": "#7a706c"
+    },
+    {
+      "name": "blue-grey",
+      "fur": "#a3a9b2",
+      "furHatch": "#7c818c",
+      "stripe": "#69707c"
+    },
+    {
+      "name": "charcoal",
+      "fur": "#5c4f55",
+      "furHatch": "#3b3136",
+      "stripe": "#3b3136",
+      "faceLine": "#efe3d6"
+    }
+  ],
+  "patternRules": {
+    "solid": {
+      "furs": [
+        "cream",
+        "white",
+        "ginger",
+        "caramel",
+        "cocoa",
+        "grey",
+        "blue-grey",
+        "charcoal"
+      ],
+      "fur2": null,
+      "fur3": null
+    },
+    "tabby": {
+      "furs": [
+        "cream",
+        "ginger",
+        "caramel",
+        "cocoa",
+        "grey",
+        "blue-grey",
+        "white"
+      ],
+      "fur2": "stripe",
+      "fur3": null
+    },
+    "tuxedo": {
+      "furs": [
+        "charcoal",
+        "cocoa",
+        "grey",
+        "blue-grey",
+        "ginger",
+        "caramel"
+      ],
+      "fur2": "#fffaf2",
+      "fur3": null,
+      "faceLine": "#3f3238"
+    },
+    "calico": {
+      "furs": [
+        "white"
+      ],
+      "pairs": [
+        {
+          "fur2": "#e58b45",
+          "fur3": "#5c4f55"
+        },
+        {
+          "fur2": "#e58b45",
+          "fur3": "#9c6b52"
+        },
+        {
+          "fur2": "#d9a066",
+          "fur3": "#8f8580"
+        }
+      ]
+    },
+    "spots": {
+      "furs": [
+        "white",
+        "cream",
+        "grey",
+        "ginger",
+        "caramel",
+        "blue-grey"
+      ],
+      "fur2": "stripe",
+      "fur3": null
+    }
+  },
+  "cssVars": {
+    "--fur": "base fur",
+    "--fur-hatch": "fur shading hatch",
+    "--fur-2": "second pattern colour",
+    "--fur-3": "calico third colour",
+    "--face-line": "mouth/sleepy-eye line (light on charcoal fur)"
+  },
+  "layerOrder": {
+    "defs": [
+      "head.defs",
+      "body.defs"
+    ],
+    "color": [
+      "tail.color",
+      "pattern.tail-<tail>",
+      "body.color",
+      "pattern.body-<body>",
+      "ears.color",
+      "head.color",
+      "pattern.head",
+      "ears.front",
+      "face.color",
+      "acc.color"
+    ],
+    "shadow": [
+      "body.shadow"
+    ],
+    "line": [
+      "body.line",
+      "tail.line",
+      "ears.line",
+      "head.line",
+      "acc.line"
+    ],
+    "face": [
+      "face.line (one eye state)"
+    ]
+  },
+  "files": {
+    "head": "head.svg",
+    "bodies": "body-<body>.svg",
+    "ears": "ears-<ears>.svg",
+    "tails": "tail-<tail>.svg",
+    "patterns": "pattern-<pattern>.svg",
+    "face": "face.svg",
+    "accessories": "acc-<accessory>.svg"
+  },
+  "clipPaths": {
+    "head": "catkit-clip-head",
+    "bodies": "catkit-clip-body-<body>"
+  },
+  "seedOrder": [
+    "body",
+    "ears",
+    "tail",
+    "pattern",
+    "fur",
+    "calicoPair",
+    "accessory",
+    "eyes"
+  ]
+}

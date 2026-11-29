@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <!-- Tail 'curl'. Root (156,212), drawn behind the body. -->
+  <g id="catkit-tail-curl" stroke-linecap="round" stroke-linejoin="round">
+    <g id="catkit-tail-curl-color">
+      <path d="M152 210 C186 214 204 194 200 170 C198 156 188 148 180 154" fill="none" style="stroke:var(--fur,#efd2a8)" stroke-width="13"/>
+    </g>
+    <g id="catkit-tail-curl-line" fill="none" stroke="#8a6a5a" stroke-width="1.8">
+      <path d="M182 214 C198 210 208 196 206.5 178"/>
+      <path d="M178 147.5 C188 142 200 150 205 164"/>
+    </g>
+  </g>
+</svg>

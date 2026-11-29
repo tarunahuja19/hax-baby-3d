@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <!-- Ears 'pointy'. Roots at (84,60)/(156,60). -color goes behind the head, -front in front of it. -->
+  <g id="catkit-ears-pointy" stroke-linecap="round" stroke-linejoin="round">
+    <g id="catkit-ears-pointy-color">
+      <path d="M62 86 C55 62 58 42 66 30 C82 36 98 50 106 62 Z" style="fill:var(--fur,#efd2a8)"/>
+      <path d="M70 72 C67 59 68 49 72 42 C81 47 90 55 95 62 Z" fill="#f4a99a"/>
+      <path d="M 178 86 C 185 62 182 42 174 30 C 158 36 142 50 134 62 Z" style="fill:var(--fur,#efd2a8)"/>
+      <path d="M 170 72 C 173 59 172 49 168 42 C 159 47 150 55 145 62 Z" fill="#f4a99a"/>
+    </g>
+    <g id="catkit-ears-pointy-front">
+      <!-- in-front-of-head colour: none -->
+    </g>
+    <g id="catkit-ears-pointy-line" fill="none" stroke="#3f3238">
+      <path d="M62 86 C55 62 58 42 66 30 C76 34 88 42 98 52" stroke-width="2.6"/>
+      <path d="M 178 86 C 185 62 182 42 174 30 C 164 34 152 42 142 52" stroke-width="2.6"/>
+    </g>
+  </g>
+</svg>

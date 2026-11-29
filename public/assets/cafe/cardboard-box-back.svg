@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 236" width="320" height="236" role="img" aria-label="Open cardboard box with a folded blanket">
+  <defs>
+    <filter id="kk-pencil" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="3" result="warp"/>
+      <feDisplacementMap in="SourceGraphic" in2="warp" scale="4.5" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.75 0.16" numOctaves="3" seed="8" result="streak"/>
+      <feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="2" seed="2" result="tooth"/>
+      <feComposite in="streak" in2="tooth" operator="arithmetic" k2="0.7" k3="0.55" result="tex"/>
+      <feColorMatrix in="tex" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.6 3.55" result="texA"/>
+      <feComposite in="rough" in2="texA" operator="in"/>
+    </filter>
+    <filter id="kk-crayon" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="5" result="w"/>
+      <feDisplacementMap in="SourceGraphic" in2="w" scale="1.8" xChannelSelector="R" yChannelSelector="G" result="r"/>
+      <feTurbulence type="fractalNoise" baseFrequency="1.8" numOctaves="2" seed="9" result="t"/>
+      <feColorMatrix in="t" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3 2.6" result="tA"/>
+      <feComposite in="r" in2="tA" operator="in"/>
+    </filter>
+    <clipPath id="cardboard-box-clip-flapb"><path d="M44.7 104.7 L275.3 101.3 L292.5 52.4 L30.3 55.7 Z"/></clipPath><clipPath id="cardboard-box-clip-front"><path d="M17.6 132.6 L301.5 130.3 L297.4 217.6 L22.7 219.6 Z"/></clipPath><clipPath id="cardboard-box-clip-blanket"><path d="M214 128 C232 124 262 124 276 128 C272 150 262 168 250 182 C238 166 222 146 214 128 Z"/></clipPath>
+  </defs>
+<g id="cardboard-box-back">
+<g id="box-back">
+<g transform="rotate(-30 160 110)"><g filter="url(#kk-pencil)"><g transform="rotate(30 160 110)">
+<path d="M44.7 104.7 L275.3 101.3 L292.5 52.4 L30.3 55.7 Z" fill="#dcb48c"/>
+<path d="M193.2 90.6l4.6 -9.3M223.9 100.0l3.2 -4.6M277.2 85.7l7.2 -8.4M152.9 64.8l4.8 -7.4M33.4 63.3l3.2 -6.4M230.6 60.3l6.7 -8.0M191.8 58.6l2.5 -4.8M84.9 63.2l5.4 -10.3M105.8 102.0l4.5 -7.5M83.7 100.9l4.3 -8.8M264.2 67.5l4.9 -5.9M68.2 55.4l3.9 -6.2M30.9 87.3l4.6 -6.0M244.5 77.0l4.2 -6.1M214.6 55.0l7.8 -8.6M226.4 95.9l2.7 -4.8M125.9 82.1l3.6 -4.1M77.4 101.7l3.3 -5.8M273.6 101.0l4.5 -6.1M167.5 92.3l3.0 -5.3M238.9 96.7l2.5 -5.0M53.9 69.7l4.2 -8.3M119.1 100.1l5.3 -7.0M113.0 61.2l3.8 -4.5M210.6 103.8l4.3 -4.8M288.5 79.7l5.0 -6.2M185.6 95.0l4.8 -6.7M44.6 99.6l3.1 -4.6M249.7 58.8l4.4 -9.0M195.2 93.0l3.5 -5.0M69.1 95.9l4.1 -6.0M291.8 96.3l6.6 -9.5M157.9 89.9l5.1 -6.7M135.8 59.6l3.4 -7.0M281.5 84.6l5.1 -6.8M53.4 66.2l4.8 -9.1M124.7 92.9l5.2 -8.8M204.0 91.5l3.9 -6.6M103.6 77.3l5.2 -8.8M107.0 101.2l5.1 -8.0" fill="none" stroke="#b98e66" stroke-width="2.4" stroke-linecap="round" opacity="0.8" clip-path="url(#cardboard-box-clip-flapb)"/>
+<path d="M39.7 106.1 L21.8 140.1 L2.2 109.5 L13.4 72.4 Z" fill="#e4c29f"/>
+<path d="M279.7 103.5 L297.9 139.6 L317.5 107.9 L306.5 70.4 Z" fill="#b98e66"/>
+<path d="M39.6 104.4 L280.3 101.7 L282.0 149.9 L38.2 150.3 Z" fill="#b98e66"/>
+<path d="M231.6 141.5l5.2 -6.7M38.1 133.8l4.1 -7.3M129.1 139.0l3.4 -6.2M216.1 121.9l4.5 -7.5M85.1 128.6l6.5 -8.2M234.0 134.9l6.4 -8.6M60.7 140.4l6.0 -8.6M60.9 111.5l5.7 -7.4M270.1 130.3l3.5 -5.7M125.9 146.8l6.2 -9.3M195.3 135.5l4.6 -9.4M44.9 119.3l5.6 -7.3M181.8 106.3l6.1 -9.1M66.5 133.8l4.7 -5.7M156.0 108.6l3.1 -6.0M208.4 102.6l6.9 -7.6M119.2 145.4l5.6 -7.4M130.1 120.7l2.7 -5.6M51.1 122.3l5.9 -8.2M277.4 113.8l5.3 -10.3M201.5 144.7l3.9 -7.2M232.2 126.8l4.2 -7.2M137.8 106.1l6.2 -8.0M157.0 139.6l4.4 -4.8M68.1 130.3l4.7 -6.0M148.2 146.5l4.1 -5.7M252.5 131.4l4.0 -5.8M154.8 108.8l4.7 -6.2M234.4 117.5l4.2 -8.6M263.2 120.1l5.5 -7.3M135.2 125.4l4.6 -9.3M109.0 102.3l5.5 -6.2M45.3 139.1l3.1 -5.3M126.3 147.0l7.1 -8.1M85.0 147.5l5.4 -7.6M228.9 141.0l4.8 -7.0M62.4 119.4l3.3 -5.4M186.0 108.9l6.1 -7.1M63.7 133.0l3.8 -7.4M191.5 135.7l2.9 -5.5" fill="none" stroke="#9c7652" stroke-width="2.4" stroke-linecap="round" opacity="0.8"/>
+<path d="M50 150 C60 126 100 118 150 122 C200 116 250 124 272 150 Z" fill="#b9c99e"/>
+<path d="M121.9 124.5l5.6 -6.3M169.0 131.0l2.9 -4.3M58.3 133.0l3.4 -3.9M144.2 144.8l3.4 -4.3M189.3 148.4l4.7 -6.5M266.7 121.4l5.9 -7.6M82.0 123.5l3.1 -5.7M90.1 137.4l4.9 -6.8M171.6 121.9l3.2 -4.0M201.0 132.8l3.5 -5.5M150.6 129.0l4.7 -8.0M104.2 137.2l3.6 -6.9M211.9 128.6l6.7 -7.8M142.8 142.7l3.2 -4.7M58.7 140.0l4.9 -7.6M244.4 129.4l4.7 -7.3M178.7 133.7l4.2 -8.5M155.2 139.9l2.6 -4.4M193.7 149.8l5.8 -7.4M135.6 140.1l2.8 -4.1M87.3 123.5l2.5 -4.5M78.7 127.4l3.2 -6.2M67.9 133.5l3.6 -7.0M231.9 145.9l3.7 -5.2" fill="none" stroke="#7f9a6c" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>
+</g></g></g>
+<g filter="url(#kk-crayon)" fill="none" stroke="#3f3238" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M30 56 L292 52" fill="none" stroke="#8a6a5a" stroke-width="2"/><path d="M14 72 L2 110 L22 140" fill="none" stroke="#8a6a5a" stroke-width="1.8"/><path d="M306 70 L318 108 L298 140" fill="none" stroke="#8a6a5a" stroke-width="1.8"/><path d="M70 132 C100 126 140 128 170 132 M180 128 C210 124 240 130 258 140" fill="none" stroke="#5f7a52" stroke-width="1.6"/>
+</g>
+</g>
+</g>
+</svg>

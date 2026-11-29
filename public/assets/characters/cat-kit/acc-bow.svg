@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <!-- Accessory 'bow', anchored to right ear root (156,60). Fixed colours. -->
+  <g id="catkit-acc-bow" stroke-linecap="round" stroke-linejoin="round">
+    <g id="catkit-acc-bow-color">
+      <g transform="rotate(-14 154 62)">
+      <path d="M154 62 C144 50 133 51 134 62 C135 72 146 71 154 62 Z" fill="#b8585c"/>
+      <path d="M154 62 C164 50 175 51 174 62 C173 72 162 71 154 62 Z" fill="#b8585c"/>
+      <path d="M149.7 57.7l1.9 -3.8M156.8 65.0l3.5 -4.8M162.3 63.2l3.6 -5.9M166.2 61.0l2.7 -3.3M162.0 56.7l3.4 -5.4M138.1 66.5l1.7 -3.3M166.3 57.5l3.3 -5.8M140.5 64.7l1.9 -3.7M160.8 69.7l2.3 -3.0M158.3 63.7l2.0 -3.9" fill="none" stroke="#8f3e44" stroke-width="2" opacity="0.8"/>
+      <path d="M152 64 C149 70 146 76 144 79 L150 78 L154 66 Z M156 64 C158 70 161 76 164 79 L158 79 L154 66 Z" fill="#a24c51"/>
+      <circle cx="154" cy="62" r="4.6" fill="#a24c51"/>
+      <path d="M139 58 C141 56 144 56 146 57" fill="none" stroke="#f6c3b6" stroke-width="2" opacity="0.8"/>
+      </g>
+    </g>
+    <g id="catkit-acc-bow-line" fill="none" stroke="#3f3238">
+      <g transform="rotate(-14 154 62)">
+      <path d="M154 62 C144 50 133 51 134 62" stroke-width="1.8"/>
+      <path d="M154 62 C164 50 175 51 174 62" stroke-width="1.8"/>
+      <path d="M151 59 C152 61 152 63 151 65 M157 59 C156 61 156 63 157 65" stroke-width="1.4"/>
+      </g>
+    </g>
+  </g>
+</svg>

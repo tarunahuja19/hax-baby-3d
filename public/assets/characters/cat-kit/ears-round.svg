@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <!-- Ears 'round'. Roots at (84,60)/(156,60). -color goes behind the head, -front in front of it. -->
+  <g id="catkit-ears-round" stroke-linecap="round" stroke-linejoin="round">
+    <g id="catkit-ears-round-color">
+      <path d="M60 88 C54 68 58 48 72 40 C86 36 100 48 108 62 Z" style="fill:var(--fur,#efd2a8)"/>
+      <path d="M69 74 C66 62 68 52 75 48 C83 46 92 54 96 62 Z" fill="#f4a99a"/>
+      <path d="M 180 88 C 186 68 182 48 168 40 C 154 36 140 48 132 62 Z" style="fill:var(--fur,#efd2a8)"/>
+      <path d="M 171 74 C 174 62 172 52 165 48 C 157 46 148 54 144 62 Z" fill="#f4a99a"/>
+    </g>
+    <g id="catkit-ears-round-front">
+      <!-- in-front-of-head colour: none -->
+    </g>
+    <g id="catkit-ears-round-line" fill="none" stroke="#3f3238">
+      <path d="M60 88 C54 68 58 48 72 40 C84 36 96 46 102 54" stroke-width="2.6"/>
+      <path d="M 180 88 C 186 68 182 48 168 40 C 156 36 144 46 138 54" stroke-width="2.6"/>
+    </g>
+  </g>
+</svg>

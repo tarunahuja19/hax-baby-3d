@@ -6,13 +6,13 @@ node_modules/
 out/
 next-env.d.ts
 *.tsbuildinfo
-
 # secrets (API keys live here, never commit)
 .env
 .env.*
 !.env.example
-
 # misc
 .vercel/
 .DS_Store
 npm-debug.log*
+*.wav
+__pycache__/

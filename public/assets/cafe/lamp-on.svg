@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 320" width="240" height="320" role="img" aria-label="Rattan pendant lamp, glowing">
+  <defs>
+    <filter id="kk-pencil" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="3" result="warp"/>
+      <feDisplacementMap in="SourceGraphic" in2="warp" scale="4.5" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.75 0.16" numOctaves="3" seed="8" result="streak"/>
+      <feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="2" seed="2" result="tooth"/>
+      <feComposite in="streak" in2="tooth" operator="arithmetic" k2="0.7" k3="0.55" result="tex"/>
+      <feColorMatrix in="tex" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.6 3.55" result="texA"/>
+      <feComposite in="rough" in2="texA" operator="in"/>
+    </filter>
+    <filter id="kk-crayon" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="5" result="w"/>
+      <feDisplacementMap in="SourceGraphic" in2="w" scale="1.8" xChannelSelector="R" yChannelSelector="G" result="r"/>
+      <feTurbulence type="fractalNoise" baseFrequency="1.8" numOctaves="2" seed="9" result="t"/>
+      <feColorMatrix in="t" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3 2.6" result="tA"/>
+      <feComposite in="r" in2="tA" operator="in"/>
+    </filter>
+    <radialGradient id="lamp-on-glow" cx="120" cy="200" r="118" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd98a" stop-opacity="0.75"/><stop offset="0.45" stop-color="#ffd98a" stop-opacity="0.3"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><clipPath id="lamp-on-clip-shade"><path d="M120 112 C84 112 54 140 44 196 C70 206 170 206 196 196 C186 140 156 112 120 112 Z"/></clipPath>
+  </defs>
+<g id="lamp-on">
+<circle id="lamp-on-halo" cx="120" cy="200" r="118" fill="url(#lamp-on-glow)"/>
+<g transform="rotate(-30 120 160)"><g filter="url(#kk-pencil)"><g transform="rotate(30 120 160)">
+<path d="M141.7 204.0 C141.7 205.8 141.0 207.8 139.7 209.3 C138.4 210.8 136.4 211.8 133.8 212.9 C131.3 214.1 127.6 215.6 124.4 216.0 C121.2 216.5 117.8 215.9 114.9 215.4 C111.9 215.0 109.2 214.4 106.8 213.4 C104.4 212.3 102.0 210.8 100.5 209.2 C99.1 207.6 98.2 205.3 98.1 203.7 C98.1 202.0 99.0 200.6 100.3 199.2 C101.7 197.7 103.8 196.1 106.3 194.9 C108.8 193.6 112.1 192.3 115.3 191.9 C118.4 191.5 122.1 192.0 125.2 192.4 C128.2 192.8 131.0 193.1 133.5 194.1 C136.0 195.2 138.8 197.1 140.2 198.8 C141.6 200.4 141.8 202.3 141.7 204.0 Z" fill="#fff7e4"/>
+<path d="M120 112 C84 112 54 140 44 196 C70 206 170 206 196 196 C186 140 156 112 120 112 Z" fill="#ffe6b0"/>
+<g clip-path="url(#lamp-on-clip-shade)"><path d="M48 100 L108 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M48 100 L-12 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M60 100 L120 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M60 100 L0 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M72 100 L132 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M72 100 L12 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M84 100 L144 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M84 100 L24 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M96 100 L156 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M96 100 L36 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M108 100 L168 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M108 100 L48 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M120 100 L180 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M120 100 L60 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M132 100 L192 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M132 100 L72 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M144 100 L204 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M144 100 L84 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M156 100 L216 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M156 100 L96 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M168 100 L228 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M168 100 L108 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M180 100 L240 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M180 100 L120 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M192 100 L252 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/><path d="M192 100 L132 210" stroke="#b98e66" stroke-width="2.2" opacity="0.55"/></g>
+<path d="M134.7 189.7l4.1 -8.3M148.8 196.9l2.8 -4.1M173.2 186.0l6.4 -7.5M116.3 169.9l4.2 -6.6M61.6 168.7l2.9 -5.7M151.9 166.4l6.0 -7.1M134.1 165.1l2.2 -4.3M85.1 168.6l4.8 -9.1M94.7 198.5l4.0 -6.7M84.6 197.6l3.8 -7.8M167.2 172.0l4.4 -5.2M77.5 162.6l3.5 -5.5M60.4 187.1l4.1 -5.3M158.2 179.2l3.7 -5.4M144.6 162.3l6.9 -7.6M150.0 193.8l2.4 -4.3M103.9 183.1l3.2 -3.6M81.7 198.2l2.9 -5.1M171.6 197.7l4.0 -5.4M123.0 191.0l2.7 -4.7" fill="none" stroke="#fffaf2" stroke-width="3" stroke-linecap="round" opacity="0.6" clip-path="url(#lamp-on-clip-shade)"/>
+<path d="M43.7 191.5 C68.9 189.7 170.6 189.9 195.9 191.6 C221.2 193.3 220.7 200.1 195.5 201.9 C170.3 203.7 69.8 204.1 44.5 202.4 C19.2 200.6 18.5 193.3 43.7 191.5 Z" fill="#f0c766"/>
+<path d="M110.1 104.2 C113.9 102.3 126.6 102.3 130.2 104.4 C133.9 106.4 136.0 114.4 132.2 116.3 C128.4 118.3 111.3 118.0 107.6 116.0 C103.9 113.9 106.3 106.1 110.1 104.2 Z" fill="#a8714f"/>
+</g></g></g>
+<g filter="url(#kk-crayon)" fill="none" stroke="#3f3238" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M120 0 C121 40 119 70 120 104" fill="none" stroke="#3f3238" stroke-width="2.2"/><path d="M44 196 C70 206 170 206 196 196" fill="none" stroke="#8a6a5a" stroke-width="2.2"/><path d="M196 196 C186 140 156 112 130 112" fill="none" stroke="#8a6a5a" stroke-width="2"/><path d="M50 172 C54 150 64 132 80 122" fill="none" stroke="#8a6a5a" stroke-width="1.6"/><path d="M98 222 l-4 8 M120 226 l0 9 M142 222 l4 8" fill="none" stroke="#c99a3a" stroke-width="1.8"/>
+</g>
+</g>
+</svg>
