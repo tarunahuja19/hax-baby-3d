@@ -1,0 +1,25 @@
+/* Cute effects: a cat-head cursor (mouse users only), hotspot glow, and the speech bubble. */
+@media (pointer: fine) {
+  html, body { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M5 13 4 3l8 5q4-1 8 0l8-5-1 10q2 4 0 8-3 7-11 7T5 21q-2-4 0-8z' fill='%23fff1cb' stroke='%23592a35' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M6.6 8.4 7 5.6l3 1.9zM25.4 8.4 25 5.6l-3 1.9z' fill='%23f8c9ba'/%3E%3Ccircle cx='11' cy='16.5' r='1.9' fill='%23592a35'/%3E%3Ccircle cx='21' cy='16.5' r='1.9' fill='%23592a35'/%3E%3Cpath d='M14.6 20.4h2.8L16 22z' fill='%23b87579'/%3E%3Cpath d='M16 22q-1.6 2.2-3.2 1M16 22q1.6 2.2 3.2 1' fill='none' stroke='%23592a35' stroke-width='1.3' stroke-linecap='round'/%3E%3Cellipse cx='8' cy='21' rx='2.2' ry='1.4' fill='%23f8c9ba' opacity='.9'/%3E%3Cellipse cx='24' cy='21' rx='2.2' ry='1.4' fill='%23f8c9ba' opacity='.9'/%3E%3C/svg%3E") 16 16, auto; }
+  html a, html button, html [role="button"], html label, html summary, html select, html .hot, html .chip, html .stamp, html .btn, html .sound, html .route-stamp, html .search-results a {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M5 13 4 3l8 5q4-1 8 0l8-5-1 10q2 4 0 8-3 7-11 7T5 21q-2-4 0-8z' fill='%23fff1cb' stroke='%23592a35' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M6.6 8.4 7 5.6l3 1.9zM25.4 8.4 25 5.6l-3 1.9z' fill='%23f8c9ba'/%3E%3Cpath d='M8.8 17.4q2.2-3 4.4 0M18.8 17.4q2.2-3 4.4 0' fill='none' stroke='%23592a35' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M14.6 20.4h2.8L16 22z' fill='%23b87579'/%3E%3Cpath d='M16 22q-1.6 2.2-3.2 1M16 22q1.6 2.2 3.2 1' fill='none' stroke='%23592a35' stroke-width='1.3' stroke-linecap='round'/%3E%3Cellipse cx='8' cy='21' rx='2.4' ry='1.6' fill='%23f4a6a0'/%3E%3Cellipse cx='24' cy='21' rx='2.4' ry='1.6' fill='%23f4a6a0'/%3E%3Cpath d='M27 4.5c-1.2-1.8-3.8-.6-2.7 1.4l2.7 2.5 2.7-2.5c1.1-2-1.5-3.2-2.7-1.4z' fill='%23f06c7e' stroke='%23592a35' stroke-width='1'/%3E%3C/svg%3E") 16 16, pointer;
+  }
+  html input[type="search"], html input[type="text"], html textarea { cursor: text; }
+}
+
+/* The three spots on the counter glow when you reach for them, and Mochi's spot says hello until she is petted. */
+.hot { transition: background .2s, box-shadow .2s; }
+.hot:hover { background: rgba(255, 250, 240, .22); box-shadow: 0 0 0 3px rgba(255, 250, 240, .8), 0 0 0 6px rgba(248, 201, 186, .7); }
+#hot-mochi:not(.used) { animation: kk-hello 2.2s ease-in-out infinite; }
+@keyframes kk-hello { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 250, 240, .0); } 50% { box-shadow: 0 0 0 8px rgba(255, 250, 240, .55); } }
+
+/* Mochi's speech bubble over the counter: the visible twin of the screen-reader announcement. */
+.bubble { position: absolute; left: 50%; top: 12px; z-index: 3; max-width: calc(100% - 24px); margin: 0; padding: 6px 16px; text-align: center;
+  background: var(--white); border: var(--line); border-radius: 18px; box-shadow: var(--shadow); pointer-events: none;
+  opacity: 0; transform: translate(-50%, 8px) scale(.9); transition: opacity .2s, transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+.bubble.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 14px; height: 14px; background: var(--white);
+  border: 0 solid var(--ink); border-right-width: 2.5px; border-bottom-width: 2.5px; transform: translateX(-50%) rotate(45deg); }
+@media (max-width: 899px) { .bubble { top: 58px; } }
+@media (min-width: 900px) { .bubble { top: 16px; } }
+@media (prefers-reduced-motion: reduce) { #hot-mochi:not(.used) { animation: none; } .bubble { transition: opacity .01ms; } }

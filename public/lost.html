@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="/css/site.css">
   <link rel="stylesheet" href="/css/lost.css">
   <link rel="stylesheet" href="/css/lost-i18n.css">
+  <link rel="stylesheet" href="/css/fx.css">
   <link rel="modulepreload" href="/vendor/three/three.module.min.js">
   <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.min.js" } }</script>
 </head>
@@ -49,6 +50,7 @@
       <button id="hot-letter" class="hot" type="button" aria-label="Open the letter" data-i18n-aria="hot.letter" hidden></button>
       <button id="hot-bell" class="hot" type="button" aria-label="Ring the counter bell" data-i18n-aria="hot.bell"></button>
       <a class="stage-home btn" href="/" data-i18n="back">→ Back to the café</a>
+      <p id="bubble" class="bubble hand" aria-hidden="true"></p>
       <p id="parade-note" class="parade-note hand" hidden></p>
     </section>
 
@@ -114,6 +116,7 @@
     <small><span data-i18n="footer.addr">Kettle &amp; Kitten · 12 Teapot Lane, Bandra West, Mumbai</span> · <a href="/visit#hours" data-i18n="footer.hours">Hours</a></small>
     <small data-i18n="footer.credits">3D models: Poly Haven (CC0), restyled. Fonts: Fraunces, Nunito, Caveat (SIL OFL). Built with three.js (MIT).</small>
   </footer>
+  <script type="module" src="/js/fx.js"></script>
   <script type="module" src="/js/lost.js"></script>
   <script type="module" src="/js/walk-launch.js"></script>
 </body>

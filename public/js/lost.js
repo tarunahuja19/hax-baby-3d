@@ -13,6 +13,17 @@ const store = {
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const live = $('#live');
 const say = msg => { live.textContent = ''; setTimeout(() => { live.textContent = msg; }, 30); };
+// Mochi's speech bubble (the visible twin of the announcement) and a little burst at the spot that was touched
+let bubbleTimer = 0;
+function bubble(msg) {
+  const b = $('#bubble'); if (!b) return;
+  b.textContent = msg; b.classList.add('show');
+  clearTimeout(bubbleTimer); bubbleTimer = setTimeout(() => b.classList.remove('show'), 2400);
+}
+function burstAt(el, kind, n) {
+  const r = el.getBoundingClientRect();
+  window.kkFx?.burst(r.left + r.width / 2, r.top + r.height / 2, kind, n);
+}
 
 initLang();
 const params = new URLSearchParams(location.search);
@@ -137,12 +148,13 @@ async function pet() {
   if (!scene) return fallbackPet();
   const was = scene.state;
   const r = await scene.pet();
-  if (r === 'woke' && was === 'asleep') { play('purr', .5); say(T('say.woke')); awake = true; $('#hot-mochi').setAttribute('aria-label', T('hot.mochiAgain')); hot.envelope.hidden = false; }
-  else if (r === 'purr') { play('purr', .5); say(T('say.purr' + (1 + Math.floor(Math.random() * 3)))); }
+  hot.mochi.classList.add('used'); burstAt(hot.mochi, 'hearts', 10);
+  if (r === 'woke' && was === 'asleep') { play('purr', .5); say(T('say.woke')); bubble(T('bub.woke')); awake = true; $('#hot-mochi').setAttribute('aria-label', T('hot.mochiAgain')); hot.envelope.hidden = false; }
+  else if (r === 'purr') { play('purr', .5); const k = 'say.purr' + (1 + Math.floor(Math.random() * 3)); say(T(k)); bubble(T(k)); }
 }
 async function openLetter() {
   if (opened) { $('#postcard').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); return; }
-  opened = true;
+  opened = true; burstAt(hot.envelope.hidden ? hot.mochi : hot.envelope, 'sparkle', 12); bubble(T('bub.letter'));
   if (scene) await scene.openLetter(); else fallbackPet();
   play('rustle', .5);
   showPostcard(true);
@@ -155,7 +167,7 @@ function showPostcard(focus) {
 }
 function ring() {
   scene?.ringBell(); play('ding', .5); rings++;
-  say(rings < 4 ? T('say.ding') : T('say.dingMany'));
+  say(rings < 4 ? T('say.ding') : T('say.dingMany')); bubble(rings < 4 ? T('say.ding') : T('say.dingMany')); burstAt(hot.bell, 'notes', 8);
   if (rings === 4) { rings = 0; parade(); } // four rings open the Night Shift
 }
 let parading = false;
@@ -171,7 +183,7 @@ async function parade() {
 }
 let typed = '';
 addEventListener('keydown', e => {
-  if (e.target.closest('input, textarea')) return;
+  if (e.target?.closest?.('input, textarea')) return;
   typed = (typed + e.key.toLowerCase()).slice(-4);
   if (typed === 'meow' || typed.endsWith('404')) parade(); // type 404 (or meow) for the Night Shift
 });
@@ -182,7 +194,7 @@ hot.bell.addEventListener('click', ring); $('#bell-btn').addEventListener('click
 
 // Without WebGL the hand-drawn Mochi stands in.
 const fb = $('#scene-fallback');
-function fallbackPet() { fb.src = '/assets/characters/mochi/mochi-sitting.svg'; awake = true; hot.envelope.hidden = false; say(T('say.wakeFallback')); }
+function fallbackPet() { fb.src = '/assets/characters/mochi/mochi-sitting.svg'; awake = true; hot.envelope.hidden = false; say(T('say.wakeFallback')); bubble(T('bub.woke')); burstAt(hot.mochi, 'hearts', 10); hot.mochi.classList.add('used'); }
 
 function webglOK() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }
 
