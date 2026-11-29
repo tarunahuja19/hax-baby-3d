@@ -295,6 +295,7 @@ export function useDialogue(path = "/") {
           return;
         }
         setThinking(false);
+        setNotice(tr("dlg.aiFail")); // say why this answer is scripted and in blips
       }
       // A scripted answer spoken in blips: once per visit, point at the opt-in that gives a real voice.
       if (hit.intent === "unknown" && !freeTalkRef.current && voiceRef.current.chat && !hintShown.current) {

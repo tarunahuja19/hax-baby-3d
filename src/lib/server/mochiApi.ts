@@ -152,30 +152,38 @@ export async function chat(text: string, history: ChatTurn[], lang: ApiLang = "e
   }));
 
   try {
-    const res = await fetch(`${GEMINI()}/v1beta/models/${GEMINI_MODEL()}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: SYSTEM + LANGUAGE_NOTE[lang] }] },
-        contents,
-        safetySettings: safety,
-        // The reply is ~40 tokens, but the cap also counts thinking tokens, so leave headroom.
-        generationConfig: { maxOutputTokens: 700 },
-      }),
-      signal: AbortSignal.timeout(7_000),
-    });
-    if (!res.ok) return { ok: false, reason: "upstream" };
-    const data = (await res.json()) as {
-      promptFeedback?: { blockReason?: string };
-      candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[];
-    };
-    if (data.promptFeedback?.blockReason) return { ok: false, reason: "blocked" };
-    const cand = data.candidates?.[0];
-    if (!cand || cand.finishReason === "SAFETY") return { ok: false, reason: "blocked" };
-    const raw = (cand.content?.parts ?? []).map((p) => p.text ?? "").join("");
-    const reply = cleanReply(raw, { emotions: EMOTIONS, routeIds: routes.map((r) => r.id) }, isRude);
-    // a Hindi/Japanese reply that drifted into English or another script is not used
-    return reply && scriptOk(reply.text, lang) ? { ok: true, reply } : { ok: false, reason: "blocked" };
+    // The strict safety filter sometimes cuts off a harmless reply (about 1 in 6 on a plain
+    // cat question), so one cut-off or rejected reply is retried once before falling back.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await fetch(`${GEMINI()}/v1beta/models/${GEMINI_MODEL()}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: SYSTEM + LANGUAGE_NOTE[lang] }] },
+          contents,
+          safetySettings: safety,
+          // The reply is ~40 tokens, but the cap also counts thinking tokens, so leave headroom.
+          generationConfig: { maxOutputTokens: 700 },
+        }),
+        signal: AbortSignal.timeout(7_000),
+      });
+      if (!res.ok) return { ok: false, reason: "upstream" };
+      const data = (await res.json()) as {
+        promptFeedback?: { blockReason?: string };
+        candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[];
+      };
+      if (data.promptFeedback?.blockReason) {
+        console.warn("[mochi] chat dropped: the question was blocked,", data.promptFeedback.blockReason);
+        return { ok: false, reason: "blocked" }; // the visitor's words were refused: do not retry
+      }
+      const cand = data.candidates?.[0];
+      const raw = (cand?.content?.parts ?? []).map((p) => p.text ?? "").join("");
+      const reply = cand && cand.finishReason !== "SAFETY" ? cleanReply(raw, { emotions: EMOTIONS, routeIds: routes.map((r) => r.id) }, isRude) : null;
+      // a Hindi/Japanese reply that drifted into English or another script is not used
+      if (reply && scriptOk(reply.text, lang)) return { ok: true, reply };
+      console.warn(`[mochi] chat reply dropped (attempt ${attempt + 1}):`, cand?.finishReason ?? "no candidate", "rawLength", raw.length);
+    }
+    return { ok: false, reason: "blocked" };
   } catch {
     return { ok: false, reason: "upstream" };
   }
