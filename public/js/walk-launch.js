@@ -1,4 +1,4 @@
-// "Step out back": opens our 3D walking game (the app route /walk) in a full-screen frame on top of
+// "Enter cat café": opens our 3D walking game (the app route /walk) in a full-screen frame on top of
 // the error page. The game tells us when it is closed (postMessage), and its links go to the top window.
 const btn = document.querySelector('#step-out');
 if (btn) {

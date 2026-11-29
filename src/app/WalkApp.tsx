@@ -14,7 +14,7 @@ import type { SceneProps } from "../world/Scene";
 import type { TouchInput } from "../lib/FirstPerson";
 
 // The 3D neighbourhood behind the café (our walking game). It lives at /walk and normally runs
-// inside a full-screen frame opened by the error page's "Step out back" button. Closing it tells
+// inside a full-screen frame opened by the error page's "Enter cat café" button. Closing it tells
 // the page around it (postMessage) to remove the frame; opened on its own it goes back or home.
 
 const Scene = dynamic<SceneProps>(() => import("../world/Scene"), {

@@ -4,7 +4,7 @@
 >
 > - **Website:** `/`, `/menu`, `/cats`, `/visit` are the plain HTML pages in `public/` (served by rewrites in `next.config.ts`).
 > - **Error page:** every address that matches nothing is answered with a real **HTTP 404** by `/lost-page`, which serves `public/lost.html` (the café counter with Postmaster Mochi asleep on the letter). The address in the browser stays the one that was typed.
-> - **The 3D game:** the error page's **Step out back →** button opens `/walk` (our walking neighbourhood, quest, voice and translations) in a full-screen frame; Close returns to the error page, and the door / "Back to the café" take the whole window to `/`.
+> - **The 3D game:** the error page's **Enter cat café →** button opens `/walk` (our walking neighbourhood, quest, voice and translations) in a full-screen frame; Close returns to the error page, and the door / "Back to the café" take the whole window to `/`.
 > - **Voice and AI:** the `/api/mochi/*` routes are unchanged.
 > - Run `powershell scripts/check-404.ps1` against `npm run start` to verify the statuses.
 
@@ -24,7 +24,7 @@ At **Kettle & Kitten**, a cat café where you can also adopt the cats, pages don
 | `/deep/missing/route` | a nested missing path: a longer street, a cat called **Route** |
 | the same URL again | the same neighbourhood and the same cat (nothing is random) |
 
-On the 404 card: **Back to the café** always works (it is a plain `<a href="/">`), **Step out back →** enters the 3D walk, **Story mode** is the illustrated read-along.
+On the 404 card: **Back to the café** always works (it is a plain `<a href="/">`), **Enter cat café →** enters the 3D walk, **Story mode** is the illustrated read-along.
 
 ## How the true HTTP 404 works
 
@@ -112,7 +112,7 @@ node scripts/livetest.mjs status        # REAL keys: status | tts | chat | stt (
 
 ## Tech
 
-Next.js 16 (App Router) · React 19 · TypeScript · three.js r187 · React Three Fiber 9 · deployed on Vercel. No physics engine and no 3D model files. The world is a paper diorama: the hand-drawn pencil-style SVG cutouts in `public/assets/world` are extruded into thin cards at runtime (`src/lib/three/loadCutout.ts`) and **merged by material** (`src/world/mergeCutout.ts`) so each piece costs a few draw calls (about 60 to 110 in total). Quest props and Mochi are the pencil drawings as stand-up cards. Simple toon-shaded shapes in code appear instantly and remain as the fallback if the art cannot load. The art loads only when the visitor presses "Step out back".
+Next.js 16 (App Router) · React 19 · TypeScript · three.js r187 · React Three Fiber 9 · deployed on Vercel. No physics engine and no 3D model files. The world is a paper diorama: the hand-drawn pencil-style SVG cutouts in `public/assets/world` are extruded into thin cards at runtime (`src/lib/three/loadCutout.ts`) and **merged by material** (`src/world/mergeCutout.ts`) so each piece costs a few draw calls (about 60 to 110 in total). Quest props and Mochi are the pencil drawings as stand-up cards. Simple toon-shaded shapes in code appear instantly and remain as the fallback if the art cannot load. The art loads only when the visitor presses "Enter cat café".
 
 ```
 src/app/            pages, the 404, HUD, dialogue panel, API routes (api/mochi/*)
