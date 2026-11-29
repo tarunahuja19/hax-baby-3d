@@ -1,0 +1,6 @@
+[
+  { "id": "home", "path": "/", "label": "Back to the café", "keywords": ["home", "cafe", "café", "kettle", "kitten", "start"] },
+  { "id": "menu", "path": "/menu", "label": "The Menu", "keywords": ["menu", "drink", "drinks", "coffee", "tea", "matcha", "latte", "snack", "food", "cake"] },
+  { "id": "cats", "path": "/cats", "label": "Our Cats", "keywords": ["cat", "cats", "kitten", "adopt", "adoption", "meet", "pet"] },
+  { "id": "visit", "path": "/visit", "label": "Visit Us", "keywords": ["visit", "hours", "open", "address", "book", "booking", "where", "location"] }
+]

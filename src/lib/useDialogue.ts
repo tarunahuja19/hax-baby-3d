@@ -1,0 +1,297 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import routes from "../../content/routes.json";
+import rulesJson from "../../content/rules.json";
+import type { Emotion, GameEvent, Line, Rule, RouteInfo } from "../contracts/types";
+import { createEngine, maxPriorityFor } from "./engine";
+import type { Chattiness, Facts } from "./engine";
+import { detectIntent } from "./intents";
+import { suggestRoute } from "./matcher";
+import { speakBlips } from "./audio";
+import { onQuestEvent } from "./quest";
+import { catName, normalizePath } from "./seed";
+import { t } from "./strings";
+
+// The conversation between the visitor and Mochi.
+//  - Mochi's lines come from the rules engine (content/rules.json + strings)
+//  - the visitor's lines are reply buttons or typed text (mic comes later)
+//  - priorities: 0 player > 1 critical > 2 events > 3 hints > 4 idle chatter.
+//    A higher priority interrupts a lower one; the player ALWAYS wins.
+//  - captions are shown with or without sound; blips only when Sound is On
+//  - Mochi never navigates for the visitor: she only offers a "Go to…" button
+
+export type Entry = {
+  id: number;
+  speaker: "mochi" | "player";
+  text: string;
+  emotion?: Emotion;
+  priority: number;
+  /** Event type that produced this line, and how specific its rule was. */
+  concept?: GameEvent["type"];
+  specificity?: number;
+  action?: Line["action"];
+  offerChoices?: boolean;
+};
+
+// Repeatable reactions collapse: spamming "pet" must not build a backlog.
+const COALESCE = new Set<GameEvent["type"]>(["pet", "idle"]);
+export type ChoiceId = "warm" | "tease" | "curious" | "silent";
+export type Choice = { id: ChoiceId; label: string };
+export type Suggestion = { path: string; label: string };
+
+const IDLE_AFTER_MS = 35_000;
+const CHOICES: Choice[] = [
+  { id: "warm", label: t("c_warm") },
+  { id: "tease", label: t("c_tease") },
+  { id: "curious", label: t("c_curious") },
+  { id: "silent", label: t("c_silent") },
+];
+
+export function useDialogue(path = "/") {
+  const [line, setLine] = useState<Entry | null>(null);
+  const [log, setLog] = useState<Entry[]>([]);
+  const [choices, setChoices] = useState<Choice[] | null>(null);
+  const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
+  const [speaking, setSpeaking] = useState(false);
+  const [chattiness, setChattinessState] = useState<Chattiness>("chatty");
+
+  const engine = useRef<ReturnType<typeof createEngine> | null>(null);
+  if (!engine.current) engine.current = createEngine(rulesJson as Rule[]);
+
+  const facts = useRef<Facts>({
+    visit: 1,
+    timeOfDay: "day",
+    lettersFound: 0,
+    lang: "en",
+    chattiness: "chatty",
+    pets: 0,
+    catName: catName(normalizePath(path)),
+  });
+  const current = useRef<{ entry: Entry; cancel: () => void } | null>(null);
+  const queue = useRef<Entry[]>([]);
+  const nextId = useRef(0);
+  const lastActivity = useRef(Date.now());
+  const started = useRef(false);
+  const alive = useRef(true);
+  const playNextRef = useRef<() => void>(() => {});
+
+  const speak = useCallback((entry: Entry) => {
+    const cur = { entry, cancel: () => {} };
+    current.current = cur;
+    setLine(entry);
+    setLog((l) => [...l.slice(-29), entry]);
+    setSpeaking(true);
+    if (entry.offerChoices) setChoices(CHOICES);
+    if (entry.action?.type === "suggestRoute") {
+      const r = (routes as RouteInfo[]).find((x) => x.id === (entry.action as { routeId: string }).routeId);
+      setSuggestion(r ? { path: r.path, label: r.label } : null);
+    }
+    const h = speakBlips(entry.text, entry.speaker);
+    cur.cancel = h.cancel;
+    h.done.then(() => {
+      if (current.current !== cur) return; // interrupted or replaced
+      current.current = null;
+      setSpeaking(false);
+      window.setTimeout(() => playNextRef.current(), 450);
+    });
+  }, []);
+
+  playNextRef.current = () => {
+    if (!alive.current || current.current) return;
+    const e = queue.current.shift();
+    if (e) speak(e);
+  };
+
+  const enqueue = useCallback(
+    (entry: Entry) => {
+      const cur = current.current;
+      const waiting = queue.current;
+      if (!cur && waiting.length === 0) return speak(entry);
+      const outranks = cur
+        ? entry.priority < cur.entry.priority
+        : entry.priority < Math.min(...waiting.map((q) => q.priority));
+      if (outranks) {
+        // higher priority (lower number) interrupts; the player always wins
+        cur?.cancel();
+        current.current = null;
+        queue.current = queue.current.filter((q) => q.priority <= entry.priority);
+        return speak(entry);
+      }
+      // (if nothing is speaking but lines are waiting, we are in the short gap
+      // between two lines: join the back of the line so the order is kept)
+      // otherwise wait politely, but never pile up chatter
+      if (entry.concept && COALESCE.has(entry.concept)) {
+        const spec = entry.specificity ?? 0;
+        // already saying a reaction of this kind that is at least as specific: skip
+        if (cur?.entry.concept === entry.concept && (cur.entry.specificity ?? 0) >= spec) return;
+        // keep at most one queued reaction of this kind, preferring the more specific
+        const i = queue.current.findIndex((q) => q.concept === entry.concept);
+        if (i >= 0) {
+          if ((queue.current[i].specificity ?? 0) > spec) return;
+          queue.current.splice(i, 1);
+        }
+      }
+      if (entry.priority <= 2) {
+        // when the queue is full, drop the least important (then oldest) line so
+        // the newest story beat, like the finale, is never the one that is lost
+        if (queue.current.length >= 5) {
+          let worst = 0;
+          queue.current.forEach((q, i) => {
+            if (q.priority > queue.current[worst].priority) worst = i;
+          });
+          if (queue.current[worst].priority < entry.priority) return;
+          queue.current.splice(worst, 1);
+        }
+        queue.current.push(entry);
+        if (!cur) window.setTimeout(() => playNextRef.current(), 0);
+      }
+    },
+    [speak],
+  );
+
+  const emit = useCallback(
+    (event: GameEvent) => {
+      lastActivity.current = Date.now();
+      const f = facts.current;
+      if (event.type === "pet") f.pets = Number(f.pets) + 1;
+      // the story moved on: old reply options would be stale
+      if (event.type === "letterFound" || event.type === "allLetters" || event.type === "finale") setChoices(null);
+      const pick = engine.current!.pick(event, f, {
+        now: Date.now(),
+        maxPriority: maxPriorityFor(f.chattiness as Chattiness),
+      });
+      if (!pick) return;
+      if (pick.remember) Object.assign(f, pick.remember);
+
+      if (event.type === "letterFound") f.lettersFound = event.lettersFound;
+      let action = pick.action;
+      const vars: Record<string, string> = { name: String(f.catName ?? "") };
+      if (event.type === "playerAsk" && event.routeId) {
+        const r = (routes as RouteInfo[]).find((x) => x.id === event.routeId);
+        if (r) {
+          vars.label = r.label;
+          action = { type: "suggestRoute", routeId: r.id };
+        }
+      }
+      enqueue({
+        id: ++nextId.current,
+        speaker: "mochi",
+        text: t(pick.lineId, vars),
+        emotion: pick.emotion,
+        priority: pick.priority,
+        concept: event.type,
+        specificity: pick.specificity,
+        action,
+        offerChoices: event.type === "askLooking",
+      });
+      // a lesson is a short sequence: the follow-up lines wait their turn
+      for (const lineId of pick.follow ?? []) {
+        enqueue({
+          id: ++nextId.current,
+          speaker: "mochi",
+          text: t(lineId, vars),
+          emotion: pick.emotion,
+          priority: pick.priority,
+        });
+      }
+    },
+    [enqueue],
+  );
+
+  const sayAsPlayer = useCallback(
+    (text: string) => {
+      lastActivity.current = Date.now();
+      enqueue({ id: ++nextId.current, speaker: "player", text, priority: 0 });
+    },
+    [enqueue],
+  );
+
+  const ask = useCallback(
+    (raw: string) => {
+      const text = raw.trim().slice(0, 120);
+      if (!text) return;
+      setChoices(null);
+      sayAsPlayer(text);
+      const hit = detectIntent(text, (s) => suggestRoute(s, routes as RouteInfo[], { skipHome: true })?.route ?? null);
+      emit({ type: "playerAsk", intent: hit.intent, routeId: hit.intent === "route" ? hit.routeId : undefined });
+    },
+    [emit, sayAsPlayer],
+  );
+
+  const choose = useCallback(
+    (id: ChoiceId) => {
+      setChoices(null);
+      if (id === "silent") return emit({ type: "playerSilent" }); // silence is a valid reply
+      sayAsPlayer(t(`c_${id}`));
+      emit({ type: "playerAsk", intent: id === "warm" ? "lead" : id });
+    },
+    [emit, sayAsPlayer],
+  );
+
+  const pet = useCallback(() => emit({ type: "pet" }), [emit]);
+
+  const skip = useCallback(() => {
+    const cur = current.current;
+    if (cur) {
+      cur.cancel();
+      current.current = null;
+      setSpeaking(false);
+    }
+    playNextRef.current();
+  }, []);
+
+  const setChattiness = useCallback((c: Chattiness) => {
+    facts.current.chattiness = c;
+    setChattinessState(c);
+    try {
+      localStorage.setItem("kk.chattiness", c);
+    } catch {
+      /* private mode: fine */
+    }
+  }, []);
+
+  const start = useCallback(() => {
+    if (started.current) return;
+    started.current = true;
+    emit({ type: "arrive" });
+    emit({ type: "askLooking" });
+  }, [emit]);
+
+  // what happens in the 3D world (letters, finale, door) becomes dialogue
+  useEffect(() => onQuestEvent(emit), [emit]);
+
+  useEffect(() => {
+    alive.current = true;
+    try {
+      const saved = localStorage.getItem("kk.chattiness");
+      if (saved === "chatty" || saved === "quiet" || saved === "hush") {
+        facts.current.chattiness = saved;
+        setChattinessState(saved);
+      }
+    } catch {
+      /* ignore */
+    }
+    // idle chatter: only when nothing is happening
+    const timer = window.setInterval(() => {
+      if (
+        alive.current &&
+        !current.current &&
+        queue.current.length === 0 &&
+        Date.now() - lastActivity.current > IDLE_AFTER_MS
+      ) {
+        emit({ type: "idle", seconds: Math.round((Date.now() - lastActivity.current) / 1000) });
+      }
+    }, 5000);
+    return () => {
+      alive.current = false;
+      started.current = false;
+      window.clearInterval(timer);
+      current.current?.cancel();
+      current.current = null;
+      queue.current = [];
+    };
+  }, [emit]);
+
+  return { line, log, choices, suggestion, speaking, chattiness, emotion: line?.speaker === "mochi" ? line.emotion : undefined, start, emit, ask, choose, pet, skip, setChattiness };
+}

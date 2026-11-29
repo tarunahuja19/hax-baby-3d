@@ -1,0 +1,133 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import type { GameEvent, Letter } from "../contracts/types";
+import { playChord, playLetterNote, playThunk } from "./audio";
+
+// The H-O-M-E quest as a tiny external store. The 3D scene (inside R3F's own
+// React root) and the HTML layer (HUD, captions, screen-reader list) both use
+// it, so nothing has to cross React roots. The scene reads it imperatively in
+// useFrame; the HUD uses the useQuest() hook.
+//
+// Each letter sits at a spot that teaches one cause of a 404.
+
+export type SpotId = "garden" | "moving" | "bridge" | "cushion";
+export type Spot = { id: SpotId; letter: Letter; name: string; x: number; z: number };
+
+export const SPOTS: Spot[] = [
+  { id: "garden", letter: "H", name: "Typo Garden", x: -9, z: -1 },
+  { id: "moving", letter: "O", name: "Moving Day", x: 9, z: -4 },
+  { id: "bridge", letter: "M", name: "Snapped-String Bridge", x: -8.5, z: -8.5 },
+  { id: "cushion", letter: "E", name: "The Empty Cushion", x: 8.5, z: -9 },
+];
+
+export type Stage = "quest" | "popup" | "door" | "open";
+export type QuestState = {
+  found: Letter[];
+  near: SpotId | null;
+  stage: Stage;
+  lotZ: number;
+  /** Bumps every time a letter is collected so the scene can fire confetti. */
+  burst: { x: number; z: number; n: number } | null;
+};
+
+const fresh = (): QuestState => ({ found: [], near: null, stage: "quest", lotZ: -10, burst: null });
+const SERVER_STATE = fresh();
+let state = fresh();
+const subs = new Set<() => void>();
+const eventSubs = new Set<(e: GameEvent) => void>();
+let timers: ReturnType<typeof setTimeout>[] = [];
+
+function set(p: Partial<QuestState>) {
+  state = { ...state, ...p };
+  subs.forEach((f) => f());
+}
+const after = (ms: number, fn: () => void) => {
+  timers.push(setTimeout(fn, ms));
+};
+
+export const getQuest = () => state;
+const subscribe = (cb: () => void) => {
+  subs.add(cb);
+  return () => subs.delete(cb);
+};
+export const useQuest = () => useSyncExternalStore(subscribe, getQuest, () => SERVER_STATE);
+
+/** Dialogue (and anything else) listens for what happens in the world. */
+export function onQuestEvent(fn: (e: GameEvent) => void) {
+  eventSubs.add(fn);
+  return () => {
+    eventSubs.delete(fn);
+  };
+}
+export const emitQuest = (e: GameEvent) => eventSubs.forEach((f) => f(e));
+
+/** Where the player is (written by the controller every frame; no re-render). */
+export const player = { x: 0, z: 3 };
+/** Auto-walk target ("Where next?"); the controller moves toward it and clears it. */
+export const walkTarget: {
+  current: { x: number; z: number; r: number; /** turn to look at this point on arrival */ face?: { x: number; z: number } } | null;
+} = { current: null };
+
+export function resetQuest() {
+  timers.forEach(clearTimeout);
+  timers = [];
+  walkTarget.current = null;
+  state = fresh();
+  subs.forEach((f) => f());
+}
+
+export function setLotZ(z: number) {
+  if (Math.abs(state.lotZ - z) > 0.001) set({ lotZ: z });
+}
+export function setNear(id: SpotId | null) {
+  if (state.near !== id) set({ near: id });
+}
+
+export function collect(id: SpotId) {
+  const spot = SPOTS.find((s) => s.id === id);
+  if (!spot || state.found.includes(spot.letter) || state.stage !== "quest") return;
+  const found = [...state.found, spot.letter];
+  set({ found, near: null, burst: { x: spot.x, z: spot.z, n: (state.burst?.n ?? 0) + 1 } });
+  playLetterNote(spot.letter);
+  emitQuest({ type: "letterFound", letter: spot.letter, lettersFound: found.length });
+  if (found.length === SPOTS.length) {
+    after(900, () => {
+      playChord(); // all four notes together
+      emitQuest({ type: "allLetters" });
+      set({ stage: "popup" });
+      after(1800, () => {
+        emitQuest({ type: "finale" });
+        set({ stage: "door" });
+      });
+    });
+  }
+}
+
+export function openDoor() {
+  if (state.stage !== "door") return;
+  set({ stage: "open" });
+  playThunk();
+  emitQuest({ type: "doorOpen" });
+}
+
+/** "Where next?": walk to the nearest unfound spot, or to the empty lot at the end. */
+export function walkToNext() {
+  if (state.stage !== "quest") {
+    walkToLot();
+    return;
+  }
+  const left = SPOTS.filter((s) => !state.found.includes(s.letter));
+  if (!left.length) return;
+  left.sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z));
+  walkTarget.current = { x: left[0].x, z: left[0].z, r: 1.7 };
+}
+export function walkToSpot(id: SpotId) {
+  const s = SPOTS.find((x) => x.id === id);
+  if (s) walkTarget.current = { x: s.x, z: s.z, r: 1.7 };
+}
+export function walkToLot() {
+  // stand in front of the facade, far enough back that the door, window and
+  // cat are all in view, and turn to face the house
+  walkTarget.current = { x: 0, z: state.lotZ + 5.5, r: 0.7, face: { x: 0, z: state.lotZ } };
+}
