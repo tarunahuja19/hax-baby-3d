@@ -7,6 +7,7 @@ import StoryMode from "./StoryMode";
 import DialoguePanel from "./DialoguePanel";
 import MusicPlayer from "./MusicPlayer";
 import QuestHud from "./QuestHud";
+import HelpOverlay from "./HelpOverlay";
 import { onQuestEvent, resetQuest } from "../lib/quest";
 import { COUNT_AFTER_MS, markVisit, useVisit } from "../lib/visits";
 import { tr, useLang } from "../lib/i18n";
@@ -101,7 +102,11 @@ export default function WalkApp({ path }: { path: string }) {
   }, []);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && leave();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (document.documentElement.dataset.kkHelp === "1") return; // Escape first closes the controls guide
+      leave();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
@@ -111,9 +116,6 @@ export default function WalkApp({ path }: { path: string }) {
   return (
     <div className={`overlay${mode === "world" ? " world" : ""}`} role="region" aria-label={mode === "world" ? tr("w.region", {}, lang) : tr("s.aria", {}, lang)}>
       <div className="overlay-bar">
-        <a className="btn" href="/" target="_top">
-          {tr("card.back", {}, lang)}
-        </a>
         <button type="button" className="btn secondary" onClick={leave}>
           {tr("ui.close", {}, lang)}
         </button>
@@ -125,6 +127,7 @@ export default function WalkApp({ path }: { path: string }) {
       </div>
 
       <MusicPlayer tod={tod} />
+      {mode === "world" && <HelpOverlay />}
 
       {mode === "story" && (
         <div className="overlay-scroll">

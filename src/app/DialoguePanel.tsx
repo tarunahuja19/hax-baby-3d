@@ -12,12 +12,12 @@ import MicButton from "./MicButton";
 import LangSwitcher from "./LangSwitcher";
 import { duckMusic, useMusicPref } from "../lib/audio/music";
 
-// Mochi, the cat assistant: a small floating widget over the full-screen world.
-//  - the caption is a translucent bubble next to her face (always on, works with Sound Off)
-//  - one row: typed question, mic, sound, settings
-//  - tapping her face hides everything but the caption
-//  - the rest (pet, skip, chattiness, language, free chat + privacy, memory, transcript) lives in Settings
-// Voice is never required: every reply can be a button or typed text.
+// Mochi, the cat assistant: a tidy panel on the left of the full-screen world.
+//   header   her face (it follows her mood; tap it to hide everything below), her name, and
+//            three small icons: microphone, sound, settings
+//   body     what she says (a translucent bubble), quick replies, and the typing box
+//   settings grouped: Mochi (pet, skip, chattiness) · Language · Sound · Chat (AI) · Privacy & memory
+// Voice is never required: every reply can be a button or typed text. Press Enter to start typing.
 
 const FACE: Record<string, string> = {
   calm: "mochi-sitting",
@@ -34,7 +34,7 @@ export default function DialoguePanel({ path = "/" }: { path?: string }) {
   const mood = useQuest().mochi;
   const L = (k: string, vars: Record<string, string | number> = {}) => tr(k, vars, lang);
   const [text, setText] = useState("");
-  const [open, setOpen] = useState(true); // controls visible (false = just her face and the caption)
+  const [open, setOpen] = useState(true); // body visible (false = just her face, name and the caption)
   const [settings, setSettings] = useState(false);
   const root = useRef<HTMLElement>(null);
   const { start, pet } = d;
@@ -52,7 +52,7 @@ export default function DialoguePanel({ path = "/" }: { path?: string }) {
     start();
   }, [start]);
 
-  // tell the world's buttons how tall the widget is, so they sit above it on a phone
+  // tell the world how tall the panel is (touch buttons sit above it on a phone)
   useEffect(() => {
     const el = root.current;
     const host = el?.parentElement;
@@ -62,12 +62,19 @@ export default function DialoguePanel({ path = "/" }: { path?: string }) {
     return () => ro.disconnect();
   }, []);
 
-  // P = pet Mochi (ignored while typing or with modifier keys)
+  // P = pet Mochi, Enter = start typing to her (ignored while typing, with modifier keys, or with the guide up)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
-      if (e.code === "KeyP" && !e.ctrlKey && !e.metaKey && !e.altKey) pet();
+      const el = e.target as HTMLElement | null;
+      if (el && /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(el.tagName)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.documentElement.dataset.kkHelp === "1") return;
+      if (e.code === "KeyP") pet();
+      if (e.code === "Enter") {
+        e.preventDefault();
+        setOpen(true);
+        requestAnimationFrame(() => document.getElementById("ask-mochi")?.focus());
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -91,63 +98,77 @@ export default function DialoguePanel({ path = "/" }: { path?: string }) {
     >
       {settings && (
         <div className="dlg-settings" role="group" aria-label={L("dlg.settingsTitle")}>
-          <div className="dlg-row">
-            <button type="button" className="btn secondary" onClick={d.pet}>
-              {L("dlg.pet")}
-            </button>
-            <button type="button" className="btn secondary" onClick={d.skip} disabled={!d.speaking}>
-              {L("dlg.skip")}
-            </button>
-            <label className="dlg-chat">
-              <span>{L("dlg.chatLabel")}</span>
-              <select value={d.chattiness} onChange={(e) => d.setChattiness(e.target.value as Chattiness)}>
-                <option value="chatty">{L("dlg.chatty")}</option>
-                <option value="quiet">{L("dlg.quiet")}</option>
-                <option value="hush">{L("dlg.hush")}</option>
-              </select>
-            </label>
+          <div className="dlg-sec">
+            <h3>{L("dlg.secMochi")}</h3>
+            <div className="dlg-row">
+              <button type="button" className="btn secondary" onClick={d.pet}>
+                {L("dlg.pet")}
+              </button>
+              <button type="button" className="btn secondary" onClick={d.skip} disabled={!d.speaking}>
+                {L("dlg.skip")}
+              </button>
+              <label className="dlg-chat">
+                <span>{L("dlg.chatLabel")}</span>
+                <select value={d.chattiness} onChange={(e) => d.setChattiness(e.target.value as Chattiness)}>
+                  <option value="chatty">{L("dlg.chatty")}</option>
+                  <option value="quiet">{L("dlg.quiet")}</option>
+                  <option value="hush">{L("dlg.hush")}</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div className="dlg-sec">
+            <h3>{L("dlg.secLang")}</h3>
             <LangSwitcher compact />
           </div>
 
-          <label className="dlg-check">
-            <input type="checkbox" checked={music} onChange={(e) => setMusic(e.target.checked)} />
-            <span>{L("dlg.music")}</span>
-          </label>
+          <div className="dlg-sec">
+            <h3>{L("dlg.secSound")}</h3>
+            <label className="dlg-check">
+              <input type="checkbox" checked={music} onChange={(e) => setMusic(e.target.checked)} />
+              <span>{L("dlg.music")}</span>
+            </label>
+          </div>
 
-          {(d.voice.stt || d.voice.chat) && (
-            <div className="dlg-privacy">
-              {d.voice.chat && (
-                <label className="dlg-check">
-                  <input type="checkbox" checked={d.freeTalk} onChange={(e) => d.setFreeTalk(e.target.checked)} />
-                  <span>{L("dlg.free")}</span>
-                </label>
-              )}
+          {d.voice.chat && (
+            <div className="dlg-sec">
+              <h3>{L("dlg.secChat")}</h3>
+              <label className="dlg-check">
+                <input type="checkbox" checked={d.freeTalk} onChange={(e) => d.setFreeTalk(e.target.checked)} />
+                <span>{L("dlg.free")}</span>
+              </label>
+            </div>
+          )}
+
+          <details className="dlg-sec dlg-fold">
+            <summary>{L("dlg.privacy")}</summary>
+            {(d.voice.stt || d.voice.chat) && (
               <p className="dlg-note">
                 {d.voice.stt && `${L("dlg.privMic")} `}
                 {d.voice.chat && `${L("dlg.privChat")} `}
                 {L("dlg.privNoStore")}
               </p>
-            </div>
-          )}
+            )}
+            {remembered && (
+              <>
+                <p className="dlg-note">{L("dlg.remember")}</p>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={() => {
+                    d.forget();
+                    setRemembered(false);
+                    d.setNotice(L("dlg.forgotten"));
+                  }}
+                >
+                  {L("dlg.forget")}
+                </button>
+              </>
+            )}
+          </details>
 
-          {remembered && (
-            <div className="dlg-privacy">
-              <p className="dlg-note">{L("dlg.remember")}</p>
-              <button
-                type="button"
-                className="btn secondary"
-                onClick={() => {
-                  d.forget();
-                  setRemembered(false);
-                  d.setNotice(L("dlg.forgotten"));
-                }}
-              >
-                {L("dlg.forget")}
-              </button>
-            </div>
-          )}
-
-          <details className="dlg-log">
+          <details className="dlg-sec dlg-fold dlg-log">
             <summary>{L("dlg.transcript")}</summary>
             <ol>
               {d.log.map((e) => (
@@ -160,7 +181,7 @@ export default function DialoguePanel({ path = "/" }: { path?: string }) {
         </div>
       )}
 
-      <div className="dlg-top">
+      <div className="dlg-head">
         <button
           type="button"
           className="dlg-face"
@@ -173,17 +194,42 @@ export default function DialoguePanel({ path = "/" }: { path?: string }) {
           }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/assets/characters/mochi/${face}.svg`} alt="" width={52} height={52} draggable={false} />
+          <img src={`/assets/characters/mochi/${face}.svg`} alt="" width={44} height={44} draggable={false} />
         </button>
-        <div className="dlg-caption" aria-live="polite">
-          {d.line ? (
-            <>
-              <strong>{who(d.line.speaker)}:</strong> {d.line.text}
-            </>
-          ) : (
-            <span>{L("dlg.waking")}</span>
-          )}
+        <div className="dlg-name">
+          <strong>{L("dlg.mochi")}</strong>
+          <span>{L("dlg.subtitle")}</span>
         </div>
+        <div className="dlg-tools">
+          {d.voice.stt && <MicButton compact onText={(text) => d.ask(text, { fromMic: true })} onNote={d.setNotice} />}
+          <SoundToggle compact />
+          <button
+            type="button"
+            className={`btn secondary dlg-gear${settings ? " on" : ""}`}
+            aria-expanded={settings}
+            aria-label={L("dlg.settings")}
+            title={L("dlg.settings")}
+            onClick={() => {
+              setSettings((s) => !s);
+              setOpen(true);
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="3.2" />
+              <path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div className="dlg-caption" aria-live="polite">
+        {d.line ? (
+          <>
+            <strong>{who(d.line.speaker)}:</strong> {d.line.text}
+          </>
+        ) : (
+          <span>{L("dlg.waking")}</span>
+        )}
       </div>
 
       {open && (
@@ -227,25 +273,16 @@ export default function DialoguePanel({ path = "/" }: { path?: string }) {
               maxLength={120}
               placeholder={L("dlg.placeholder")}
               onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.stopPropagation(); // do not close the whole walk
+                  (e.target as HTMLInputElement).blur(); // back to walking
+                }
+              }}
               autoComplete="off"
             />
-            {d.voice.stt && <MicButton compact onText={(text) => d.ask(text, { fromMic: true })} onNote={d.setNotice} />}
-            <SoundToggle compact />
-            <button
-              type="button"
-              className={`btn secondary dlg-gear${settings ? " on" : ""}`}
-              aria-expanded={settings}
-              aria-label={L("dlg.settings")}
-              title={L("dlg.settings")}
-              onClick={() => setSettings((s) => !s)}
-            >
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="3.2" />
-                <path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8" />
-              </svg>
-            </button>
             <button className="btn dlg-send" type="submit" aria-label={L("dlg.ask")} title={L("dlg.ask")}>
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4 12h15M13 6l6 6-6 6" />
               </svg>
             </button>

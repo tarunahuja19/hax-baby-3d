@@ -1062,3 +1062,339 @@ html[lang="ja"] h2 {
     scroll-behavior: auto !important;
   }
 }
+
+/* ==================================================================
+   Walk HUD, version 2: keyboard first. No gameplay buttons with a mouse
+   and keyboard; the H-O-M-E tracker sits top centre; Mochi's panel is a
+   tidy card on the left; a controls guide opens the walk.
+   ================================================================== */
+.overlay.world .overlay-hud,
+.overlay.world .quest-actions {
+  display: none;
+}
+@media (pointer: coarse) {
+  .overlay.world .overlay-hud,
+  .overlay.world .quest-actions {
+    display: flex;
+  }
+}
+
+/* the tracker, top centre, with a one-line hint under it */
+.overlay.world .quest-tag {
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(255, 241, 203, 0.55);
+  border: 2px solid rgba(89, 42, 53, 0.55);
+  border-radius: 16px;
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+.overlay.world .quest-tag li {
+  width: 40px;
+  height: 50px;
+  font-size: 1.5rem;
+  background: rgba(255, 255, 255, 0.55);
+  color: rgba(89, 42, 53, 0.55);
+}
+.overlay.world .quest-tag li.got {
+  background: var(--apricot);
+}
+.quest-hint {
+  position: absolute;
+  top: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  max-width: min(560px, calc(100% - 24px));
+  width: max-content;
+  text-align: center;
+  padding: 5px 12px;
+  border-radius: 12px;
+  background: rgba(255, 241, 203, 0.84);
+  border: 2px solid rgba(89, 42, 53, 0.5);
+  font-size: 0.9rem;
+  line-height: 1.3;
+  color: var(--ink);
+}
+@media (max-width: 639px) {
+  .overlay.world .quest-tag {
+    left: 8px;
+    transform: none;
+  }
+  .quest-hint {
+    left: 8px;
+    transform: none;
+    top: 74px;
+    width: auto;
+    max-width: calc(100% - 16px);
+    font-size: 0.8rem;
+    text-align: left;
+  }
+}
+/* the two navigation buttons, top right (plain, light) */
+.overlay.world .overlay-bar .btn:first-child {
+  background: rgba(255, 241, 203, 0.82);
+  color: var(--ink);
+}
+
+/* Mochi's panel: a translucent card on the left */
+.dlg {
+  left: 12px;
+  right: auto;
+  bottom: 12px;
+  width: min(370px, calc(100% - 24px));
+  gap: 8px;
+  padding: 10px;
+  background: rgba(255, 241, 203, 0.72);
+  border: 2px solid rgba(89, 42, 53, 0.55);
+  border-radius: 18px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+.dlg-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dlg-head .dlg-face {
+  width: 48px;
+  height: 48px;
+}
+.dlg-head .dlg-face img {
+  width: 38px;
+  height: 38px;
+}
+.dlg-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  color: var(--ink);
+}
+.dlg-name strong {
+  font-size: 1.02rem;
+}
+.dlg-name span {
+  font-size: 0.74rem;
+  opacity: 0.75;
+}
+.dlg-tools {
+  display: flex;
+  gap: 6px;
+}
+.dlg-tools .btn {
+  min-width: 0;
+  min-height: 36px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.7);
+}
+.dlg-tools .btn.mic-on {
+  background: var(--wax);
+}
+.dlg-tools .btn.icon-btn img {
+  width: 24px;
+  height: 24px;
+}
+.dlg-gear.on {
+  background: var(--ink) !important;
+  color: var(--paper);
+}
+.dlg .dlg-caption {
+  max-width: none;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1.5px solid rgba(89, 42, 53, 0.35);
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-size: 1rem;
+  min-height: 2.6em;
+}
+.dlg .dlg-chips {
+  gap: 4px;
+}
+.dlg .dlg-form {
+  gap: 6px;
+}
+.dlg .dlg-form .dlg-send {
+  flex: none;
+}
+
+/* settings: grouped sections inside the card */
+.dlg .dlg-settings {
+  max-width: none;
+  max-height: min(52vh, 420px);
+  padding: 0 2px 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  gap: 8px;
+}
+.dlg-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1.5px dashed rgba(89, 42, 53, 0.3);
+}
+.dlg-sec:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.dlg-sec h3 {
+  margin: 0;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.dlg-fold summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.88rem;
+  min-height: 28px;
+}
+.dlg .dlg-check {
+  min-height: 34px;
+  font-size: 0.92rem;
+}
+.dlg .dlg-check input {
+  width: 20px;
+  height: 20px;
+}
+.dlg .dlg-note {
+  font-size: 0.8rem;
+}
+
+/* the controls guide, shown at the very start */
+.help {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: rgba(40, 20, 40, 0.5);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+.help-card {
+  width: min(540px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  padding: 18px 20px 16px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 0 8px 0 rgba(89, 42, 53, 0.28);
+  outline: none;
+}
+.help-card h2 {
+  margin: 0 0 12px;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.5rem;
+}
+.help-keys {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.help-keys li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.help-caps {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: none;
+  min-width: 150px;
+}
+.help-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.help-or {
+  opacity: 0.55;
+  margin: 0 2px;
+}
+.help-card kbd {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  display: inline-grid;
+  place-items: center;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-bottom-width: 4px;
+  border-radius: 8px;
+  font: 800 0.85rem/1 "Nunito", system-ui, sans-serif;
+  color: var(--ink);
+}
+.help-drag {
+  padding: 4px 9px;
+  border: 2px dashed var(--ink);
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+.help-label {
+  font-weight: 700;
+}
+.help-goal {
+  margin: 6px 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+.help-touch {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--apricot);
+  font-size: 0.88rem;
+}
+.help-start {
+  margin: 14px 0 0;
+  text-align: center;
+  font-weight: 800;
+  animation: help-pulse 1.6s ease-in-out infinite;
+}
+@keyframes help-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .help-start {
+    animation: none;
+  }
+}
+
+/* narrow screens: a slimmer tracker so it never runs under the two buttons at the top right */
+@media (max-width: 639px) {
+  .overlay.world .quest-tag {
+    gap: 5px;
+    padding: 4px 7px;
+  }
+  .overlay.world .quest-tag li {
+    width: 30px;
+    height: 38px;
+    font-size: 1.1rem;
+  }
+  .quest-hint {
+    top: 64px;
+  }
+}

@@ -18,7 +18,7 @@ import * as THREE from "three";
 import FirstPerson from "../lib/FirstPerson";
 import { getColliders } from "../lib/colliders";
 import type { TouchInput } from "../lib/FirstPerson";
-import { SPOTS, getQuest, goHome, openDoor, setLotZ, setNear, setNearLamp } from "../lib/quest";
+import { SPOTS, collect, getQuest, goHome, lightLamp, openDoor, setLotZ, setNear, setNearLamp } from "../lib/quest";
 import type { SpotId } from "../lib/quest";
 import { catFromSeed, mulberry32, normalizePath } from "../lib/seed";
 import type { SpriteTex } from "./kit";
@@ -356,7 +356,9 @@ function Confetti({ reduced }: { reduced: boolean }) {
 
 // ------------------------------------------------- proximity (which spot?)
 function Proximity({ reduced }: { reduced: boolean }) {
-  useFrame(({ camera }) => {
+  // stand near a letter (or a dark lamp) for a moment and it is picked up (lit) for you: no button needed
+  const dwell = useRef<{ key: string | null; t: number }>({ key: null, t: 0 });
+  useFrame(({ camera }, dt) => {
     const q = getQuest();
     // the little house's door (see buildPopupHouse): stepping up to it opens it and fades home
     if ((q.stage === "door" || q.stage === "open") && !q.leaving && Math.hypot(camera.position.x - 0.8, camera.position.z - (q.lotZ + 1.6)) < 1.9) {
@@ -376,6 +378,7 @@ function Proximity({ reduced }: { reduced: boolean }) {
       }
     }
     setNear(best);
+    const grabD = best ? Math.hypot(camera.position.x - SPOTS.find((s) => s.id === best)!.x, camera.position.z - SPOTS.find((s) => s.id === best)!.z) : 99;
 
     // night visit: the nearest lamp that is still dark
     let lamp: number | null = null;
@@ -389,6 +392,18 @@ function Proximity({ reduced }: { reduced: boolean }) {
       }
     });
     setNearLamp(lamp);
+
+    // what is close enough to grab right now?
+    const key = best && grabD < 2.35 ? `spot:${best}` : !best && lamp !== null && lampD < 1.9 ? `lamp:${lamp}` : null;
+    if (key !== dwell.current.key) dwell.current = { key, t: 0 };
+    else if (key) {
+      dwell.current.t += Math.min(dt, 0.1);
+      if (dwell.current.t > 0.45) {
+        dwell.current = { key: null, t: 0 };
+        if (key.startsWith("spot:")) collect(best as SpotId);
+        else lightLamp(lamp as unknown as number);
+      }
+    }
   });
   return null;
 }
