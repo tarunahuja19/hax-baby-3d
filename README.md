@@ -18,16 +18,38 @@
 | Helpfulness while lost | Broken path shown, `<a href="/">` home, typo-tolerant "Did you mean…?" finder, HOME quest teaches the 4 real causes of a 404 |
 | Craft & code quality | Real 404 for shallow, nested, trailing-slash, `.html`, query and encoded paths (`scripts/check-404.sh`), clean build, no horizontal scroll at 360 px |
 | Delight & interaction | Bell parade, 12 counter finds, rigged walking cat, butterfly swarm, visit memory (day → sunset → night), voice |
-| Accessibility & performance | Works without JS, skip link, visible focus, aria-live, reduced-motion Story mode, silent by default, 3D loads only on click, works offline, low-data mode |
+| Accessibility & performance | Works without JS, skip link, visible focus, aria-live, reduced-motion Story mode, silent by default, 3D island loads only on click, counter starts when idle, works offline, low-data mode |
 
-**Measured on a production build** (`next start`, headless Chromium, 30 Nov 2026):
+## How heavy is the 404 page? (measured)
+
+A missing page should be cheap: it is the one page a visitor did not ask for. Measured on a **production build** (`next start`), headless Chromium, fresh profile, **compressed bytes actually sent over the network**, 30 Nov 2026:
+
+| What the visitor downloads | Requests | Payload |
+|---|---|---|
+| The 404 document itself (a real HTTP 404, no redirect) | 1 | **3.2 KB** (9.2 KB uncompressed) |
+| The whole card with **JavaScript turned off** (HTML, CSS, fonts, art) | 15 | **180 KB** |
+| Card + styles + scripts + art, before the 3D counter starts | 33 | **248 KB** |
+| After the idle 3D counter has drawn (the page most visitors see) | 45 | **1.02 MiB** (1.07 MB) |
+| With **Save-Data** on (the downloaded 3D props are skipped) | 37 | **450 KB** |
+| After entering the 3D island | 69 | **1.51 MiB** |
+
+Where the 1.02 MiB goes: **796 KB is the optional 3D counter** (three.js 172 KB, its loaders 38 KB, eight Poly Haven props 590 KB). Remove it and the 404 page itself is **248 KB in 33 requests** — of which 148 KB is the three font files, 52 KB the page's scripts, 25 KB art, 15 KB CSS, and the rest the HTML. **Nothing but that 248 KB is needed to understand the page and get back to the shop.** The rest is the downloaded 3D counter: with Save-Data or reduced motion it is skipped, and after one 404 visit the whole page is kept on the device for offline use.
+
+**Offline** (same build, service worker on):
+
+| | |
+|---|---|
+| What the service worker keeps after one visit | **1.25 MiB**, 43 files (the 404 page, its styles, scripts, fonts and art, plus the café's four pages; the browser stores these uncompressed) |
+| Reload with the network switched off | **0 bytes** from the network, the page renders, **and it is still a real HTTP 404** |
+| An address never visited, offline | the same 404 page, status 404 |
+
+The worker is network-first, so online every request still goes to the server and a missing address is still answered with a real 404. The cache is only used when the network is gone, which is why the offline page also keeps its 404 status instead of quietly turning into a 200.
+
+Other checks on the same build:
 
 | | |
 |---|---|
 | 404 status, shallow / nested / trailing slash / `.html` | **404**, no redirect |
-| 404 HTML document | **11 KB** |
-| 404 page before the 3D is opened | **~1.15 MB**, 53 requests |
-| After opening the 3D island | **~1.7 MB** total |
 | `/walk` on its own | **~0.87 MB** |
 | Mochi + 2 butterfly models | **387 KB** (from 2.4 MB raw, meshopt + WebP) |
 | Recorded sound effects | **176 KB**, silent until Sound is on |
@@ -98,7 +120,7 @@ The real pages behind the 404 are Mochi's Bakery, a small working shop site brou
 
 ## Accessibility and performance
 
-- The explanation and the way home are **server-rendered HTML**, visible before any 3D loads; the 3D (three.js, ~900 KB raw) loads **only on click**.
+- The explanation and the way home are **server-rendered HTML**, visible before any 3D loads; the 3D **island** (three.js, ~900 KB raw) loads **only on click**, and the counter scene on the card starts when the browser is idle (skipped with Save-Data).
 - **Silent by default**, visible `Sound: Off/On` toggle; audio starts only after a click. Captions are always on. Recorded effects (paws, meow, purr, chime, clicks, breeze) total about 176 KB.
 - **Low data.** With Save-Data on, the downloaded 3D props are skipped and Story mode is offered first. Voice clips (5 MB in all) are fetched one at a time, only when that line is spoken.
 - **Offline.** A service worker (`public/sw.js`) is network-first, so the server's 404 stays a real 404, and falls back to the cached café pages and the error page when the network is gone.
@@ -153,7 +175,7 @@ node scripts/livetest.mjs status        # REAL keys: status | tts | chat | stt (
 
 ## Tech
 
-Next.js 16 (App Router) · React 19 · TypeScript · three.js r187 · React Three Fiber 9 · drei 10 · deployed on Vercel. No physics engine. The neighbourhood is built in code from parts (`src/world/kit3d.ts`, `src/world/pieces.ts`) and merged by material to keep draw calls low. Three rigged GLB models (Mochi and two butterflies) are meshopt + WebP compressed with `@gltf-transform/cli` (about 380 KB together). The counter scene on the 404 page uses ten CC0 Poly Haven props, skipped under Save-Data. The pencil-style SVG art is used for the 404 card, Story mode and the HUD. All 3D loads only when the visitor asks for it.
+Next.js 16 (App Router) · React 19 · TypeScript · three.js r187 · React Three Fiber 9 · drei 10 · deployed on Vercel. No physics engine. The neighbourhood is built in code from parts (`src/world/kit3d.ts`, `src/world/pieces.ts`) and merged by material to keep draw calls low. Three rigged GLB models (Mochi and two butterflies) are meshopt + WebP compressed with `@gltf-transform/cli` (about 380 KB together). The counter scene on the 404 page uses ten CC0 Poly Haven props, skipped under Save-Data. The pencil-style SVG art is used for the 404 card, Story mode and the HUD. The island's 3D loads only when the visitor asks for it; the counter scene starts on its own when the browser is idle.
 
 ```
 src/app/            pages, the 404, HUD, dialogue panel, API routes (api/mochi/*)
