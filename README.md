@@ -2,7 +2,7 @@
 
 > haX.baby 404 Hackathon · world: **FILE 04-B · Cute** · 24-hour sprint, 29–30 Nov 2026
 
-**Live site:** _add the deployed URL here_ · broken URL to try: `/deep/nested/missing-route` · repo: this one · [AI disclosure](AI_DISCLOSURE.md) · [asset credits](site/CREDITS.md)
+**Live site:** [hax-baby-3d.vercel.app](https://hax-baby-3d.vercel.app) · broken URL to try: `/deep/nested/missing-route` · repo: this one · [AI disclosure](AI_DISCLOSURE.md) · [asset credits](site/CREDITS.md)
 
 ## For judges: 60-second tour
 
@@ -47,8 +47,8 @@ The five lines of the brief, answered directly, with the evidence a reviewer can
 - **A real 404, not a 200 in disguise.** `next.config.ts` sends unmatched addresses to a `fallback` rewrite only after every page, file and route has failed; `src/app/lost-page/route.ts` answers `new Response(lost.html, { status: 404 })`; `skipTrailingSlashRedirect` keeps `/a/b/c/` a 404 instead of a 308. There is no redirect and no SPA catch-all. `scripts/check-404.sh` asserts **404** for shallow, nested, trailing-slash, `.html`, query, encoded and `/api/*` paths, and **200** for every real page and every asset the 404 references.
 
 ```bash
-curl -I https://YOUR-SITE/this-route-does-not-exist   # HTTP/2 404, no location:
-bash scripts/check-404.sh https://YOUR-SITE           # ALL PASS
+curl -I https://hax-baby-3d.vercel.app/this-route-does-not-exist   # HTTP/2 404, no location:
+bash scripts/check-404.sh https://hax-baby-3d.vercel.app           # ALL PASS
 ```
 
 ### 404.3 Craft & code quality (20 pts)
@@ -148,11 +148,11 @@ Missing routes return a real **404** status, shallow and nested, with no redirec
 Verify any deployment (shallow, nested, trailing slash, `.html`, query string, encoded path, `/api/*`; real pages and assets must be 200):
 
 ```bash
-bash scripts/check-404.sh https://YOUR-SITE.vercel.app      # macOS / Linux
-pwsh scripts/check-404.ps1 -Base https://YOUR-SITE.vercel.app  # Windows
+bash scripts/check-404.sh https://hax-baby-3d.vercel.app      # macOS / Linux
+pwsh scripts/check-404.ps1 -Base https://hax-baby-3d.vercel.app  # Windows
 # or by hand
-curl -I https://YOUR-SITE.vercel.app/this-route-does-not-exist
-curl -I https://YOUR-SITE.vercel.app/deep/nested/missing/route
+curl -I https://hax-baby-3d.vercel.app/this-route-does-not-exist
+curl -I https://hax-baby-3d.vercel.app/deep/nested/missing/route
 ```
 
 ## What's in it
