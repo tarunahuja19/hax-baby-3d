@@ -20,6 +20,7 @@ const smooth = (a: number, b: number, x: number) => {
 export function groundHeight(x: number, z: number): number {
   const r = Math.hypot(x, z);
   let h = smooth(8.5, 12.5, r) * (0.2 + 0.12 * Math.sin(x * 0.7) * Math.cos(z * 0.6) + 0.09 * Math.sin((x + z) * 0.5));
+  h *= smooth(3.6, 5.6, Math.abs(x)); // level along the street and at the empty lot
   for (const s of SPOTS) h *= smooth(2.8, 5.0, Math.hypot(x - s.x, z - s.z));
   return Math.max(0, h);
 }

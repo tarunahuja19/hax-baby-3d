@@ -9,7 +9,6 @@
 //   cloth   - bunting, awnings           glass - window panes       water - ponds
 
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { leafTexture, paneTexture, surfaceMaps } from "../lib/three/surfaceTextures";
 import type { SurfaceKind } from "../lib/three/surfaceTextures";
@@ -38,6 +37,11 @@ type Opts = {
 export const wind = { value: 0 };
 
 const lin = new THREE.Color();
+const mtx = new THREE.Matrix4();
+const quat = new THREE.Quaternion();
+const euler = new THREE.Euler();
+const vecP = new THREE.Vector3();
+const vecS = new THREE.Vector3();
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -114,13 +118,8 @@ export class Kit3D {
     const f = this.frame;
     const cos = Math.cos(f.rot);
     const sin = Math.sin(f.rot);
-    const mat = new THREE.Matrix4()
-      .makeTranslation(f.x + lx * cos + lz * sin, ly + f.y, f.z - lx * sin + lz * cos)
-      .multiply(new THREE.Matrix4().makeRotationY(f.rot + (o.rotY ?? 0)))
-      .multiply(new THREE.Matrix4().makeRotationX(o.rotX ?? 0))
-      .multiply(new THREE.Matrix4().makeRotationZ(o.rotZ ?? 0))
-      .multiply(new THREE.Matrix4().makeScale(o.sx ?? 1, o.sy ?? 1, o.sz ?? 1));
-    g.applyMatrix4(mat);
+    quat.setFromEuler(euler.set(o.rotX ?? 0, f.rot + (o.rotY ?? 0), o.rotZ ?? 0, "YXZ"));
+    g.applyMatrix4(mtx.compose(vecP.set(f.x + lx * cos + lz * sin, ly + f.y, f.z - lx * sin + lz * cos), quat, vecS.set(o.sx ?? 1, o.sy ?? 1, o.sz ?? 1)));
 
     const nor = g.getAttribute("normal");
     const colors = new Float32Array(n * 3);
@@ -174,7 +173,7 @@ export class Kit3D {
     const r = m === "glass" ? 0 : o.round ?? (thin < 0.045 ? 0 : Math.min(0.03, thin * 0.22));
     let geo: THREE.BufferGeometry;
     if (r > 0) {
-      geo = new RoundedBoxGeometry(w, h, d, o.round && o.round > 0.05 ? 2 : 1, Math.min(r, thin / 2.2));
+      geo = bevelBox(w, h, d, Math.min(r, thin / 2.2));
       geo.userData.smooth = true;
     } else geo = new THREE.BoxGeometry(w, h, d);
     this.put(geo, color, lx, by + h / 2, lz, o, m);
@@ -514,8 +513,68 @@ function material(key: MatKey, glassColor: string, glow: number): THREE.Material
   return mat;
 }
 
+/**
+ * A box with soft edges in 44 triangles: every corner has one point per face, carrying that face's own
+ * normal, so faces stay flat and the narrow strips between them shade as if they were round.
+ */
+function bevelBox(w: number, h: number, d: number, r: number): THREE.BufferGeometry {
+  const H = [w / 2, h / 2, d / 2];
+  const pos = new Float32Array(44 * 9);
+  const nor = new Float32Array(44 * 9);
+  let n = 0;
+  // the point of corner (sx, sy, sz) that lies on the face whose axis is a
+  const put = (sg: number[], a: number) => {
+    for (let i = 0; i < 3; i++) {
+      pos[n + i] = sg[i] * (i === a ? H[i] : H[i] - r);
+      nor[n + i] = i === a ? sg[i] : 0;
+    }
+    n += 3;
+  };
+  const tri = (p: [number[], number][], out: number[]) => {
+    // keep the winding facing outward
+    const v = p.map(([sg, a]) => [0, 1, 2].map((i) => sg[i] * (i === a ? H[i] : H[i] - r)));
+    const e1 = [0, 1, 2].map((i) => v[1][i] - v[0][i]);
+    const e2 = [0, 1, 2].map((i) => v[2][i] - v[0][i]);
+    const c = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+    const flip = c[0] * out[0] + c[1] * out[1] + c[2] * out[2] < 0;
+    for (const k of flip ? [0, 2, 1] : [0, 1, 2]) put(p[k][0], p[k][1]);
+  };
+  const S = [-1, 1];
+  for (let a = 0; a < 3; a++) {
+    const b = (a + 1) % 3;
+    const c = (a + 2) % 3;
+    const at = (sa: number, sb: number, sc: number) => {
+      const o = [0, 0, 0];
+      o[a] = sa;
+      o[b] = sb;
+      o[c] = sc;
+      return o;
+    };
+    for (const sa of S) {
+      const out = at(sa, 0, 0);
+      tri([[at(sa, -1, -1), a], [at(sa, 1, -1), a], [at(sa, 1, 1), a]], out);
+      tri([[at(sa, -1, -1), a], [at(sa, 1, 1), a], [at(sa, -1, 1), a]], out);
+      // the strip between this face and the next one
+      for (const sb of S) {
+        const o2 = at(sa, sb, 0);
+        tri([[at(sa, sb, -1), a], [at(sa, sb, 1), a], [at(sa, sb, 1), b]], o2);
+        tri([[at(sa, sb, -1), a], [at(sa, sb, 1), b], [at(sa, sb, -1), b]], o2);
+      }
+    }
+  }
+  for (const x of S) for (const y of S) for (const z of S) tri([[[x, y, z], 0], [[x, y, z], 1], [[x, y, z], 2]], [x, y, z]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+  return g;
+}
+
+const tiles = new Map<string, THREE.BufferGeometry>();
 /** One clay tile: scalloped lower edge at y = 0, flat on z, thickness toward +z. */
 function tile(w: number, h: number): THREE.BufferGeometry {
+  const id = `${w.toFixed(3)}|${h.toFixed(3)}`;
+  const hit = tiles.get(id);
+  if (hit) return hit.clone();
   const s = new THREE.Shape();
   const r = w / 2;
   const drop = Math.min(r * 0.75, h * 0.4);
@@ -525,7 +584,9 @@ function tile(w: number, h: number): THREE.BufferGeometry {
   s.quadraticCurveTo(r, 0, r, drop);
   s.lineTo(r, h);
   s.closePath();
-  return new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: false, curveSegments: LIGHT ? 1 : 3, steps: 1 });
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: false, curveSegments: LIGHT ? 1 : 3, steps: 1 });
+  tiles.set(id, g);
+  return g.clone();
 }
 
 /** Triangular prism, ridge along z, base on y = 0. */
