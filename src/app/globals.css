@@ -1372,6 +1372,14 @@ html[lang="ja"] h2 {
   font-weight: 800;
   animation: help-pulse 1.6s ease-in-out infinite;
 }
+.help-credits {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(89, 42, 53, 0.25);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  opacity: 0.85;
+}
 @keyframes help-pulse {
   50% {
     opacity: 0.45;

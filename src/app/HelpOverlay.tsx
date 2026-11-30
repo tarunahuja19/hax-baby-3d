@@ -95,6 +95,7 @@ export default function HelpOverlay() {
         <p className="help-goal">{tr("help.goal3", {}, lang)}</p>
         {touch && <p className="help-touch">{tr("help.touch", {}, lang)}</p>}
         <p className="help-start">{tr("help.start", {}, lang)}</p>
+        <p className="help-credits">{tr("help.credits", {}, lang)}</p>
       </div>
     </div>
   );

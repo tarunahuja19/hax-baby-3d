@@ -36,7 +36,8 @@ const P = cat.pronoun;
 const hour = new Date().getHours();
 // Visit 1 is daytime; from the third lost visit the café is open late (night), as is any evening.
 const visits = store.get('kk-lost-visits', 0) + 1; store.set('kk-lost-visits', visits);
-let night = params.get('time') ? params.get('time') === 'night' : (visits >= 3 || hour >= 20 || hour < 7);
+const vParam = Number(params.get('visit'));
+let night = params.get('time') ? params.get('time') === 'night' : (vParam >= 1 && vParam <= 3 ? vParam === 3 : (visits >= 3 || hour >= 20 || hour < 7));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const best = guess(path);
 document.documentElement.classList.toggle('night', night);
@@ -128,9 +129,20 @@ const met = store.get('kk-cats', []);
 if (!met.some(c => c.key === cat.key)) { met.push({ key: cat.key, name: cat.name }); store.set('kk-cats', met.slice(-12)); }
 
 // --- Postcard: flip, and the address line is a search box ----------------------------------------------
+function syncPostcardInert() {
+  const pc = $('#postcard'), flip = $('#flip'), cardEl = $('#postcard-card');
+  const front = cardEl?.querySelector('.pc-front'), back = cardEl?.querySelector('.pc-back');
+  if (!front || !back) return;
+  const flipping = !pc.hidden && flip && getComputedStyle(flip).display !== 'none';
+  const showFront = cardEl.classList.contains('show-front');
+  front.inert = flipping && !showFront;
+  back.inert = flipping && showFront;
+}
+addEventListener('resize', syncPostcardInert, { passive: true });
 $('#flip').addEventListener('click', () => {
   const pc = $('#postcard-card'); pc.classList.toggle('show-front');
   $('#flip').textContent = pc.classList.contains('show-front') ? T('pc.flip') : T('pc.front');
+  syncPostcardInert();
   play('rustle', .4);
 });
 const results = $('#search-results');
@@ -237,12 +249,14 @@ function showPostcard() {
   const pc = $('#postcard'); if (!pc.hidden) return;
   lastFocus = document.activeElement; ensurePostcardImage();
   pc.hidden = false; document.body.style.overflow = 'hidden';
+  syncPostcardInert();
   say(T('say.postcard', { name: cat.name, pos: T(P.sub === 'she' ? 'pos.she' : 'pos.he') }));
   $('#pc-title').focus({ preventScroll: true });
 }
 function closePostcard() {
   const pc = $('#postcard'); if (pc.hidden) return;
   pc.hidden = true; document.body.style.overflow = '';
+  syncPostcardInert();
   const back = lastFocus && lastFocus !== document.body && document.contains(lastFocus) && !lastFocus.hidden ? lastFocus : (hot.envelope.hidden ? hot.mochi : hot.envelope);
   back.focus?.({ preventScroll: true });
 }
@@ -252,7 +266,7 @@ addEventListener('keydown', e => {
   const pc = $('#postcard'); if (pc.hidden) return;
   if (e.key === 'Escape') { e.preventDefault(); closePostcard(); return; }
   if (e.key !== 'Tab') return;
-  const f = [...pc.querySelectorAll('a[href], button, input')].filter(el => el.offsetParent !== null); // keep Tab inside the dialog
+  const f = [...pc.querySelectorAll('a[href], button, input')].filter(el => el.offsetParent !== null && !el.closest('[inert]')); // keep Tab inside the visible face
   if (!f.length) return;
   const first = f[0], end = f[f.length - 1];
   if (e.shiftKey && (document.activeElement === first || document.activeElement === $('#pc-title'))) { e.preventDefault(); end.focus(); }

@@ -53,7 +53,7 @@ Vite (MIT), TypeScript (Apache-2.0), ESLint (MIT), typescript-eslint (MIT), Pret
 
 ## 3D models
 
-Every model in `public/models` is listed here. CC-BY models must also be credited on a page visitors can see (still to do: 404 page footer and the 3D walk Help panel).
+Every model in `public/models` is listed here. CC-BY models are also credited on visitor-facing pages (the 404 page footer and the 3D walk Help panel).
 
 | Model (`public/models/`) | Author | Source | Licence | Used for |
 | --- | --- | --- | --- | --- |
@@ -72,7 +72,12 @@ Product names, descriptions and prices are invented placeholder copy. The shop s
 
 ## Sounds
 
-| Sound                                       | Files                                              | Source                                                                                                                                                         | Licence                                              |
-| ------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| Ding, purr, rustle, thunk, music-box melody | `src/world/audio/sfx/*.mp3`                        | Made by the project owner during the hackathon sprint (earlier work in this sprint, `design/sfx-preview/` of the first repo), converted to mono MP3 at 40 kbps | User-made, sprint window; owned by the project owner |
-| Footsteps                                   | none (synthesised at run time from filtered noise) | `src/world/audio/sound.ts`                                                                                                                                     | Project code                                         |
+| Sound | Files | Source | Licence |
+|---|---|---|---|
+| Footsteps (`step-1..3.mp3`) | `public/sfx/step-*.mp3` | "Walking-on-gravel-38827.ogg", Wikimedia Commons | CC0 |
+| Meow (`meow.mp3`) | `public/sfx/meow.mp3` | "Meow of a Siamese cat - freemaster2.wav", Wikimedia Commons | CC0 |
+| Purr (`purr.mp3`) | `public/sfx/purr.mp3` | "Purring cat.oga", Wikimedia Commons | Public domain |
+| Chime (`chime.mp3`) | `public/sfx/chime.mp3` | "Chime (1) Sample.wav", Wikimedia Commons | CC0 |
+| UI click & butterfly flutter (`click.mp3`, `flutter.mp3`) | `public/sfx/{click,flutter}.mp3` | Pitched/sliced from "Dull thud.ogg", Wikimedia Commons | Public domain |
+| Breeze & birds loop (`ambience.mp3`) | `public/sfx/ambience.mp3` | "Gentle breeze and birds singing.ogg", Wikimedia Commons | Public domain |
+| Blips, counter bell, door thunk & background music | Synthesised at runtime | Web Audio API in `src/lib/audio.ts`, `src/lib/audio/*`, `public/js/audio.js` | Project code |

@@ -101,12 +101,17 @@ function makeVeil(x, y) {
   return v;
 }
 
+function setBgInert(on) {
+  for (const el of document.querySelectorAll('.site-header, .awning, #main, .site-footer')) el.inert = on;
+}
+
 function open(e, from) {
   if (frame) return;
   opener = from || (e && e.currentTarget) || null;
   const r = opener?.getBoundingClientRect();
   const byMouse = e && e.clientX > 0 && e.detail > 0;
   const x = byMouse ? e.clientX : r ? r.left + r.width / 2 : innerWidth / 2, y = byMouse ? e.clientY : r ? r.top + r.height / 2 : innerHeight / 2;
+  setBgInert(true);
   veil = makeVeil(x, y); document.body.appendChild(veil);
   root.classList.add('kk-walking'); // the page behind rests while the walk is open
   document.body.style.overflow = 'hidden';
@@ -131,6 +136,7 @@ function arrived() {
 function close() {
   clearTimeout(failTimer); clearInterval(tipTimer);
   veil?.remove(); veil = null; frame?.remove(); frame = null;
+  setBgInert(false);
   root.classList.remove('kk-walking'); document.body.style.overflow = '';
   paintProgress(); opener?.focus?.({ preventScroll: true });
 }
