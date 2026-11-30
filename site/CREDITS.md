@@ -53,7 +53,7 @@ Vite (MIT), TypeScript (Apache-2.0), ESLint (MIT), typescript-eslint (MIT), Pret
 
 ## 3D models
 
-Every model in `public/models` is listed here. CC-BY models are also credited on the pages visitors see (404 page footer and the 3D walk's Help panel).
+Every model in `public/models` is listed here. CC-BY models must also be credited on a page visitors can see (still to do: 404 page footer and the 3D walk Help panel).
 
 | Model (`public/models/`) | Author | Source | Licence | Used for |
 | --- | --- | --- | --- | --- |
