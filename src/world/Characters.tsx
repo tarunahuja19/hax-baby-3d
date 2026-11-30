@@ -1,16 +1,17 @@
 "use client";
 
-// Sculpted 3D characters and the letters: Mochi the postmaster cat (rounded body, head, ears,
-// whiskers, bell collar and cap, a walk cycle, a tail that wags, and a pose for each mood), the
-// adopted cat waving from its new window, and the runaway letters as real wax-sealed envelopes.
-// All of it is built in code from a few primitives; no model files.
+// Characters and the letters: Mochi the postmaster cat (the rigged "Cat Walk" model, see
+// MochiCat.tsx), the small sculpted cats (the adopted cat waving from its new window and the hidden
+// kittens, built in code from a few primitives) and the runaway letters as wax-sealed envelopes.
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Emotion } from "../contracts/types";
 import { resolve } from "../lib/colliders";
-import { getQuest, player, walkTarget } from "../lib/quest";
+import { getQuest } from "../lib/quest";
+import { MochiCat } from "./MochiCat";
+import type { CatDrive } from "./MochiCat";
 
 const std = (color: string, roughness = 0.85, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 
@@ -211,7 +212,6 @@ export function CatModel({ fur, belly = "#fff4e2", hat = false, mood = "calm", w
 }
 
 // ---------------------------------------------------------------------------- Mochi
-const FUR = "#f4a85c";
 let blobTex: THREE.CanvasTexture | null = null;
 /** A soft radial contact shadow (never a hard flat disc). */
 export function contactShadow() {
@@ -231,28 +231,35 @@ export function contactShadow() {
   return blobTex;
 }
 
-/** Mochi follows the visitor, trots when they walk, and shows her mood. */
+/**
+ * Mochi follows the visitor and shows her mood. She is the rigged cat model (MochiCat.tsx): she
+ * walks the way she is going when she is on the move, and turns round to face the visitor when she
+ * stops. The walk speed, rest pose and little bone movements are worked out in MochiCat.
+ */
 export function Mochi3D({ reduced }: { reduced: boolean }) {
   const ref = useRef<THREE.Group>(null);
   const shadow = useRef<THREE.Mesh>(null);
   const pos = useRef(new THREE.Vector3(0, 0, 1));
+  const vel = useRef({ x: 0, z: 0 });
   const started = useRef(false);
-  const state = useRef<{ mood: Emotion; walking: boolean }>({ mood: "calm", walking: false });
+  const drive = useRef<CatDrive>({ mood: "calm" });
   const { camera } = useThree();
-  const [, setTick] = useState(0); // re-render when her mood or gait changes, so the model gets the new props
 
-  useFrame(({ clock }, dt) => {
+  useFrame((_, rawDt) => {
     const g = ref.current;
     if (!g) return;
+    const dt = Math.min(rawDt, 0.1);
     const yaw = camera.rotation.y;
-    // left and a little ahead of the visitor
     // left of centre and a little ahead, close enough to the middle that her face stays in view on a narrow screen
     const tx = camera.position.x - Math.sin(yaw) * 2.9 - Math.cos(yaw) * 0.95;
     const tz = camera.position.z - Math.cos(yaw) * 2.9 + Math.sin(yaw) * 0.95;
     if (!started.current) {
       pos.current.set(tx, 0, tz);
+      g.rotation.y = Math.atan2(camera.position.x - tx, camera.position.z - tz);
       started.current = true;
     }
+    const px = pos.current.x;
+    const pz = pos.current.z;
     const k = 1 - Math.exp(-3.2 * dt);
     pos.current.x += (tx - pos.current.x) * k;
     pos.current.z += (tz - pos.current.z) * k;
@@ -260,19 +267,25 @@ export function Mochi3D({ reduced }: { reduced: boolean }) {
     pos.current.x = r.x;
     pos.current.z = r.z;
     g.position.set(pos.current.x, 0.02, pos.current.z);
-    // turn to face the visitor, smoothly
-    const want = Math.atan2(camera.position.x - pos.current.x, camera.position.z - pos.current.z);
-    const diff = Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y));
-    g.rotation.y += diff * Math.min(1, 5 * dt);
     shadow.current?.position.set(pos.current.x, 0.03, pos.current.z);
 
-    const walking = player.moving || !!walkTarget.current;
-    const mood = getQuest().mochi;
-    if (state.current.mood !== mood || state.current.walking !== walking) {
-      state.current = { mood, walking };
-      setTick((n) => n + 1);
+    // which way to face: where she is going while she walks, the visitor when she stands
+    if (dt > 0) {
+      const f = 1 - Math.exp(-dt / 0.15);
+      vel.current.x += ((pos.current.x - px) / dt - vel.current.x) * f;
+      vel.current.z += ((pos.current.z - pz) / dt - vel.current.z) * f;
     }
-    void clock;
+    const speed = Math.hypot(vel.current.x, vel.current.z);
+    const toVisitor = Math.atan2(camera.position.x - pos.current.x, camera.position.z - pos.current.z);
+    const travel = Math.atan2(vel.current.x, vel.current.z);
+    const m = Math.min(1, Math.max(0, (speed - 0.12) / 0.35));
+    const blend = toVisitor + Math.atan2(Math.sin(travel - toVisitor), Math.cos(travel - toVisitor)) * m;
+    const diff = Math.atan2(Math.sin(blend - g.rotation.y), Math.cos(blend - g.rotation.y));
+    // smooth yaw: eased, and never faster than a cat can swing round
+    const step = THREE.MathUtils.clamp(diff * (1 - Math.exp(-6 * dt)), -7 * dt, 7 * dt);
+    g.rotation.y += step;
+
+    drive.current.mood = getQuest().mochi;
   });
 
   return (
@@ -281,8 +294,10 @@ export function Mochi3D({ reduced }: { reduced: boolean }) {
         <planeGeometry args={[1.5, 1.5]} />
         <meshBasicMaterial map={contactShadow()} transparent depthWrite={false} toneMapped={false} />
       </mesh>
-      <group ref={ref} scale={0.95}>
-        <CatModel fur={FUR} hat mood={state.current.mood} walking={state.current.walking} reduced={reduced} />
+      <group ref={ref}>
+        <Suspense fallback={null}>
+          <MochiCat drive={drive} reduced={reduced} />
+        </Suspense>
       </group>
     </>
   );
