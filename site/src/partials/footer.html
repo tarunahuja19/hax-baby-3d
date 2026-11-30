@@ -1,0 +1,50 @@
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-about">
+      <a class="brand brand--footer" href="/" data-i18n-attr="aria-label:brand.homeLabel">
+        <svg class="wordmark" viewBox="0 0 144 48" width="144" height="48" aria-hidden="true">
+          <circle cx="24" cy="24" r="24" fill="var(--color-paper)" />
+          <use href="#i-mark" x="4" y="4" width="40" height="40" />
+          <text x="56" y="26" class="wordmark__name">Mochi’s</text>
+          <text x="57" y="42" class="wordmark__sub">BAKERY</text>
+        </svg>
+      </a>
+      <p data-i18n="footer.blurb"></p>
+    </div>
+    <div>
+      <h2 class="footer-h" data-i18n="footer.explore"></h2>
+      <ul class="footer-list">
+        <li><a href="/menu/" data-i18n="nav.menu"></a></li>
+        <li><a href="/delivery/" data-i18n="nav.delivery"></a></li>
+        <li><a href="/about/" data-i18n="nav.about"></a></li>
+        <li><a href="/contact/" data-i18n="nav.contact"></a></li>
+        <li><a href="/cart/" data-i18n="nav.cart"></a></li>
+      </ul>
+    </div>
+    <div>
+      <h2 class="footer-h" data-i18n="footer.hours"></h2>
+      <p data-i18n="footer.hours.v"></p>
+      <h2 class="footer-h" data-i18n="footer.contact"></h2>
+      <!--@contact-footer-->
+    </div>
+    <div>
+      <h2 class="footer-h" data-i18n="footer.policies"></h2>
+      <ul class="footer-list">
+        <li><a href="/shipping/" data-i18n="policy.shipping"></a></li>
+        <li><a href="/privacy/" data-i18n="policy.privacy"></a></li>
+        <li><a href="/terms/" data-i18n="policy.terms"></a></li>
+        <li><a href="/refund/" data-i18n="policy.refund"></a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap footer-small">
+    <p data-i18n="footer.privacy"></p>
+    <p class="muted" data-i18n="footer.placeholder"></p>
+  </div>
+  <!-- Back to top: shown by src/ui/chrome.ts after one screen of scrolling. -->
+  <button type="button" class="to-top" data-to-top data-i18n-attr="aria-label:nav.top" hidden>
+    <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up" /></svg>
+  </button>
+  <!-- Transient confirmations ("Added to your cart"); filled by src/ui/toast.ts -->
+  <div class="toast" data-toast role="status"></div>
+</footer>

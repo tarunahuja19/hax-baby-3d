@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!--@include head-->
+    <title data-i18n="meta.home.title"></title>
+    <meta name="description" data-i18n-attr="content:meta.home.desc" />
+    <script type="module" src="/src/pages/shop.ts"></script>
+  </head>
+  <body data-page="home">
+    <!--@include header-->
+    <main id="main" class="main--home">
+      <section class="hero" aria-labelledby="hero-h">
+        <div class="wrap hero__inner">
+          <div class="hero__text">
+            <p class="eyebrow-serif" data-i18n="home.eyebrow"></p>
+            <h1 id="hero-h" data-i18n="home.h1"></h1>
+            <p class="lede" data-i18n="home.lede"></p>
+            <div class="actions">
+              <a class="button button--lg" href="/menu/" data-i18n="home.cta.menu"></a>
+              <a
+                class="button button--lg secondary"
+                href="/delivery/"
+                data-i18n="home.cta.delivery"
+              ></a>
+            </div>
+          </div>
+          <div class="hero__media">
+            <img
+              class="hero__photo"
+              src="/img/photos/hero-1400.webp"
+              srcset="/img/photos/hero-700.webp 700w, /img/photos/hero-1400.webp 1400w"
+              sizes="(min-width: 64rem) 46vw, (min-width: 48rem) 45vw, 100vw"
+              width="1400"
+              height="1050"
+              fetchpriority="high"
+              decoding="async"
+              data-i18n-attr="alt:home.hero.alt"
+            />
+            <p class="hero__badge" aria-hidden="true">
+              <svg class="icon icon--badge"><use href="#i-mark" /></svg>
+              <span data-i18n="home.hero.badge"></span>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="benefits">
+        <ul class="wrap benefits__list">
+          <li>
+            <svg class="icon icon--lg" aria-hidden="true" focusable="false">
+              <use href="#i-oven" />
+            </svg>
+            <div>
+              <p class="benefits__h" data-i18n="home.benefit.1.h"></p>
+              <p data-i18n="home.benefit.1.p"></p>
+            </div>
+          </li>
+          <li>
+            <svg class="icon icon--lg" aria-hidden="true" focusable="false">
+              <use href="#i-truck" />
+            </svg>
+            <div>
+              <p class="benefits__h" data-i18n="home.benefit.2.h"></p>
+              <p data-i18n="home.benefit.2.p"></p>
+            </div>
+          </li>
+          <li>
+            <svg class="icon icon--lg" aria-hidden="true" focusable="false">
+              <use href="#i-tag" />
+            </svg>
+            <div>
+              <p class="benefits__h" data-i18n="home.benefit.3.h"></p>
+              <p data-i18n="home.benefit.3.p"></p>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section class="section wrap" aria-labelledby="best-h">
+        <header class="section-head">
+          <p class="eyebrow-serif" data-i18n="home.best.eyebrow"></p>
+          <svg class="divider" width="120" height="16" aria-hidden="true" focusable="false">
+            <use href="#i-divider" />
+          </svg>
+          <h2 id="best-h" data-i18n="home.best.h"></h2>
+        </header>
+        <!--@products-best-->
+        <p class="section-more">
+          <a class="button secondary" href="/menu/" data-i18n="home.best.more"></a>
+        </p>
+      </section>
+
+      <section class="section section--tint" aria-labelledby="cats-h">
+        <div class="wrap">
+          <header class="section-head">
+            <p class="eyebrow-serif" data-i18n="home.cats.eyebrow"></p>
+            <svg class="divider" width="120" height="16" aria-hidden="true" focusable="false">
+              <use href="#i-divider" />
+            </svg>
+            <h2 id="cats-h" data-i18n="home.cats.h"></h2>
+          </header>
+          <ul class="grid tiles">
+            <!--@category-tiles-->
+          </ul>
+        </div>
+      </section>
+
+      <section class="story wrap" aria-labelledby="story-h">
+        <div class="story__art" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="288" height="288">
+            <path d="M13 29 16 11 29 22Z M51 29 48 11 35 22Z" fill="#592a35" />
+            <path d="M17 25 18 16 24 21Z M47 25 46 16 40 21Z" fill="#f8c9ba" />
+            <path
+              d="M10 40c0-12 9-19 22-19s22 7 22 19c0 8-4 12-9 12H19c-5 0-9-4-9-12Z"
+              fill="#f8c9ba"
+              stroke="#592a35"
+              stroke-width="2"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M22 31l5 7M32 29l5 8M42 31l4 6"
+              fill="none"
+              stroke="#592a35"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+            <circle cx="48" cy="48" r="6" fill="#b87579" stroke="#592a35" stroke-width="1.5" />
+          </svg>
+        </div>
+        <div class="story__text">
+          <p class="eyebrow-serif" data-i18n="home.story.eyebrow"></p>
+          <h2 id="story-h" data-i18n="home.story.h"></h2>
+          <p data-i18n="home.story.p1"></p>
+          <p data-i18n="home.story.p2"></p>
+          <p><a class="button secondary" href="/about/" data-i18n="home.story.link"></a></p>
+        </div>
+      </section>
+
+      <section class="delivery-band" aria-labelledby="delivery-h">
+        <div class="wrap delivery-band__inner">
+          <svg class="icon icon--xl" aria-hidden="true" focusable="false">
+            <use href="#i-truck" />
+          </svg>
+          <div>
+            <h2 id="delivery-h" data-i18n="home.delivery.h"></h2>
+            <p data-i18n="home.delivery.p"></p>
+          </div>
+          <a class="button" href="/delivery/" data-i18n="home.delivery.link"></a>
+        </div>
+      </section>
+
+      <section class="lost wrap" aria-labelledby="lost-h">
+        <h2 id="lost-h" data-i18n="home.lost.h"></h2>
+        <p data-i18n="home.lost.p"></p>
+        <!-- Deliberately a broken link: it shows off the 404 page. -->
+        <p><a href="/where-did-the-bread-go" data-i18n="home.lost.link"></a></p>
+      </section>
+    </main>
+    <!--@include footer-->
+  </body>
+</html>

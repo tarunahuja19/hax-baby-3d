@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!--@include head-->
+    <title data-i18n="meta.order.title"></title>
+    <meta name="description" data-i18n-attr="content:meta.order.desc" />
+    <script type="module" src="/src/pages/order.ts"></script>
+  </head>
+  <body data-page="order">
+    <!--@include header-->
+    <main id="main">
+      <div class="wrap">
+        <h1 data-i18n="order.h1"></h1>
+        <p class="lede" data-i18n="order.lede"></p>
+        <p class="muted" data-i18n="order.region"></p>
+
+        <noscript>
+          <p class="panel" data-i18n="order.noscript"></p>
+          <p><a class="button" href="/contact/" data-i18n="nav.contact"></a></p>
+        </noscript>
+
+        <div id="order-root" hidden>
+          <div id="order-empty" hidden>
+            <p data-i18n="order.empty"></p>
+            <p><a class="button" href="/menu/" data-i18n="cart.emptyCta"></a></p>
+          </div>
+
+          <div id="order-filled" class="order-layout" hidden>
+            <section class="panel" aria-labelledby="osum-h">
+              <h2 id="osum-h" data-i18n="order.summary.h"></h2>
+              <ul id="order-lines" class="summary-lines"></ul>
+              <dl id="order-totals" class="totals"></dl>
+              <p><a href="/cart/" data-i18n="order.summary.edit"></a></p>
+            </section>
+
+            <form id="order-form" class="form" novalidate>
+              <h2 data-i18n="order.details.h"></h2>
+              <p id="order-summary-error" class="field-error" role="alert" tabindex="-1" hidden></p>
+
+              <div class="field">
+                <label for="order-name" data-i18n="order.name.label"></label>
+                <input
+                  id="order-name"
+                  name="name"
+                  type="text"
+                  autocomplete="name"
+                  maxlength="80"
+                  required
+                  aria-describedby="order-name-error"
+                />
+                <p id="order-name-error" class="field-error" hidden></p>
+              </div>
+
+              <div class="field">
+                <label for="order-phone" data-i18n="order.phone.label"></label>
+                <span id="order-phone-hint" class="hint" data-i18n="order.phone.hint"></span>
+                <input
+                  id="order-phone"
+                  name="phone"
+                  type="tel"
+                  inputmode="numeric"
+                  autocomplete="tel-national"
+                  maxlength="10"
+                  required
+                  aria-describedby="order-phone-hint order-phone-error"
+                />
+                <p id="order-phone-error" class="field-error" hidden></p>
+              </div>
+
+              <div class="field">
+                <label for="order-address" data-i18n="order.address.label"></label>
+                <span id="order-address-hint" class="hint" data-i18n="order.address.hint"></span>
+                <textarea
+                  id="order-address"
+                  name="address"
+                  rows="3"
+                  autocomplete="street-address"
+                  maxlength="300"
+                  required
+                  aria-describedby="order-address-hint order-address-error"
+                ></textarea>
+                <p id="order-address-error" class="field-error" hidden></p>
+              </div>
+
+              <div class="field">
+                <label for="order-pincode" data-i18n="order.pincode.label"></label>
+                <span id="order-pincode-hint" class="hint" data-i18n="order.pincode.hint"></span>
+                <input
+                  id="order-pincode"
+                  name="pincode"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="postal-code"
+                  maxlength="7"
+                  required
+                  aria-describedby="order-pincode-hint order-pincode-error"
+                />
+                <p id="order-pincode-error" class="field-error" hidden></p>
+              </div>
+
+              <div class="field">
+                <label for="order-slot" data-i18n="order.slot.label"></label>
+                <select id="order-slot" name="slot" required aria-describedby="order-slot-error">
+                  <option value="" data-i18n="order.slot.choose"></option>
+                  <!--@delivery-slots-->
+                </select>
+                <p id="order-slot-error" class="field-error" hidden></p>
+              </div>
+
+              <div class="field">
+                <label for="order-note" data-i18n="order.note.label"></label>
+                <textarea id="order-note" name="note" rows="2" maxlength="300"></textarea>
+              </div>
+
+              <div class="actions">
+                <button class="button" type="submit" data-i18n="order.submit"></button>
+                <!--@order-whatsapp-->
+              </div>
+              <p id="order-status" class="status" role="status" tabindex="-1"></p>
+            </form>
+          </div>
+        </div>
+      </div>
+    </main>
+    <!--@include footer-->
+  </body>
+</html>

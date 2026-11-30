@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!--@include head-->
+    <title data-i18n="meta.menu.title"></title>
+    <meta name="description" data-i18n-attr="content:meta.menu.desc" />
+    <script type="module" src="/src/pages/shop.ts"></script>
+  </head>
+  <body data-page="menu">
+    <!--@include header-->
+    <main id="main" class="main--menu">
+      <section class="page-head">
+        <div class="wrap">
+          <p class="eyebrow-serif" data-i18n="menu.eyebrow"></p>
+          <h1 data-i18n="menu.h1"></h1>
+          <p class="lede" data-i18n="menu.lede"></p>
+          <!-- Hidden until JS runs (src/ui/menu-search.ts); the menu works without it. -->
+          <div id="search" class="menu-search" data-menu-search hidden>
+            <form role="search" class="menu-search__form">
+              <label class="visually-hidden" for="menu-q" data-i18n="menu.search.label"></label>
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-search" /></svg>
+              <input
+                id="menu-q"
+                type="search"
+                autocomplete="off"
+                spellcheck="false"
+                data-i18n-attr="placeholder:menu.search.placeholder"
+              />
+              <button type="button" class="icon-btn icon-btn--flat" data-search-clear hidden>
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-close" /></svg>
+                <span class="visually-hidden" data-i18n="menu.search.clear"></span>
+              </button>
+            </form>
+            <p class="menu-search__status" data-search-status role="status"></p>
+          </div>
+        </div>
+      </section>
+      <div class="wrap">
+        <nav class="tabs" data-i18n-attr="aria-label:a11y.categories">
+          <ul>
+            <!--@category-tabs-->
+          </ul>
+        </nav>
+        <p class="panel" data-search-none role="status" hidden></p>
+        <!--@products-menu-->
+        <p class="muted" data-i18n="menu.allergens"></p>
+      </div>
+    </main>
+    <!--@include footer-->
+  </body>
+</html>

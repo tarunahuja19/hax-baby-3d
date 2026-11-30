@@ -1,0 +1,91 @@
+/*
+ * Design tokens: the single source of truth for colour, type, space and motion.
+ * Palette from DESIGN.md: parcel paper, apricot counter, strawberry ink, wax stamp.
+ *
+ * WCAG 2.2 contrast ratios of every text/background pairing used on the site.
+ * Computed with scripts/check-contrast.mjs (run by `npm run check`; it fails if
+ * a pairing here drops below its threshold).
+ *
+ *   Text (needs 4.5:1)
+ *     ink       #592a35 on paper       #fff1cb   10.34
+ *     ink       #592a35 on paper-lift  #fff8e6   10.97
+ *     ink       #592a35 on apricot     #f8c9ba    7.78
+ *     ink-soft  #7a3b4b on paper       #fff1cb    7.32
+ *     ink-soft  #7a3b4b on paper-lift  #fff8e6    7.76
+ *     ink-soft  #7a3b4b on apricot     #f8c9ba    5.50
+ *     paper     #fff1cb on ink         #592a35   10.34   (primary button)
+ *     paper     #fff1cb on ink-soft    #7a3b4b    7.32   (button hover)
+ *     error     #9b1c31 on paper       #fff1cb    7.18
+ *     error     #9b1c31 on paper-lift  #fff8e6    7.61
+ *     ok        #2f6b3f on paper       #fff1cb    5.67
+ *     ok        #2f6b3f on paper-lift  #fff8e6    6.01
+ *     ink       #592a35 on blush       #fce1d0    9.31   (category tiles)
+ *     ink-soft  #7a3b4b on blush       #fce1d0    6.58   (tile blurbs)
+ *     paper     #fff1cb on ink         #592a35   10.34   (announcement bar, footer text)
+ *     apricot   #f8c9ba on ink         #592a35    7.78   (footer headings and secondary text)
+ *
+ *   Non-text UI (needs 3:1)
+ *     wax       #b87579 on paper       #fff1cb    3.19   (borders, stamp ring)
+ *     wax       #b87579 on paper-lift  #fff8e6    3.38
+ *     ink       #592a35 on apricot     #f8c9ba    7.78   (focus ring in the header)
+ *
+ *   Wax #b87579 is NEVER used for body text or as the only boundary on apricot:
+ *   it reaches only 3.19:1 on paper and 2.40:1 on apricot. It is decoration,
+ *   borders on paper, and large display text on paper (3:1 is enough for large text).
+ */
+:root {
+  --color-paper: #fff1cb;
+  --color-paper-lift: #fff8e6;
+  --color-apricot: #f8c9ba;
+  /* A soft tint halfway between apricot and paper-lift: category tiles and quiet panels. */
+  --color-blush: #fce1d0;
+  --color-ink: #592a35;
+  --color-ink-soft: #7a3b4b;
+  --color-wax: #b87579;
+  --color-error: #9b1c31;
+  --color-ok: #2f6b3f;
+
+  --font-body:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans Devanagari', Arial,
+    sans-serif;
+  /* Bold geometric sans for headings, buttons and navigation (self-hosted Outfit, OFL). */
+  --font-display:
+    'Outfit', 'Avenir Next', 'Trebuchet MS', system-ui, 'Noto Sans Devanagari', sans-serif;
+  /* Friendly serif for eyebrows and small flourishes (self-hosted Fraunces, OFL). */
+  --font-serif:
+    'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Noto Sans Devanagari',
+    serif;
+
+  --step--1: clamp(0.85rem, 0.83rem + 0.1vw, 0.92rem);
+  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  --step-1: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
+  --step-2: clamp(1.6rem, 1.4rem + 1vw, 2.1rem);
+  --step-3: clamp(2rem, 1.6rem + 2vw, 3.1rem);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.5rem;
+  --space-7: 4rem;
+
+  --radius: 0.75rem;
+  --border: 2px solid var(--color-wax);
+  --measure: 62ch;
+  --page-width: 68rem;
+
+  --shadow-lift: 0 18px 30px -16px rgb(89 42 53 / 0.45);
+  --shadow-bar: 0 8px 18px -10px rgb(89 42 53 / 0.5);
+  --header-h: 4.25rem;
+
+  --focus-ring: 3px solid var(--color-ink);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --duration: 180ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration: 0.01ms;
+  }
+}

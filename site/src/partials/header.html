@@ -1,0 +1,102 @@
+<a class="skip-link" href="#main" data-i18n="a11y.skip"></a>
+<!--@include icons-->
+<!-- Announcement marquee: CSS only. The second list is a visual duplicate for the loop (aria-hidden). -->
+<div class="announce" role="region" data-i18n-attr="aria-label:announce.label">
+  <div class="announce__track">
+    <ul class="announce__list">
+      <li data-i18n="announce.1"></li>
+      <li data-i18n="announce.2"></li>
+      <li data-i18n="announce.3"></li>
+      <li data-i18n="announce.4"></li>
+    </ul>
+    <ul class="announce__list announce__list--copy" aria-hidden="true">
+      <li data-i18n="announce.1"></li>
+      <li data-i18n="announce.2"></li>
+      <li data-i18n="announce.3"></li>
+      <li data-i18n="announce.4"></li>
+    </ul>
+  </div>
+  <button type="button" class="announce__pause" data-announce-pause aria-pressed="false" hidden>
+    <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pause" /></svg>
+    <span class="visually-hidden" data-announce-pause-label></span>
+  </button>
+</div>
+<header class="site-header" data-site-header>
+  <div class="wrap header-main">
+    <!-- Hidden until JS runs; without JS the navigation below is simply always visible. -->
+    <button
+      type="button"
+      class="icon-btn nav-toggle"
+      data-nav-toggle
+      aria-expanded="false"
+      aria-controls="site-nav"
+      hidden
+    >
+      <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-menu" /></svg>
+      <span class="visually-hidden" data-nav-toggle-label></span>
+    </button>
+    <a class="brand" href="/" data-i18n-attr="aria-label:brand.homeLabel">
+      <svg class="wordmark" viewBox="0 0 144 48" width="144" height="48" aria-hidden="true">
+        <use href="#i-mark" width="48" height="48" />
+        <text x="56" y="26" class="wordmark__name">Mochi’s</text>
+        <text x="57" y="42" class="wordmark__sub">BAKERY</text>
+      </svg>
+    </a>
+    <nav id="site-nav" class="site-nav" data-i18n-attr="aria-label:a11y.mainNav">
+      <ul>
+        <li><a href="/about/" data-nav="about" data-i18n="nav.about"></a></li>
+        <!-- Works without JS and by keyboard: the submenu opens on :hover and :focus-within. -->
+        <li class="has-submenu">
+          <a href="/menu/" data-nav="menu" data-i18n="nav.menu"></a>
+          <ul class="submenu">
+            <!--@category-submenu-->
+          </ul>
+        </li>
+        <li><a href="/delivery/" data-nav="delivery" data-i18n="nav.delivery"></a></li>
+        <li><a href="/contact/" data-nav="contact" data-i18n="nav.contact"></a></li>
+      </ul>
+      <!-- Phone drawer extras (hidden on wide screens, where the same controls sit in the tools). -->
+      <div class="nav-extra">
+        <!--@include location-chip-->
+        <div
+          class="lang-toggle"
+          role="group"
+          data-lang-toggle
+          data-i18n-attr="aria-label:lang.label"
+          hidden
+        ></div>
+      </div>
+    </nav>
+    <div class="header-tools">
+      <div class="tools-wide">
+        <!--@include location-chip-->
+      </div>
+      <a class="icon-btn" href="/menu/#search" data-i18n-attr="aria-label:nav.search">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-search" /></svg>
+      </a>
+      <a
+        class="icon-btn cart-link"
+        href="/cart/"
+        data-cart-link
+        data-i18n-attr="aria-label:nav.cart"
+      >
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-bag" /></svg>
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
+      <!-- Shown by JS (src/i18n): the buttons are generated from src/i18n/locales/*.ts -->
+      <div
+        class="lang-toggle tools-wide"
+        role="group"
+        data-lang-toggle
+        data-i18n-attr="aria-label:lang.label"
+        hidden
+      ></div>
+    </div>
+  </div>
+  <!-- Pincode panel (src/ui/pincode.ts): opened by either location chip. -->
+  <div id="pin-panel" class="pin-panel" data-pin-panel hidden>
+    <div class="wrap pin-panel__inner">
+      <!--@include pincode-form-->
+    </div>
+  </div>
+</header>

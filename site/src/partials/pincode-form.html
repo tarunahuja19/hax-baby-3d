@@ -1,0 +1,16 @@
+<!-- Hidden until JS runs (src/ui/pincode.ts). Used in the header, the cart and the delivery page. -->
+<form class="pin-form" data-pincode-check novalidate hidden>
+  <label class="pin-form__field">
+    <span data-i18n="pin.label"></span>
+    <input
+      type="text"
+      inputmode="numeric"
+      autocomplete="postal-code"
+      maxlength="7"
+      data-pin-input
+      data-i18n-attr="placeholder:pin.hint"
+    />
+  </label>
+  <button class="button" type="submit" data-i18n="pin.check"></button>
+  <p class="pin-result" role="status" data-pin-result></p>
+</form>

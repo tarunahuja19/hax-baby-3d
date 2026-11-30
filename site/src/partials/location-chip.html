@@ -1,0 +1,15 @@
+<!-- Location chip. Without JS it is a link to the pincode check on the delivery page; src/ui/pincode.ts
+     turns it into a button that opens the pincode panel in the header and fills in the two lines. -->
+<a
+  class="loc-chip"
+  href="/delivery/#pincode"
+  data-pin-toggle
+  aria-expanded="false"
+  aria-controls="pin-panel"
+>
+  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pin" /></svg>
+  <span class="loc-chip__text">
+    <span class="loc-chip__line1" data-pin-label data-i18n="pin.chip.check"></span>
+    <span class="loc-chip__line2" data-pin-sub data-i18n="pin.chip.enter"></span>
+  </span>
+</a>

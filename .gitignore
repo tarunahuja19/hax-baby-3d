@@ -17,3 +17,19 @@ npm-debug.log*
 *.wav
 __pycache__/
 .tmp/
+
+# the shop website is built from site/ into public/ by `npm run site` (generated, never committed)
+/site/product/
+/public/site/
+/public/index.html
+/public/menu/
+/public/order/
+/public/cart/
+/public/about/
+/public/contact/
+/public/delivery/
+/public/shipping/
+/public/privacy/
+/public/terms/
+/public/refund/
+/public/product/

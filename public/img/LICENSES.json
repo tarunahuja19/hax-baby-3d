@@ -1,0 +1,166 @@
+{
+  "$comment": "One entry per photograph shipped in public/img/photos. scripts/process-photos.mjs reads this file: it downloads each raw photo from the Pexels CDN into assets-raw/photos/ (git-ignored) and writes the optimised WebP files. All photos are under the Pexels Licence (free to use, no attribution required, including commercial use; see https://www.pexels.com/license/). Each entry's source page was opened on the retrieval date and showed the licence label 'Free' linking to that licence. Credit is given anyway in CREDITS.md.",
+  "licence": {
+    "name": "Pexels Licence",
+    "url": "https://www.pexels.com/license/"
+  },
+  "photos": [
+    {
+      "file": "hero",
+      "use": "Home page hero",
+      "pexelsId": 30767876,
+      "title": "Assorted Artisan Bread Rolls on Wooden Board",
+      "photographer": "Anh Nguyen",
+      "sourcePage": "https://www.pexels.com/photo/assorted-artisan-bread-rolls-on-wooden-board-30767876/",
+      "retrieved": "2026-11-30"
+    },
+    {
+      "file": "country-sourdough",
+      "use": "Product: Country sourdough",
+      "pexelsId": 6605201,
+      "title": "Sourdough bread with burnt crust on table",
+      "photographer": "Geraud Pfeiffer",
+      "sourcePage": "https://www.pexels.com/photo/sourdough-bread-with-burnt-crust-on-table-6605201/",
+      "retrieved": "2026-11-30"
+    },
+    {
+      "file": "whole-wheat-sourdough",
+      "use": "Product: Whole-wheat sourdough",
+      "pexelsId": 33866861,
+      "title": "Sliced Whole Wheat Bread on Wooden Board",
+      "photographer": "Charles Chen",
+      "sourcePage": "https://www.pexels.com/photo/sliced-whole-wheat-bread-on-wooden-board-33866861/",
+      "retrieved": "2026-11-30"
+    },
+    {
+      "file": "walnut-raisin-sourdough",
+      "use": "Product: Walnut and raisin sourdough",
+      "pexelsId": 8963454,
+      "title": "Close-Up Shot of Slices of Bread",
+      "photographer": "RDNE Stock project",
+      "sourcePage": "https://www.pexels.com/photo/close-up-shot-of-slices-of-bread-8963454/",
+      "retrieved": "2026-11-30",
+      "note": "Sliced dark fruit-and-nut loaf; the page does not name the fruit or nuts."
+    },
+    {
+      "file": "milk-bread",
+      "use": "Product: Milk bread",
+      "pexelsId": 2942327,
+      "title": "Loaf Bread on Brown Tray",
+      "photographer": "Cats Coming",
+      "sourcePage": "https://www.pexels.com/photo/loaf-bread-on-brown-tray-2942327/",
+      "retrieved": "2026-11-30"
+    },
+    {
+      "file": "soft-pav",
+      "use": "Product: Soft pav",
+      "pexelsId": 4197986,
+      "title": "Tasty soft buns in wicker basket",
+      "photographer": "kaboompics",
+      "sourcePage": "https://www.pexels.com/photo/tasty-soft-buns-in-wicker-basket-4197986/",
+      "retrieved": "2026-11-30"
+    },
+    {
+      "file": "butter-buns",
+      "use": "Product: Butter buns",
+      "pexelsId": 14800847,
+      "title": "Photograph of Freshly Baked Bread",
+      "photographer": "Anete Lusina",
+      "sourcePage": "https://www.pexels.com/photo/photograph-of-freshly-baked-bread-14800847/",
+      "retrieved": "2026-11-30"
+    },
+    {
+      "file": "multigrain-loaf",
+      "use": "Product: Multigrain loaf",
+      "pexelsId": 1586947,
+      "title": "Slice of Bread",
+      "photographer": "Magda Ehlers",
+      "sourcePage": "https://www.pexels.com/photo/slice-of-bread-1586947/",
+      "retrieved": "2026-11-30"
+    },
+    {
+      "file": "ragi-oat-loaf",
+      "use": "Product: Ragi and oat loaf",
+      "pexelsId": 1775043,
+      "title": "Sliced Bread On Gray Surface",
+      "photographer": "Mariana Kurnyk",
+      "sourcePage": "https://www.pexels.com/photo/sliced-bread-on-gray-surface-1775043/",
+      "retrieved": "2026-11-30",
+      "note": "A sliced oat-topped loaf; ragi is not visible, so the product copy does not rely on the photo."
+    },
+    {
+      "file": "sunflower-flax-loaf",
+      "use": "Product: Sunflower and flax loaf",
+      "pexelsId": 19203808,
+      "title": "A Freshly Baked Bread Lying on the Table with Flour and a Rolling Pin",
+      "photographer": "Alper Özer",
+      "sourcePage": "https://www.pexels.com/photo/a-freshly-baked-bread-lying-on-the-table-with-flour-and-a-rolling-pin-19203808/",
+      "retrieved": "2026-11-30"
+    },
+    {
+      "file": "rosemary-focaccia",
+      "use": "Product: Rosemary focaccia",
+      "pexelsId": 12335533,
+      "title": "Fresh Focaccia with Salt and Rosemary",
+      "photographer": "Daria Ponomareva",
+      "sourcePage": "https://www.pexels.com/photo/fresh-focaccia-with-salt-and-rosemary-12335533/",
+      "retrieved": "2026-11-30"
+    },
+    {
+      "file": "tomato-olive-focaccia",
+      "use": "Product: Tomato and olive focaccia",
+      "pexelsId": 34590349,
+      "title": "Close-up of Homemade Focaccia Bread with Teapot",
+      "photographer": "İdil Ceren Çelikler",
+      "sourcePage": "https://www.pexels.com/photo/close-up-of-homemade-focaccia-bread-with-teapot-34590349/",
+      "retrieved": "2026-11-30",
+      "note": "Focaccia with black olives; no tomatoes are visible. Closest free match found."
+    },
+    {
+      "file": "whole-wheat-pita",
+      "use": "Product: Whole-wheat pita",
+      "pexelsId": 6419753,
+      "title": "Close-Up Photo of Pita Breads",
+      "photographer": "Polina Tankilevitch",
+      "sourcePage": "https://www.pexels.com/photo/close-up-photo-of-pita-breads-6419753/",
+      "retrieved": "2026-11-30"
+    },
+    {
+      "file": "jaggery-cookies",
+      "use": "Product: Jaggery cookies",
+      "pexelsId": 1758181,
+      "title": "Brown Cookies",
+      "photographer": "Lisa Fotios",
+      "sourcePage": "https://www.pexels.com/photo/brown-cookies-1758181/",
+      "retrieved": "2026-11-30"
+    },
+    {
+      "file": "oat-raisin-cookies",
+      "use": "Product: Oat and raisin cookies",
+      "pexelsId": 89690,
+      "title": "Brown Round Cookies Serve on White Ceramic Plate",
+      "photographer": "Martinus (@mcore)",
+      "sourcePage": "https://www.pexels.com/photo/brown-round-cookies-serve-on-white-ceramic-plate-89690/",
+      "retrieved": "2026-11-30"
+    },
+    {
+      "file": "tea-time-box",
+      "use": "Product: Tea-time box",
+      "pexelsId": 3410631,
+      "title": "Baked Pastries in Can",
+      "photographer": "Antonio Prado",
+      "sourcePage": "https://www.pexels.com/photo/baked-pastries-in-can-3410631/",
+      "retrieved": "2026-11-30"
+    },
+    {
+      "file": "loaf-trio-box",
+      "use": "Product: Loaf trio box",
+      "pexelsId": 25068164,
+      "title": "Wicker Basket with Bread",
+      "photographer": "Giovanna Kamimura",
+      "sourcePage": "https://www.pexels.com/photo/wicker-basket-with-bread-25068164/",
+      "retrieved": "2026-11-30",
+      "note": "Two loaves in a basket; the box holds three, so the alt text describes what is shown."
+    }
+  ]
+}

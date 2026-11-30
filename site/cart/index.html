@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!--@include head-->
+    <title data-i18n="meta.cart.title"></title>
+    <meta name="description" data-i18n-attr="content:meta.cart.desc" />
+    <script type="module" src="/src/pages/cart.ts"></script>
+  </head>
+  <body data-page="cart">
+    <!--@include header-->
+    <main id="main">
+      <div class="wrap">
+        <h1 data-i18n="cart.h1"></h1>
+        <noscript>
+          <p class="panel" data-i18n="cart.noscript"></p>
+          <p><a class="button" href="/contact/" data-i18n="nav.contact"></a></p>
+        </noscript>
+
+        <!-- Hidden until JS runs (src/pages/cart.ts), which fills it from localStorage. -->
+        <div id="cart-root" hidden>
+          <div id="cart-empty" hidden>
+            <p data-i18n="cart.empty"></p>
+            <p><a class="button" href="/menu/" data-i18n="cart.emptyCta"></a></p>
+          </div>
+
+          <div id="cart-filled" class="cart-layout" hidden>
+            <ul id="cart-lines" class="cart-lines"></ul>
+            <aside class="panel cart-summary" aria-labelledby="sum-h">
+              <h2 id="sum-h" data-i18n="order.summary.h"></h2>
+              <dl id="cart-totals" class="totals"></dl>
+              <p id="cart-hint" class="muted"></p>
+              <div class="field">
+                <label for="cart-note" data-i18n="cart.note.label"></label>
+                <span id="cart-note-hint" class="hint" data-i18n="cart.note.hint"></span>
+                <textarea
+                  id="cart-note"
+                  rows="3"
+                  maxlength="300"
+                  aria-describedby="cart-note-hint"
+                ></textarea>
+              </div>
+              <p id="cart-min" class="field-error" role="status" hidden></p>
+              <a id="cart-checkout" class="button" href="/order/" data-i18n="cart.checkout"></a>
+            </aside>
+          </div>
+
+          <section class="section" aria-labelledby="pin-h">
+            <h2 id="pin-h" data-i18n="cart.pin.h"></h2>
+            <p class="muted" data-i18n="order.region"></p>
+            <div class="panel pin-panel-page">
+              <!--@include pincode-form-->
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+    <!--@include footer-->
+  </body>
+</html>
