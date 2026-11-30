@@ -102,7 +102,7 @@ function makeVeil(x, y) {
 }
 
 function setBgInert(on) {
-  for (const el of document.querySelectorAll('.site-header, .awning, #main, .site-footer')) el.inert = on;
+  for (const el of document.querySelectorAll('.skip, .site-header, .awning, #main, .site-footer')) el.inert = on;
 }
 
 function open(e, from) {

@@ -348,7 +348,7 @@ function noThreeD() {
 function webglOK() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }
 
 renderText();
-board = corkboard({ T, store, find, say, play, burstXY });
+board = corkboard({ T, store, find, say, play, burstXY, catName: cat.name, path });
 
 (async () => {
   if (!webglOK()) { noThreeD(); return; }

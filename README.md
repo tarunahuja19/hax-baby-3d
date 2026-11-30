@@ -289,5 +289,5 @@ No trackers, analytics, crypto miners, pop-ups or hidden requests.
 
 - The Hindi and Japanese copy is machine-assisted and still wants a native-speaker review.
 - Mochi's model is licensed CC BY-NC 4.0, so it is fine for this hackathon entry but would need replacing before any commercial use of the bakery site.
-- The corkboard notes are kept on the visitor's own device (no shared server guestbook, by choice: no accounts, no moderation, no tracking).
+- The corkboard ("Guestbook of the lost") backs its preset kind phrases with `/api/guestbook` (curated pre-seeded traveler notes + rate-limited preset-phrase submissions, so there is no free-text input, moderation risk, or tracking); in-memory visitor notes reset on serverless cold starts and are also kept on the visitor's own device.
 - Everything described above as working was checked in a browser at 360 px and 1440 px and with the scripts in `scripts/`.

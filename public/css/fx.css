@@ -59,6 +59,8 @@
 .sticky { position: absolute; width: min(44%, 175px); padding: 17px 12px 11px; background: var(--bg, #ffd95e); border: 2px solid var(--ink); border-radius: 3px 3px 12px 3px;
   box-shadow: 3px 4px 0 rgba(89, 42, 53, .25); transform: rotate(var(--tilt, 0deg)); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: box-shadow .15s, transform .15s; }
 .sticky p { margin: 0; font-size: 1.15rem; line-height: 1.2; }
+.sticky-from { display: block; margin-top: 4px; font-size: .95rem; line-height: 1.1; opacity: .78; text-align: right; }
+.sticky:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .sticky.lift { z-index: 5; cursor: grabbing; transform: rotate(0deg) scale(1.06); box-shadow: 7px 10px 0 rgba(89, 42, 53, .28); transition: none; }
 .sticky.drop { animation: kk-drop .55s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes kk-drop { from { transform: translateY(-46px) rotate(calc(var(--tilt, 0deg) * 4)) scale(1.35); opacity: 0; } }

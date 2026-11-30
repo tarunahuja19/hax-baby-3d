@@ -361,4 +361,29 @@ import { findPath } from "../src/lib/colliders.ts";
 assert.equal(todOverride("?p=/x&tod=sunset"), "sunset", "the time picked on the error page");
 assert.equal(todOverride("?tod=noon"), null);
 
+// --- guestbook: curated seeds, preset-phrase validation, bounded ring buffer
+{
+  const { parseGuestbookInput, listGuestbookNotes, addGuestbookNote, resetGuestbook } = await import("../src/lib/server/guestbook.ts");
+  resetGuestbook();
+  assert.equal(listGuestbookNotes().length, 4, "curated pre-seeded traveler notes present");
+  assert.equal(parseGuestbookInput({ p: "evil", path: "/x" }, () => "X"), null, "rejects non-preset phrase");
+  assert.equal(parseGuestbookInput({ p: "<script>" }, () => "X"), null, "rejects XSS payload");
+  assert.equal(parseGuestbookInput(null, () => "X"), null);
+  const parsed = parseGuestbookInput(
+    { p: "p3", c: 7, x: 999, y: -5, r: 99, path: "/adopt/biscuit" },
+    (p) => catName(normalizePath(p)),
+  );
+  assert.deepEqual(parsed, { p: "p3", c: 1, x: 76, y: 4, r: 6, cat: "Biscuit" }, "clamps coordinates and resolves safe cat name");
+  const safeFromRude = parseGuestbookInput(
+    { p: "p1", path: "/fuck-you" },
+    (p) => catName(normalizePath(p)),
+  );
+  assert.ok(!/fuck/i.test(safeFromRude.cat), "rude URL never reaches guestbook");
+  for (let i = 0; i < 12; i++) addGuestbookNote({ p: "p1", c: i % 6, x: 10, y: 10, r: 0, cat: "Cat" + i }, 1000 + i);
+  const after = listGuestbookNotes();
+  assert.equal(after.length, 12, "guestbook list stays bounded");
+  assert.equal(after[after.length - 1].cat, "Cat11", "newest note is retained");
+  resetGuestbook();
+}
+
 console.log("selftest: all assertions passed");

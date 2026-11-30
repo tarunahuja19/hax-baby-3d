@@ -38,7 +38,7 @@
 /* Postcard: flip between back (message, routes) and front (the generated cat at home) */
 .postcard-wrap { display: grid; gap: 14px; justify-items: center; scroll-margin-top: 16px; }
 .postcard-wrap[hidden] { display: none; }
-.postcard-wrap h2:focus { outline: none; }
+.postcard-wrap h2:focus:not(:focus-visible) { outline: none; }
 .postcard { position: relative; width: min(100%, 780px); display: grid; perspective: 1400px; }
 .pc-face { grid-area: 1 / 1; background: var(--white); border: var(--line); border-radius: 10px; box-shadow: var(--shadow); backface-visibility: hidden; transition: transform .7s cubic-bezier(.3, 1.4, .5, 1); }
 .pc-front { transform: rotateY(180deg); overflow: hidden; position: relative; }
