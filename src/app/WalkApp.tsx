@@ -8,6 +8,7 @@ import DialoguePanel from "./DialoguePanel";
 import MusicPlayer from "./MusicPlayer";
 import QuestHud from "./QuestHud";
 import SideHud from "./SideHud";
+import WalkSounds from "./WalkSounds";
 import MapHud from "./MapHud";
 import HelpOverlay from "./HelpOverlay";
 import { getQuest, onQuestEvent, resetQuest } from "../lib/quest";
@@ -228,6 +229,7 @@ export default function WalkApp({ path }: { path: string }) {
             </Boundary>
             <QuestHud />
             <SideHud tod={tod} />
+            <WalkSounds />
             <MapHud tod={tod} />
             <div className="overlay-hud">
               <button

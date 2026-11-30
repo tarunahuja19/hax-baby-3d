@@ -20,6 +20,9 @@ html[lang="ja"] h1, html[lang="ja"] h2, html[lang="ja"] h3 { line-height: 1.4; }
 /* the three language stamps sit together in the nav */
 .stamps .langs { display: inline-flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .stamp.lang { min-width: 44px; padding: 6px 10px; }
+/* the 日本語 button must show its own name on every page: a 1 KB subset (3 glyphs) of Noto Sans JP Bold, not the 1.1 MB full font */
+@font-face { font-family: "KK JP Label"; font-style: normal; font-weight: 400 700; font-display: swap; src: url(/fonts/noto-sans-jp/noto-sans-jp-lang-label-700.woff2) format("woff2"); unicode-range: U+65E5, U+672C, U+8A9E; }
+.stamp.lang[data-lang="ja"] { font-family: "KK JP Label", var(--font-body); }
 .stamp.lang[aria-pressed="true"] { background: var(--apricot); }
 @media (max-width: 480px) {
   .stamp.lang { min-width: 40px; padding: 4px 8px; font-size: .85rem; }

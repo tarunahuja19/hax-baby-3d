@@ -5,17 +5,20 @@
 // Everything here is small and cheap: a handful of meshes, no physics, one frame loop each.
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { surfaceMaps } from "../lib/three/surfaceTextures";
 import { findPath, getColliders, resolve } from "../lib/colliders";
 import { SPOTS, player } from "../lib/quest";
+import { playSample } from "../lib/samples";
 import { mulberry32 } from "../lib/seed";
 import { catchCritter, deliverLeg, findKitten, getSide, live, registerSide, resetSide, startParcel, tickParcel } from "../lib/side";
 import { buildSideLayout, parcelSeconds, routeLength, warmth } from "../lib/sidelogic";
 import type { SideLayout } from "../lib/sidelogic";
 import type { TimeOfDay } from "../lib/visits";
+import { Butterfly, newWing } from "./Butterflies";
+import type { Wing } from "./Butterflies";
 import { CatModel } from "./Characters";
 
 const FURS = ["#e6a35e", "#cfc8bf", "#7d6c68", "#f1dfc2", "#b57e58"];
@@ -52,7 +55,9 @@ export default function Extras({ seed, radius, reduced, tod }: { seed: number; r
     <>
       <Driver lay={lay} />
       <Kittens reduced={reduced} />
-      <Critters homes={lay.critters} tod={tod} radius={radius} reduced={reduced} />
+      <Suspense fallback={null}>
+        <Critters homes={lay.critters} tod={tod} radius={radius} reduced={reduced} />
+      </Suspense>
       <Parcel lay={lay} reduced={reduced} />
     </>
   );
@@ -141,39 +146,15 @@ function Kitten({ i, x, z, fur, reduced }: { i: number; x: number; z: number; fu
 }
 
 // ------------------------------------------------------------------------------------------------ critters
-type Crit = { x: number; z: number; vx: number; vz: number; ph: number; caught: boolean; pop: number };
+type Crit = { x: number; z: number; vx: number; vz: number; ph: number; caught: boolean; pop: number; yawRate: number; wing: Wing };
 
-/** One butterfly wing lying flat (a big front lobe and a small back one), hinged at x = 0, with a dark rim. */
-function wingGeometry() {
-  const s = new THREE.Shape();
-  s.moveTo(0, 0.05);
-  s.bezierCurveTo(0.06, 0.2, 0.24, 0.24, 0.26, 0.14);
-  s.bezierCurveTo(0.27, 0.05, 0.2, 0.01, 0.15, 0);
-  s.bezierCurveTo(0.22, -0.03, 0.2, -0.16, 0.12, -0.16);
-  s.bezierCurveTo(0.06, -0.16, 0.02, -0.08, 0, -0.04);
-  const g = new THREE.ShapeGeometry(s, 8);
-  const p = g.getAttribute("position");
-  const col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) {
-    const d = Math.hypot(p.getX(i), p.getY(i));
-    const k = d > 0.2 ? 0.25 : d > 0.02 ? 0.8 : 1;
-    col.set([k, k, k], i * 3);
-  }
-  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  g.rotateX(Math.PI / 2); // flat, front lobe toward +z (the way it flies)
-  g.computeVertexNormals();
-  return g;
-}
-
+/**
+ * The shy critters are butterflies too (both models, alternating): the same flee-and-approach rules
+ * as before, drawn by <Butterfly>, which flaps faster when they flee and banks them into their turns.
+ */
 function Critters({ homes, tod, radius, reduced }: { homes: { x: number; z: number }[]; tod: TimeOfDay; radius: number; reduced: boolean }) {
   const { camera } = useThree();
-  const refs = useRef<(THREE.Group | null)[]>([]);
-  const wing = useMemo(wingGeometry, []);
-  const sim = useRef<Crit[]>(homes.map((h, i) => ({ x: h.x, z: h.z, vx: 0, vz: 0, ph: i * 1.7, caught: false, pop: 0 })));
-  const colours = useMemo(
-    () => (tod === "night" ? ["#d8ff7a", "#a8ffb0"] : tod === "sunset" ? ["#ffb347", "#ffd27a", "#ff9ab8"] : ["#ff8fb8", "#ffb86b", "#7fd0ff", "#c8a2ff", "#ffe066", "#8fe3b0"]),
-    [tod],
-  );
+  const sim = useRef<Crit[]>(homes.map((h, i) => ({ x: h.x, z: h.z, vx: 0, vz: 0, ph: i * 1.7, caught: false, pop: 0, yawRate: 0, wing: newWing(h.x, 1.15, h.z) })));
 
   useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.1);
@@ -184,13 +165,12 @@ function Critters({ homes, tod, radius, reduced }: { homes: { x: number; z: numb
     const tip = player.sneak;
     live.critters.length = 0;
     sim.current.forEach((c, i) => {
-      const g = refs.current[i];
-      if (!g) return;
+      const w = c.wing;
       if (c.caught) {
         c.pop += dt;
-        g.scale.setScalar(Math.max(0, 1 - c.pop * 4));
-        g.position.y += dt * 2;
-        if (c.pop > 0.3) g.visible = false;
+        w.scale = Math.max(0, 1 - c.pop * 4);
+        w.y += dt * 2;
+        if (c.pop > 0.3) w.visible = false;
         return;
       }
       const dx = c.x - px;
@@ -200,11 +180,14 @@ function Critters({ homes, tod, radius, reduced }: { homes: { x: number; z: numb
       let ax = Math.sin(t * 0.7 + c.ph) * 1.1 + (homes[i].x - c.x) * 0.25;
       let az = Math.cos(t * 0.6 + c.ph * 1.3) * 1.1 + (homes[i].z - c.z) * 0.25;
       let cap = 1.1;
+      let fleeing = false;
       if (d < 5.5 && moving && !tip) {
         // startled by a rushing visitor: runs away, faster than anyone can walk (so it can be cornered, not chased)
         ax += (dx / d) * 11;
         az += (dz / d) * 11;
         cap = 4.4;
+        fleeing = true;
+        if (w.boost < 0.05 && d < 4) playSample("flutter", { volume: 0.18, rate: 0.9 + Math.random() * 0.3 }); // a tiny whirr as it bolts
       } else if (d < 9 && (!moving || tip)) {
         // curious about someone quiet: comes closer
         ax -= (dx / d) * 1.7;
@@ -236,41 +219,29 @@ function Critters({ homes, tod, radius, reduced }: { homes: { x: number; z: numb
         catchCritter();
       }
       live.critters.push({ x: c.x, z: c.z });
-      g.position.set(c.x, 1.15 + (reduced ? 0 : Math.sin(t * 3 + c.ph) * 0.22), c.z);
-      g.rotation.y = Math.atan2(c.vx, c.vz);
-      const flap = reduced ? 0.5 : Math.sin(t * 22 + c.ph) * 0.95;
-      const wl = g.children[1];
-      const wr = g.children[2];
-      if (wl) wl.rotation.z = flap;
-      if (wr) wr.rotation.z = -flap;
+
+      // the butterfly: heads where it is going (smoothly), banks into the turn, beats faster in a hurry
+      w.x = c.x;
+      w.z = c.z;
+      w.y = 1.15 + (reduced ? 0 : Math.sin(t * 0.9 + c.ph) * 0.12); // a slow rise and fall; the quick bob comes from the wings
+      if (sp > 0.05) {
+        const want = Math.atan2(c.vx, c.vz);
+        const diff = Math.atan2(Math.sin(want - w.yaw), Math.cos(want - w.yaw));
+        const rate = THREE.MathUtils.clamp(diff * 5, -6, 6);
+        c.yawRate += (rate - c.yawRate) * (1 - Math.exp(-dt * 8));
+        w.yaw += c.yawRate * dt;
+      }
+      w.bank += ((reduced ? 0 : THREE.MathUtils.clamp(-c.yawRate * 0.12, -0.6, 0.6)) - w.bank) * (1 - Math.exp(-dt * 6));
+      w.boost += ((fleeing ? Math.min(1, sp / 3) : 0) - w.boost) * (1 - Math.exp(-dt * 4));
     });
   });
 
+  const glow = tod === "night" ? 1 : tod === "sunset" ? 0.35 : 0;
   return (
     <>
-      {homes.map((h, i) => {
-        const col = colours[i % colours.length];
-        return (
-          <group key={i} ref={(n) => void (refs.current[i] = n)} position={[h.x, 1.2, h.z]}>
-            <mesh rotation={[Math.PI / 2, 0, 0]}>
-              <capsuleGeometry args={[0.018, 0.12, 4, 8]} />
-              <meshStandardMaterial color="#3a2a30" roughness={0.6} />
-            </mesh>
-            {[1, -1].map((side) => (
-              <group key={side} position={[0, 0, 0]}>
-                <mesh geometry={wing} scale={[side, 1, 1]}>
-                  <meshStandardMaterial vertexColors color={col} side={THREE.DoubleSide} roughness={0.7} emissive={col} emissiveIntensity={tod === "night" ? 0.9 : 0.18} />
-                </mesh>
-              </group>
-            ))}
-            {/* a soft glow, strongest at night */}
-            <mesh>
-              <sphereGeometry args={[0.24, 10, 8]} />
-              <meshBasicMaterial color={col} transparent opacity={tod === "night" ? 0.35 : 0.05} depthWrite={false} blending={THREE.AdditiveBlending} fog={false} />
-            </mesh>
-          </group>
-        );
-      })}
+      {sim.current.map((c, i) => (
+        <Butterfly key={i} kind={(i + 1) % 2} wing={c.wing} seed={0xc0ffee + i * 104729} tod={tod} glow={glow} reduced={reduced} />
+      ))}
     </>
   );
 }

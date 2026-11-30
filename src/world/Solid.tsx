@@ -18,6 +18,7 @@ import { INK, Kit3D, wind } from "./kit3d";
 import { groundHeight } from "./Island";
 import { lampSpots } from "./layout";
 import type { PaperLayout } from "./layout";
+import { setFlowerSpots } from "./flowers";
 import { ACCENT, CREAM, DOORS, FLOWERS, LEAVES, ROOFS, TIMBER, WALLS, WOOD, bench, blossoms, bush, cafe, cottage, cottageShell, crate, doorAt, lamp, mailbox, rose, toWorld, tower, townhouse, tree, windowAt } from "./pieces";
 import type { At } from "./pieces";
 
@@ -604,6 +605,8 @@ function Meadow({ colliders, lotZ, seed }: { colliders: Collider[]; lotZ: number
     }
     return { tufts, flowers };
   }, [colliders, lotZ, seed]);
+  // tell the butterflies where the flower heads are (the top of the petals)
+  useEffect(() => setFlowerSpots(data.flowers.map((f) => ({ x: f.x, y: f.y + f.h + 0.03 * f.s, z: f.z }))), [data]);
 
   const tuftGeo = useMemo(() => {
     // seven curved blades fanning out, 1 unit tall: dark at the root, bright at the tip, lit from above like a lawn

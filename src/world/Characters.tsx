@@ -1,16 +1,17 @@
 "use client";
 
-// Sculpted 3D characters and the letters: Mochi the postmaster cat (rounded body, head, ears,
-// whiskers, bell collar and cap, a walk cycle, a tail that wags, and a pose for each mood), the
-// adopted cat waving from its new window, and the runaway letters as real wax-sealed envelopes.
-// All of it is built in code from a few primitives; no model files.
+// Characters and the letters: Mochi the postmaster cat (the rigged "Cat Walk" model, see
+// MochiCat.tsx), the small sculpted cats (the adopted cat waving from its new window and the hidden
+// kittens, built in code from a few primitives) and the runaway letters as wax-sealed envelopes.
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Emotion } from "../contracts/types";
 import { resolve } from "../lib/colliders";
-import { getQuest, player, walkTarget } from "../lib/quest";
+import { getQuest } from "../lib/quest";
+import { MochiCat } from "./MochiCat";
+import type { CatDrive } from "./MochiCat";
 
 const std = (color: string, roughness = 0.85, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 
@@ -211,7 +212,6 @@ export function CatModel({ fur, belly = "#fff4e2", hat = false, mood = "calm", w
 }
 
 // ---------------------------------------------------------------------------- Mochi
-const FUR = "#f4a85c";
 let blobTex: THREE.CanvasTexture | null = null;
 /** A soft radial contact shadow (never a hard flat disc). */
 export function contactShadow() {
@@ -231,48 +231,98 @@ export function contactShadow() {
   return blobTex;
 }
 
-/** Mochi follows the visitor, trots when they walk, and shows her mood. */
+/**
+ * Mochi follows the visitor and shows her mood. She is the rigged cat model (MochiCat.tsx): she
+ * walks the way she is going when she is on the move, and turns round to face the visitor when she
+ * stops. The walk speed, rest pose and little bone movements are worked out in MochiCat.
+ */
 export function Mochi3D({ reduced }: { reduced: boolean }) {
   const ref = useRef<THREE.Group>(null);
   const shadow = useRef<THREE.Mesh>(null);
   const pos = useRef(new THREE.Vector3(0, 0, 1));
+  const vel = useRef({ x: 0, z: 0 });
+  const camYaw = useRef(0);
   const started = useRef(false);
-  const state = useRef<{ mood: Emotion; walking: boolean }>({ mood: "calm", walking: false });
+  const drive = useRef<CatDrive>({ mood: "calm" });
   const { camera } = useThree();
-  const [, setTick] = useState(0); // re-render when her mood or gait changes, so the model gets the new props
+  const ndc = useMemo(() => new THREE.Vector3(), []);
 
-  useFrame(({ clock }, dt) => {
+  useFrame((_, rawDt) => {
     const g = ref.current;
     if (!g) return;
-    const yaw = camera.rotation.y;
-    // left and a little ahead of the visitor
-    // left of centre and a little ahead, close enough to the middle that her face stays in view on a narrow screen
-    const tx = camera.position.x - Math.sin(yaw) * 2.9 - Math.cos(yaw) * 0.95;
-    const tz = camera.position.z - Math.cos(yaw) * 2.9 + Math.sin(yaw) * 0.95;
+    const dt = Math.min(rawDt, 0.1);
+    // Where she wants to be: ahead of the visitor and just right of centre (clear of the chat panel, high enough in the frame), measured from a SMOOTHED
+    // view direction, so a quick turn or a snap turn swings her round in an arc instead of flinging her.
+    if (!started.current) camYaw.current = camera.rotation.y;
+    camYaw.current += Math.atan2(Math.sin(camera.rotation.y - camYaw.current), Math.cos(camera.rotation.y - camYaw.current)) * (1 - Math.exp(-4 * dt));
+    const yaw = camYaw.current;
+    const cx = camera.position.x;
+    const cz = camera.position.z;
+    let tx = cx - Math.sin(yaw) * 3.7 + Math.cos(yaw) * 0.35;
+    let tz = cz - Math.cos(yaw) * 3.7 - Math.sin(yaw) * 0.35;
+    // keep that spot in plain sight: walk the line from the visitor and stop short of the first wall,
+    // so she is never parked inside or behind a house
+    const steps = 14;
+    let fx = cx;
+    let fz = cz;
+    for (let i = 1; i <= steps; i++) {
+      const sx = cx + ((tx - cx) * i) / steps;
+      const sz = cz + ((tz - cz) * i) / steps;
+      const r = resolve(sx, sz, 0.45);
+      if (Math.abs(r.x - sx) + Math.abs(r.z - sz) > 0.01) break;
+      fx = sx;
+      fz = sz;
+    }
+    if (Math.hypot(fx - cx, fz - cz) > 1.1) {
+      tx = fx;
+      tz = fz;
+    }
     if (!started.current) {
       pos.current.set(tx, 0, tz);
+      g.rotation.y = Math.atan2(cx - tx, cz - tz);
       started.current = true;
     }
-    const k = 1 - Math.exp(-3.2 * dt);
-    pos.current.x += (tx - pos.current.x) * k;
-    pos.current.z += (tz - pos.current.z) * k;
-    const r = resolve(pos.current.x, pos.current.z, 0.45); // she cannot walk through walls either
+    // lost her (out of view and far from her spot, e.g. after a long auto-walk round a house)? she
+    // pops back to it while nobody is looking, so she is never left behind
+    ndc.set(pos.current.x, 0.3, pos.current.z).project(camera);
+    const inView = Math.abs(ndc.x) < 1.05 && Math.abs(ndc.y) < 1.05 && ndc.z < 1;
+    if (!inView && Math.hypot(tx - pos.current.x, tz - pos.current.z) > 3.5) {
+      pos.current.set(tx, 0, tz);
+      vel.current.x = vel.current.z = 0;
+    }
+    // a critically damped spring toward her spot: smooth starts and stops, no overshoot, no jumps
+    const px = pos.current.x;
+    const pz = pos.current.z;
+    const w = 4.2;
+    vel.current.x += (w * w * (tx - px) - 2 * w * vel.current.x) * dt;
+    vel.current.z += (w * w * (tz - pz) - 2 * w * vel.current.z) * dt;
+    const sp0 = Math.hypot(vel.current.x, vel.current.z);
+    if (sp0 > 4.5) {
+      vel.current.x *= 4.5 / sp0;
+      vel.current.z *= 4.5 / sp0;
+    }
+    const r = resolve(px + vel.current.x * dt, pz + vel.current.z * dt, 0.45); // she cannot walk through walls either
     pos.current.x = r.x;
     pos.current.z = r.z;
+    if (dt > 0) {
+      vel.current.x = (r.x - px) / dt; // what she really did (walls included) is what she walks at
+      vel.current.z = (r.z - pz) / dt;
+    }
     g.position.set(pos.current.x, 0.02, pos.current.z);
-    // turn to face the visitor, smoothly
-    const want = Math.atan2(camera.position.x - pos.current.x, camera.position.z - pos.current.z);
-    const diff = Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y));
-    g.rotation.y += diff * Math.min(1, 5 * dt);
     shadow.current?.position.set(pos.current.x, 0.03, pos.current.z);
 
-    const walking = player.moving || !!walkTarget.current;
-    const mood = getQuest().mochi;
-    if (state.current.mood !== mood || state.current.walking !== walking) {
-      state.current = { mood, walking };
-      setTick((n) => n + 1);
-    }
-    void clock;
+    // which way to face: where she is going while she walks, the visitor when she stands
+    const speed = Math.hypot(vel.current.x, vel.current.z);
+    const toVisitor = Math.atan2(camera.position.x - pos.current.x, camera.position.z - pos.current.z);
+    const travel = Math.atan2(vel.current.x, vel.current.z);
+    const m = Math.min(1, Math.max(0, (speed - 0.12) / 0.35));
+    const blend = toVisitor + Math.atan2(Math.sin(travel - toVisitor), Math.cos(travel - toVisitor)) * m;
+    const diff = Math.atan2(Math.sin(blend - g.rotation.y), Math.cos(blend - g.rotation.y));
+    // smooth yaw: eased, and never faster than a cat can swing round
+    const step = THREE.MathUtils.clamp(diff * (1 - Math.exp(-6 * dt)), -7 * dt, 7 * dt);
+    g.rotation.y += step;
+
+    drive.current.mood = getQuest().mochi;
   });
 
   return (
@@ -281,8 +331,10 @@ export function Mochi3D({ reduced }: { reduced: boolean }) {
         <planeGeometry args={[1.5, 1.5]} />
         <meshBasicMaterial map={contactShadow()} transparent depthWrite={false} toneMapped={false} />
       </mesh>
-      <group ref={ref} scale={0.95}>
-        <CatModel fur={FUR} hat mood={state.current.mood} walking={state.current.walking} reduced={reduced} />
+      <group ref={ref}>
+        <Suspense fallback={null}>
+          <MochiCat drive={drive} reduced={reduced} />
+        </Suspense>
       </group>
     </>
   );
