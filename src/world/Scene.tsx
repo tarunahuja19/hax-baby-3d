@@ -598,10 +598,32 @@ function Stats() {
   return null;
 }
 
+/** Gets the shaders ready in the background before the first picture, so opening the walk does not freeze the page. */
+function Warm({ onReady }: { onReady: () => void }) {
+  const { gl, scene, camera } = useThree();
+  useEffect(() => {
+    let done = false;
+    const ready = () => {
+      if (!done) onReady();
+      done = true;
+    };
+    const t = setTimeout(ready, 9000); // never wait longer than this
+    gl.compileAsync(scene, camera).then(ready, ready);
+    return () => {
+      done = true;
+      clearTimeout(t);
+    };
+    // once, when everything is in the scene
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
+}
+
 export default function Scene({ path, reducedMotion, touchRef, onFail, tod = "day" }: SceneProps) {
   const sky = SKY[tod];
   const horizon = horizonOf(tod); // the fog is the horizon colour, so the island melts into the sky
   const [visible, setVisible] = useState(true);
+  const [warm, setWarm] = useState(false);
   const alive = useRef(true);
   const lossTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -627,7 +649,7 @@ export default function Scene({ path, reducedMotion, touchRef, onFail, tod = "da
       aria-hidden="true"
       shadows
       dpr={[1, 1.5]}
-      frameloop={visible ? "always" : "never"}
+      frameloop={visible && warm ? "always" : "never"}
       camera={{ fov: 65, near: 0.1, far: 80, position: [0, 1.6, 3] }}
       gl={{ antialias: true, stencil: false, powerPreference: "high-performance" }}
       onCreated={({ gl }) => {
@@ -668,6 +690,7 @@ export default function Scene({ path, reducedMotion, touchRef, onFail, tod = "da
       <directionalLight position={[8, 5, -10]} intensity={RIM[tod].i} color={RIM[tod].c} />
       <World path={path} reduced={reducedMotion} tod={tod} />
       <Stats />
+      <Warm onReady={() => setWarm(true)} />
       <FirstPerson touchRef={touchRef} reducedMotion={reducedMotion} radius={RADIUS - 0.5} start={[0, 1.6, 3]} />
     </Canvas>
   );

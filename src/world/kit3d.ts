@@ -482,19 +482,17 @@ function addWind(mat: THREE.Material, sway: string, key: string, softNormals = f
 function material(key: MatKey, glassColor: string, glow: number): THREE.Material {
   if (key === "glass") {
     const pane = paneTexture();
-    return new THREE.MeshPhysicalMaterial({
+    return new THREE.MeshStandardMaterial({
       vertexColors: true,
       map: pane,
-      roughness: 0.12,
+      roughness: 0.1,
       metalness: 0,
       emissive: glassColor,
       emissiveMap: pane,
       emissiveIntensity: glow, // warm interior glow at sunset and night
-      clearcoat: 1,
-      clearcoatRoughness: 0.04,
     });
   }
-  if (key === "water") return new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.05 });
+  if (key === "water") return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.05, metalness: 0.1 });
   if (key === "leaf") {
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: leafTexture(), alphaTest: 0.42, roughness: 0.82, metalness: 0, side: THREE.DoubleSide });
     addWind(mat, "(0.012 + smoothstep(0.8, 3.2, transformed.y) * 0.045) * sin(uWind * 1.7 + transformed.x * 0.9 + transformed.z * 0.7) + 0.012 * sin(uWind * 4.3 + transformed.x * 7.0 + transformed.y * 5.0)", "leaf", true);

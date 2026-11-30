@@ -343,7 +343,7 @@ export function buildPopupHouse(tod: TimeOfDay): { group: THREE.Group; catAt: [n
   k.box(-0.9, 0.48, D / 2 + 0.22, 1.2, 0.2, 0.24, WOOD, { m: "wood" });
   const group = k.finish(GLASS[tod], GLOW[tod]);
   // the wax seal on the door breaks when the door opens (Paper.tsx hides this by name)
-  const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.05, 24), new THREE.MeshPhysicalMaterial({ color: "#a8434a", roughness: 0.35, clearcoat: 0.6 }));
+  const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.05, 24), new THREE.MeshStandardMaterial({ color: "#a8434a", roughness: 0.32 }));
   seal.name = "door-seal";
   seal.rotation.x = Math.PI / 2;
   seal.position.set(0.8, 0.75, D / 2 + 0.16);
