@@ -7,6 +7,8 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { surfaceMaps } from "../lib/three/surfaceTextures";
 import { findPath, getColliders, resolve } from "../lib/colliders";
 import { SPOTS, player } from "../lib/quest";
 import { mulberry32 } from "../lib/seed";
@@ -141,9 +143,32 @@ function Kitten({ i, x, z, fur, reduced }: { i: number; x: number; z: number; fu
 // ------------------------------------------------------------------------------------------------ critters
 type Crit = { x: number; z: number; vx: number; vz: number; ph: number; caught: boolean; pop: number };
 
+/** One butterfly wing lying flat (a big front lobe and a small back one), hinged at x = 0, with a dark rim. */
+function wingGeometry() {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0.05);
+  s.bezierCurveTo(0.06, 0.2, 0.24, 0.24, 0.26, 0.14);
+  s.bezierCurveTo(0.27, 0.05, 0.2, 0.01, 0.15, 0);
+  s.bezierCurveTo(0.22, -0.03, 0.2, -0.16, 0.12, -0.16);
+  s.bezierCurveTo(0.06, -0.16, 0.02, -0.08, 0, -0.04);
+  const g = new THREE.ShapeGeometry(s, 8);
+  const p = g.getAttribute("position");
+  const col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const d = Math.hypot(p.getX(i), p.getY(i));
+    const k = d > 0.2 ? 0.25 : d > 0.02 ? 0.8 : 1;
+    col.set([k, k, k], i * 3);
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  g.rotateX(Math.PI / 2); // flat, front lobe toward +z (the way it flies)
+  g.computeVertexNormals();
+  return g;
+}
+
 function Critters({ homes, tod, radius, reduced }: { homes: { x: number; z: number }[]; tod: TimeOfDay; radius: number; reduced: boolean }) {
   const { camera } = useThree();
   const refs = useRef<(THREE.Group | null)[]>([]);
+  const wing = useMemo(wingGeometry, []);
   const sim = useRef<Crit[]>(homes.map((h, i) => ({ x: h.x, z: h.z, vx: 0, vz: 0, ph: i * 1.7, caught: false, pop: 0 })));
   const colours = useMemo(
     () => (tod === "night" ? ["#d8ff7a", "#a8ffb0"] : tod === "sunset" ? ["#ffb347", "#ffd27a", "#ff9ab8"] : ["#ff8fb8", "#ffb86b", "#7fd0ff", "#c8a2ff", "#ffe066", "#8fe3b0"]),
@@ -227,22 +252,21 @@ function Critters({ homes, tod, radius, reduced }: { homes: { x: number; z: numb
         const col = colours[i % colours.length];
         return (
           <group key={i} ref={(n) => void (refs.current[i] = n)} position={[h.x, 1.2, h.z]}>
-            <mesh>
-              <sphereGeometry args={[0.06, 8, 6]} />
-              <meshBasicMaterial color={col} fog={false} />
+            <mesh rotation={[Math.PI / 2, 0, 0]}>
+              <capsuleGeometry args={[0.018, 0.12, 4, 8]} />
+              <meshStandardMaterial color="#3a2a30" roughness={0.6} />
             </mesh>
             {[1, -1].map((side) => (
               <group key={side} position={[0, 0, 0]}>
-                <mesh position={[side * 0.13, 0, 0]}>
-                  <planeGeometry args={[0.26, 0.2]} />
-                  <meshBasicMaterial color={col} side={THREE.DoubleSide} transparent opacity={0.92} />
+                <mesh geometry={wing} scale={[side, 1, 1]}>
+                  <meshStandardMaterial vertexColors color={col} side={THREE.DoubleSide} roughness={0.7} emissive={col} emissiveIntensity={tod === "night" ? 0.9 : 0.18} />
                 </mesh>
               </group>
             ))}
             {/* a soft glow, strongest at night */}
             <mesh>
               <sphereGeometry args={[0.24, 10, 8]} />
-              <meshBasicMaterial color={col} transparent opacity={tod === "night" ? 0.4 : 0.14} depthWrite={false} blending={THREE.AdditiveBlending} fog={false} />
+              <meshBasicMaterial color={col} transparent opacity={tod === "night" ? 0.35 : 0.05} depthWrite={false} blending={THREE.AdditiveBlending} fog={false} />
             </mesh>
           </group>
         );
@@ -275,12 +299,32 @@ const digit = (n: number) => {
   return t;
 };
 
+/** A light that is bright at the ground and gone at the top. */
+function beamTexture() {
+  const c = document.createElement("canvas");
+  c.width = 4;
+  c.height = 128;
+  const g = c.getContext("2d");
+  if (g) {
+    const r = g.createLinearGradient(0, 128, 0, 0);
+    r.addColorStop(0, "rgba(255,255,255,.9)");
+    r.addColorStop(0.35, "rgba(255,255,255,.3)");
+    r.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = r;
+    g.fillRect(0, 0, 4, 128);
+  }
+  return new THREE.CanvasTexture(c);
+}
+
 function Parcel({ lay, reduced }: { lay: SideLayout; reduced: boolean }) {
   const crate = useRef<THREE.Group>(null);
   const beacon = useRef<THREE.Group>(null);
   const spin = useRef<THREE.Mesh>(null);
   const sprite = useRef<THREE.Sprite>(null);
   const digits = useMemo(() => [1, 2, 3].map(digit), []);
+  const beam = useMemo(beamTexture, []);
+  const paper = useMemo(() => surfaceMaps("clay"), []);
+  const parcel = useMemo(() => new RoundedBoxGeometry(0.8, 0.6, 0.8, 3, 0.05), []);
   useFrame(({ clock }) => {
     const s = getSide().parcel;
     const t = clock.elapsedTime;
@@ -304,25 +348,29 @@ function Parcel({ lay, reduced }: { lay: SideLayout; reduced: boolean }) {
     <>
       {/* the parcel, waiting by the road: walk up to it to start the clock */}
       <group ref={crate} position={[lay.crate.x, 0.45, lay.crate.z]}>
-        <mesh>
-          <boxGeometry args={[0.8, 0.6, 0.8]} />
-          <meshStandardMaterial color="#d9a98a" roughness={0.9} />
+        <mesh geometry={parcel} castShadow>
+          <meshStandardMaterial color="#b98b5e" roughness={0.95} bumpMap={paper.bump} bumpScale={0.6} map={paper.color} />
         </mesh>
-        <mesh>
-          <boxGeometry args={[0.84, 0.12, 0.84]} />
-          <meshStandardMaterial color="#ff7f6e" roughness={0.6} />
+        {/* brown paper tied up with ribbon and a bow */}
+        {[0, Math.PI / 2].map((r) => (
+          <mesh key={r} rotation={[0, r, 0]}>
+            <boxGeometry args={[0.13, 0.612, 0.812]} />
+            <meshStandardMaterial color="#c2413f" roughness={0.45} />
+          </mesh>
+        ))}
+        {[-1, 1].map((s2) => (
+          <mesh key={s2} position={[s2 * 0.13, 0.37, 0]} rotation={[0.2, 0, s2 * 0.6]} scale={[1.35, 0.75, 0.6]}>
+            <torusGeometry args={[0.11, 0.035, 10, 22]} />
+            <meshStandardMaterial color="#c2413f" roughness={0.45} />
+          </mesh>
+        ))}
+        <mesh position={[0, 0.33, 0]}>
+          <sphereGeometry args={[0.065, 14, 10]} />
+          <meshStandardMaterial color="#a8343a" roughness={0.45} />
         </mesh>
-        <mesh>
-          <boxGeometry args={[0.12, 0.64, 0.84]} />
-          <meshStandardMaterial color="#ff7f6e" roughness={0.6} />
-        </mesh>
-        <mesh position={[0, 0.42, 0]}>
-          <sphereGeometry args={[0.16, 10, 8]} />
-          <meshStandardMaterial color="#ff7f6e" roughness={0.6} />
-        </mesh>
-        <mesh position={[0, 3, 0]}>
-          <cylinderGeometry args={[0.45, 0.45, 6, 16, 1, true]} />
-          <meshBasicMaterial color="#ffd95e" transparent opacity={0.18} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} fog={false} />
+        <mesh position={[0, 1.3, 0]}>
+          <cylinderGeometry args={[0.62, 0.5, 3.2, 24, 1, true]} />
+          <meshBasicMaterial map={beam} color="#ffc94a" transparent opacity={0.2} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} fog={false} toneMapped={false} />
         </mesh>
       </group>
       {/* the next delivery pad */}
@@ -337,7 +385,7 @@ function Parcel({ lay, reduced }: { lay: SideLayout; reduced: boolean }) {
         </mesh>
         <mesh position={[0, 3.5, 0]}>
           <cylinderGeometry args={[0.8, 0.8, 7, 20, 1, true]} />
-          <meshBasicMaterial color="#7fd0ff" transparent opacity={0.22} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} fog={false} />
+          <meshBasicMaterial map={beam} color="#5fb8f0" transparent opacity={0.35} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} fog={false} toneMapped={false} />
         </mesh>
         <sprite ref={sprite} position={[0, 2.6, 0]} scale={[1, 1, 1]}>
           <spriteMaterial map={digits[0]} fog={false} depthTest={false} />

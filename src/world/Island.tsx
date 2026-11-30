@@ -33,13 +33,13 @@ function build(radius: number) {
   const uv: number[] = [];
   const idx: number[] = [];
   const c = new THREE.Color();
-  const grassA = new THREE.Color("#7dd063");
-  const grassB = new THREE.Color("#69bd55");
+  const grassA = new THREE.Color("#8fb548");
+  const grassB = new THREE.Color("#5f9440");
 
   const push = (x: number, y: number, z: number, color: THREE.Color) => {
     pos.push(x, y, z);
     col.push(color.r, color.g, color.b);
-    uv.push(x * 0.3, z * 0.3 + y * 0.5);
+    uv.push(x * 0.62, z * 0.62 + y * 0.5);
     return pos.length / 3 - 1;
   };
 
@@ -61,9 +61,11 @@ function build(radius: number) {
       const b = k * S + ((s + 1) % S);
       const d = (k + 1) * S + s;
       const e = (k + 1) * S + ((s + 1) % S);
-      idx.push(a, d, b, b, d, e);
+      idx.push(a, b, d, b, e, d);
     }
   }
+
+  const lawnCount = idx.length;
 
   // ---- the rounded rim and the layered cliff
   const profile = [
@@ -110,6 +112,8 @@ function build(radius: number) {
   g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
+  g.addGroup(0, lawnCount, 0); // the lawn
+  g.addGroup(lawnCount, idx.length - lawnCount, 1); // the cliff
   g.computeVertexNormals();
   return g;
 }
@@ -117,13 +121,17 @@ function build(radius: number) {
 export default function Island({ radius = 14 }: { radius?: number }) {
   const geometry = useMemo(() => build(radius), [radius]);
   const material = useMemo(() => {
-    const maps = surfaceMaps("stone");
-    return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, bumpMap: maps.bump, bumpScale: 0.5, side: THREE.DoubleSide });
+    const lawn = surfaceMaps("grass");
+    const rock = surfaceMaps("stone");
+    return [
+      new THREE.MeshStandardMaterial({ vertexColors: true, map: lawn.color, bumpMap: lawn.bump, bumpScale: 1.6, roughness: 1, metalness: 0 }),
+      new THREE.MeshStandardMaterial({ vertexColors: true, map: rock.color, bumpMap: rock.bump, bumpScale: 2, roughness: 0.95, metalness: 0, side: THREE.DoubleSide }),
+    ];
   }, []);
   useEffect(
     () => () => {
       geometry.dispose();
-      material.dispose();
+      material.forEach((m) => m.dispose());
     },
     [geometry, material],
   );

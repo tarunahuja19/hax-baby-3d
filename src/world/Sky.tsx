@@ -172,16 +172,30 @@ function puffClouds(count: number, seed: number, radius: [number, number], y: [n
     const cz = Math.sin(a) * rad;
     const cy = y[0] + r() * (y[1] - y[0]);
     const s = size[0] + r() * (size[1] - size[0]);
-    const puffs = 5 + Math.floor(r() * 3);
+    // a heap of billows: a few big ones for the body, many small ones crowding its top and edges
+    const puffs = 26;
     for (let p = 0; p < puffs; p++) {
-      const t = puffs === 1 ? 0 : p / (puffs - 1) - 0.5;
-      const rr = s * (0.2 + 0.22 * (1 - Math.abs(t) * 1.5) + r() * 0.06);
-      const g = new THREE.IcosahedronGeometry(rr, 2); // smooth normals: soft puffs, not facets
-      g.scale(1, 0.72, 0.9); // flattened, a little wider than tall
+      const big = p < 7;
+      const t = big ? p / 6 - 0.5 : r() - 0.5;
+      const dome = Math.max(0, 1 - Math.abs(t) * 1.9);
+      const rr = s * (big ? 0.13 + 0.13 * dome : 0.055 + r() * 0.075) * (0.9 + r() * 0.25);
+      const g = new THREE.IcosahedronGeometry(1, big ? 4 : 2);
+      const wob = r() * 20;
+      const q = g.getAttribute("position");
+      for (let v = 0; v < q.count; v++) {
+        const x = q.getX(v);
+        const y = q.getY(v);
+        const z = q.getZ(v);
+        const k = 1 + 0.09 * Math.sin(x * 4.2 + wob) * Math.sin(y * 4.7 - wob) * Math.cos(z * 3.9 + wob) + 0.04 * Math.sin(x * 9 - wob) * Math.cos(y * 8 + z * 7 + wob);
+        q.setXYZ(v, x * k * rr, Math.max(y, -0.35) * k * rr * 0.86, z * k * rr); // flat bases, like real fair-weather clouds
+      }
       // tangent direction, so a cluster lies along the sky instead of pointing at the island
       const tx = -Math.sin(a);
       const tz = Math.cos(a);
-      g.translate(cx + tx * t * s * 1.4, cy + (1 - Math.abs(t) * 1.6) * s * 0.12 + r() * s * 0.05, cz + tz * t * s * 1.4);
+      const along = t * s * 1.35;
+      const up = big ? dome * s * 0.07 : (0.02 + r() * 0.2 * dome) * s;
+      const out = big ? 0 : (r() - 0.6) * s * 0.16;
+      g.translate(cx + tx * along - Math.cos(a) * -out, cy + up, cz + tz * along - Math.sin(a) * -out);
       const n = g.getAttribute("normal");
       const colors = new Float32Array(n.count * 3);
       for (let v = 0; v < n.count; v++) {

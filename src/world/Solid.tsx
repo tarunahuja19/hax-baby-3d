@@ -1,9 +1,9 @@
 "use client";
 
 // The solid 3D neighbourhood: real houses with roofs, doors and windows, a café with a striped
-// awning, trees, hedges, a cobbled street with curbs and sidewalks, lamp posts, mailboxes,
-// benches, bunting, house-name signs made from the URL. Everything is flat-coloured low-poly with
-// a thick ink outline and casts shadows, and registers colliders so nothing can be walked through.
+// awning, trees, hedges, a cobbled street with kerbs and paving, lamp posts, mailboxes, benches,
+// bunting, house-name signs made from the URL. The pieces are built in pieces.ts with the kit in
+// kit3d.ts; everything casts shadows and registers colliders so nothing can be walked through.
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
@@ -15,27 +15,14 @@ import { SPOTS, getQuest, setLamps } from "../lib/quest";
 import { mulberry32 } from "../lib/seed";
 import type { TimeOfDay } from "../lib/visits";
 import { INK, Kit3D, wind } from "./kit3d";
+import { groundHeight } from "./Island";
 import { lampSpots } from "./layout";
 import type { PaperLayout } from "./layout";
+import { ACCENT, CREAM, DOORS, FLOWERS, LEAVES, ROOFS, TIMBER, WALLS, WOOD, bench, blossoms, bush, cafe, cottage, cottageShell, crate, doorAt, lamp, mailbox, rose, toWorld, tower, townhouse, tree, windowAt } from "./pieces";
+import type { At } from "./pieces";
 
-const WALLS = ["#ffe9c2", "#f8c9ba", "#cfe8d5", "#fff0a8", "#cde4f2", "#e7d0ee"];
-const ROOFS = ["#c9575f", "#e0875a", "#5f7fb0", "#6fa35f", "#8a6bb0"];
-const ACCENT = ["#5aa39a", "#d9778c", "#6d8fd0", "#e0a14a"];
-const WOOD = "#9a6b4f";
-const CREAM = "#fff7e6";
-const FLOWERS = ["#ff8aa8", "#ffd23f", "#ff9b6a", "#b69cf0", "#ffffff"];
-const GLOW: Record<TimeOfDay, number> = { day: 0, sunset: 0.55, night: 1.1 }; // how warmly the windows glow from inside
+const GLOW: Record<TimeOfDay, number> = { day: 0, sunset: 1.1, night: 2.6 }; // how warmly the windows glow from inside
 const GLASS: Record<TimeOfDay, string> = { day: "#bfe8f7", sunset: "#ffd9a6", night: "#ffcf6a" };
-
-/** A 4-band toon ramp (hard but friendly steps). */
-export function makeRamp() {
-  const t = new THREE.DataTexture(new Uint8Array([120, 180, 232, 255]), 4, 1, THREE.RedFormat);
-  t.minFilter = THREE.NearestFilter;
-  t.magFilter = THREE.NearestFilter;
-  t.generateMipmaps = false;
-  t.needsUpdate = true;
-  return t;
-}
 
 // ----------------------------------------------------------------------------- signs
 type Sign = { tex: THREE.CanvasTexture; pos: [number, number, number]; rotY: number; w: number; h: number };
@@ -68,157 +55,6 @@ function signTexture(text: string, w: number, h: number, bg: string, fg: string)
   return t;
 }
 
-// ----------------------------------------------------------------------------- pieces
-type At = { x: number; z: number; rot: number };
-/** Local (lx, lz) of a frame -> world x, z. */
-const toWorld = (f: At, lx: number, lz: number): [number, number] => [f.x + lx * Math.cos(f.rot) + lz * Math.sin(f.rot), f.z - lx * Math.sin(f.rot) + lz * Math.cos(f.rot)];
-
-function windowAt(k: Kit3D, x: number, y: number, z: number, accent: string, flowers = true) {
-  const prev = k.current;
-  k.current = "wood";
-  k.box(x, y - 0.45, z, 0.9, 0.9, 0.08, CREAM, { t: false }); // frame
-  k.box(x, y - 0.35, z + 0.03, 0.7, 0.7, 0.06, "#ffffff", { t: false, list: "glass" });
-  k.box(x, y - 0.35, z + 0.07, 0.05, 0.7, 0.04, CREAM, { t: false }); // mullions
-  k.box(x, y - 0.025, z + 0.07, 0.7, 0.05, 0.04, CREAM, { t: false });
-  k.box(x - 0.6, y - 0.45, z + 0.03, 0.2, 0.9, 0.06, accent, { t: 0.02 }); // shutters
-  k.box(x + 0.6, y - 0.45, z + 0.03, 0.2, 0.9, 0.06, accent, { t: 0.02 });
-  if (flowers) {
-    k.box(x, y - 0.66, z + 0.14, 0.95, 0.17, 0.24, WOOD, { t: 0.02 });
-    [-0.3, 0, 0.3].forEach((dx, i) => k.ball(x + dx, y - 0.5, z + 0.14, 0.1, FLOWERS[i % FLOWERS.length], 0, { m: "foliage" }));
-  }
-  k.current = prev;
-}
-
-function doorAt(k: Kit3D, x: number, z: number, color: string, h = 1.4) {
-  const prev = k.current;
-  k.current = "wood";
-  k.box(x, 0, z, 1.0, h + 0.1, 0.1, CREAM, { t: false });
-  k.box(x, 0, z + 0.04, 0.8, h, 0.1, color, { t: 0.02 });
-  k.ball(x + 0.25, h * 0.48, z + 0.12, 0.05, "#f0c24b", 0, { m: "metal" }); // brass knob
-  k.box(x, 0, z + 0.32, 1.25, 0.1, 0.55, "#d9cdb8", { m: "stone", round: 0.03 }); // step
-  k.current = prev;
-}
-
-function mailbox(k: Kit3D, x: number, z: number) {
-  const prev = k.current;
-  k.current = "metal";
-  k.cyl(x, 0, z, 0.04, 0.04, 0.8, "#6b5560", 6, { m: "wood" });
-  k.box(x, 0.8, z, 0.34, 0.24, 0.5, "#d9534f");
-  k.box(x + 0.2, 0.9, z, 0.04, 0.24, 0.06, "#ffd23f", { t: 0.02 }); // the flag
-  k.current = prev;
-}
-
-function tree(k: Kit3D, kind: number, x: number, z: number, s: number) {
-  const prev = k.current;
-  k.current = "wood";
-  k.cyl(x, 0, z, 0.15 * s, 0.24 * s, 1.1 * s, "#8a5a44", 7);
-  k.current = "foliage";
-  if (kind === 1) {
-    k.cyl(x, 0.8 * s, z, 0, 1.05 * s, 1.35 * s, "#3f9a6a", 7);
-    k.cyl(x, 1.5 * s, z, 0, 0.85 * s, 1.2 * s, "#4aab76", 7);
-    k.cyl(x, 2.15 * s, z, 0, 0.58 * s, 1.05 * s, "#5bbb84", 7);
-  } else {
-    const a = kind === 2 ? "#f6a6c1" : "#76c860";
-    const b = kind === 2 ? "#f9bdd2" : "#8fd672";
-    k.ball(x, 1.75 * s, z, 1.0 * s, a);
-    k.ball(x + 0.6 * s, 1.4 * s, z + 0.2 * s, 0.72 * s, b);
-    k.ball(x - 0.55 * s, 1.45 * s, z - 0.25 * s, 0.78 * s, a);
-  }
-  k.current = prev;
-}
-
-function lamp(k: Kit3D, x: number, z: number) {
-  const prev = k.current;
-  k.current = "metal";
-  k.cyl(x, 0, z, 0.15, 0.19, 0.2, "#4a3a46", 8);
-  k.cyl(x, 0.2, z, 0.05, 0.07, 2.3, "#4a3a46", 6, { t: 0.03 });
-  k.cyl(x, 2.55, z, 0, 0.26, 0.22, "#4a3a46", 6, { t: 0.03 }); // the lantern's roof
-  k.current = prev;
-}
-
-function bench(k: Kit3D, x: number, z: number, rot: number) {
-  const prev = k.current;
-  k.current = "wood";
-  k.at(x, z, rot);
-  k.box(0, 0.42, 0, 1.4, 0.08, 0.46, WOOD, { round: 0.025 });
-  k.box(0, 0.7, -0.2, 1.4, 0.4, 0.06, WOOD, { t: 0.03 });
-  k.box(-0.6, 0, 0, 0.08, 0.42, 0.4, "#6b5560", { m: "metal" });
-  k.box(0.6, 0, 0, 0.08, 0.42, 0.4, "#6b5560", { m: "metal" });
-  k.current = prev;
-}
-
-// ----------------------------------------------------------------------------- houses
-type House = { collider: Collider };
-
-function cottage(k: Kit3D, f: At, w: number, d: number, h: number, wall: string, roof: string, accent: string, door: string): House {
-  k.at(f.x, f.z, f.rot);
-  k.box(0, 0, 0, w, h, d, wall);
-  k.box(0, 0, 0, w + 0.06, 0.28, d + 0.06, "#e6d3b0", { t: false }); // stone footing
-  k.roof(0, h, 0, d + 0.5, 1.15, w + 0.5, roof, wall, { rotY: Math.PI / 2 });
-  k.box(w * 0.26, h + 0.3, -d * 0.18, 0.38, 1.0, 0.38, "#b4705e", { m: "clay" }); // chimney
-  doorAt(k, w * 0.1, d / 2, door);
-  windowAt(k, -w * 0.3, 1.15, d / 2, accent);
-  windowAt(k, w * 0.38, 1.15, d / 2, accent, false);
-  return { collider: { kind: "box", x: f.x, z: f.z, hw: Math.abs(f.rot) > 1 ? d / 2 : w / 2, hd: Math.abs(f.rot) > 1 ? w / 2 : d / 2 } };
-}
-
-function townhouse(k: Kit3D, f: At, w: number, d: number, h: number, wall: string, roof: string, accent: string, door: string): House {
-  k.at(f.x, f.z, f.rot);
-  k.box(0, 0, 0, w, h, d, wall);
-  k.box(0, h * 0.5, d / 2 + 0.01, w + 0.04, 0.12, 0.06, "#e6d3b0", { t: false }); // a band between the floors
-  k.roof(0, h, 0, d + 0.5, 0.8, w + 0.5, roof, wall, { rotY: Math.PI / 2 });
-  doorAt(k, -w * 0.22, d / 2, door);
-  k.box(-w * 0.22, 1.6, d / 2 + 0.4, 1.3, 0.07, 0.8, accent, { rotX: 0.3, t: 0.03 }); // a little awning
-  windowAt(k, w * 0.25, 1.1, d / 2, accent, false);
-  windowAt(k, -w * 0.22, h * 0.5 + 0.9, d / 2, accent);
-  windowAt(k, w * 0.25, h * 0.5 + 0.9, d / 2, accent);
-  return { collider: { kind: "box", x: f.x, z: f.z, hw: Math.abs(f.rot) > 1 ? d / 2 : w / 2, hd: Math.abs(f.rot) > 1 ? w / 2 : d / 2 } };
-}
-
-function tower(k: Kit3D, f: At, r: number, h: number, wall: string, roof: string, accent: string, door: string): House {
-  k.at(f.x, f.z, f.rot);
-  k.cyl(0, 0, 0, r, r, h, wall, 10);
-  k.cyl(0, h, 0, 0, r + 0.4, 1.5, roof, 10);
-  k.ball(0, h + 1.55, 0, 0.14, "#f0c24b", 0, { t: 0.03 });
-  doorAt(k, 0, r - 0.02, door, 1.3);
-  windowAt(k, 0, h - 0.7, r - 0.05, accent, false);
-  return { collider: { kind: "circle", x: f.x, z: f.z, r: r + 0.1 } };
-}
-
-function cafe(k: Kit3D, cx: number, cz: number, signs: Sign[]): Collider {
-  const W = 5.6;
-  const D = 3.8;
-  const H = 2.9;
-  k.at(cx, cz, Math.PI);
-  k.box(0, 0, 0, W, H, D, "#fff0d8");
-  k.box(0, 0, 0, W + 0.08, 0.45, D + 0.08, "#e8b9a0", { t: false });
-  k.roof(0, H, 0, D + 0.9, 1.5, W + 0.7, "#b9474f", "#fff0d8", { rotY: Math.PI / 2 });
-  k.box(-W * 0.3, H + 0.4, -D * 0.2, 0.5, 1.3, 0.5, "#b4705e", { m: "clay" });
-  for (const x of [-1.8, 1.8]) {
-    k.box(x, 0.65, D / 2, 1.7, 1.3, 0.1, "#8a5a44", { m: "wood" });
-    k.box(x, 0.75, D / 2 + 0.04, 1.5, 1.1, 0.06, "#ffffff", { t: false, list: "glass" });
-    k.box(x, 0.75, D / 2 + 0.08, 0.06, 1.1, 0.04, "#8a5a44", { m: "wood" });
-    k.box(x, 1.28, D / 2 + 0.08, 1.5, 0.06, 0.04, "#8a5a44", { m: "wood" });
-  }
-  k.box(0, 0, D / 2, 1.2, 2.15, 0.1, "#8a5a44", { m: "wood" });
-  k.box(0, 0.15, D / 2 + 0.04, 0.8, 1.5, 0.06, "#ffffff", { t: false, list: "glass" });
-  k.ball(0.38, 1.0, D / 2 + 0.1, 0.06, "#f0c24b", 0, { m: "metal" });
-  // the striped awning
-  for (let i = 0; i < 8; i++) {
-    k.box(-2.45 + i * 0.7, 2.1, D / 2 + 0.55, 0.7, 0.07, 1.25, i % 2 ? CREAM : "#c9575f", { rotX: 0.3, m: "cloth" });
-  }
-  // sign board with the café's name
-  k.box(0, 2.42, D / 2 + 0.04, 2.8, 0.5, 0.08, WOOD, { m: "wood" });
-  const [sx, sz] = toWorld({ x: cx, z: cz, rot: Math.PI }, 0, D / 2 + 0.1);
-  signs.push({ tex: signTexture("Kettle & Kitten", 640, 128, "#9a6b4f", "#fff3d6"), pos: [sx, 2.67, sz], rotY: Math.PI, w: 2.62, h: 0.44 });
-  // planters
-  for (const x of [-2.4, 2.4]) {
-    k.box(x, 0, D / 2 + 0.9, 0.9, 0.38, 0.4, WOOD, { m: "wood" });
-    [-0.25, 0, 0.25].forEach((dx, i) => k.ball(x + dx, 0.55, D / 2 + 0.9, 0.18, FLOWERS[(i + 1) % FLOWERS.length], 0, { m: "foliage" }));
-  }
-  return { kind: "box", x: cx, z: cz, hw: W / 2, hd: D / 2 };
-}
-
 // ----------------------------------------------------------------------------- the whole street
 type Built = { group: THREE.Group; signs: Sign[]; colliders: Collider[]; lamps: { x: number; z: number }[] };
 
@@ -234,89 +70,116 @@ export function buildNeighbourhood(L: PaperLayout, tod: TimeOfDay): Built {
   const streetEnd = L.lotZ - 1.2;
   const zc = (streetTop + streetEnd) / 2;
   const len = streetTop - streetEnd;
+  for (let i = 0; i < 44; i++) rnd(); // (the old lawn patches used these numbers: keep every house where it was)
 
-  // ---- ground: a few lighter and darker lawn patches
-  for (let i = 0; i < 22; i++) {
-    const a = rnd() * Math.PI * 2;
-    const r = 3 + rnd() * 9;
-    k.disc(Math.cos(a) * r, 0.006 + i * 0.0004, Math.sin(a) * r, 0.9 + rnd() * 1.6, i % 2 ? "#7fcb62" : "#9ad977");
-  }
-
-  // ---- street: cobbles, curbs, sidewalks
+  // ---- street: a bed of sand with separate cobbles, kerb stones and paving slabs
   k.current = "stone";
-  k.box(0, 0, zc, 3.1, 0.04, len, "#dfb09d", { t: false });
+  k.box(0, -0.02, zc, 3.1, 0.04, len, "#6f5f52", { round: 0, ao: false });
+  const stones = ["#b08d7c", "#a58576", "#bb9a88", "#987a6c", "#a99181", "#b5a091"];
+  let course = 0;
+  for (let z = streetTop - 0.1; z > streetEnd + 0.08; z -= 0.235, course++) {
+    for (let x = -1.54; x < 1.5; ) {
+      let w = (x === -1.54 && course % 2 ? 0.16 : 0.24) + k.rnd() * 0.12;
+      if (x + w > 1.4) w = 1.54 - x; // the last stone fills the row
+      k.cobble(x + w / 2, 0.005, z + (k.rnd() - 0.5) * 0.03, w * 1.06, 0.245, 0.034 + k.rnd() * 0.016, k.vary(stones[Math.floor(k.rnd() * stones.length)], 0.1));
+      x += w;
+    }
+  }
+  // (the old cobbles drew random numbers too; take the same amount so the rest of the village stays put)
   for (let z = streetTop - 0.2; z > streetEnd + 0.1; z -= 0.46) {
     for (let x = -1.3; x <= 1.31; x += 0.52) {
       const ox = x + (rnd() - 0.5) * 0.08 + (Math.round((streetTop - z) / 0.46) % 2 ? 0.26 : 0);
       if (Math.abs(ox) > 1.34) continue;
-      k.box(ox, 0.04, z + (rnd() - 0.5) * 0.04, 0.46, 0.024, 0.36, pick(["#efc6b4", "#e7b9a6", "#f3cfbe", "#d9a995"]), { t: false });
+      rnd();
+      rnd();
     }
   }
   for (const sd of [-1, 1]) {
-    k.box(sd * 1.68, 0, zc, 0.3, 0.16, len, "#f3e8cd", { t: 0.03 });
-    k.box(sd * 2.55, 0, zc, 1.5, 0.09, len, "#f6ecd6", { t: false });
+    for (let z = streetTop; z > streetEnd + 0.05; ) {
+      const l = Math.min(z - streetEnd, 0.62 + k.rnd() * 0.25);
+      k.box(sd * 1.68, -0.02, z - l / 2, 0.26, 0.15 + k.rnd() * 0.012, l - 0.02, k.vary("#c9bda8", 0.08), { round: 0.03, ao: false });
+      z -= l;
+    }
+    k.box(sd * 2.56, -0.02, zc, 1.5, 0.07, len, "#857867", { round: 0, ao: false });
+    let row = 0;
+    for (let z = streetTop; z > streetEnd + 0.1; row++) {
+      const d = Math.min(z - streetEnd, 0.5);
+      for (let x = row % 2 ? -0.25 : 0; x < 1.5; x += 0.5) {
+        const x0 = Math.max(0, x);
+        const x1 = Math.min(1.5, x + 0.5);
+        if (x1 - x0 < 0.1) continue;
+        k.box(sd * (1.81 + (x0 + x1) / 2), 0.02, z - d / 2, x1 - x0 - 0.018, 0.065 + k.rnd() * 0.01, d - 0.018, k.vary("#d3c8b4", 0.1), { round: 0.014, ao: false });
+      }
+      z -= d;
+    }
   }
 
   k.current = "plaster";
   // ---- the café behind the start of the street
-  cols.push(cafe(k, 0, 7.9, signs));
+  cols.push(cafe(k, 0, 7.9));
+  {
+    const [sx, sz] = toWorld({ x: 0, z: 7.9, rot: Math.PI }, 0, 1.9 + 0.105);
+    signs.push({ tex: signTexture("Kettle & Kitten", 640, 128, "#6a4630", "#ffe9b8"), pos: [sx, 2.67, sz], rotY: Math.PI, w: 2.62, h: 0.44 });
+  }
   k.at(0, 0, 0); // everything after this is placed in world coordinates
 
   // ---- houses, one per URL segment
   const taken: { x: number; z: number; r: number }[] = [{ x: 0, z: 7.9, r: 3.6 }];
-  L.houses.forEach((h, i) => {
+  L.houses.forEach((h) => {
     const side = h.x > 0 ? 1 : -1;
     const kind = Math.floor(rnd() * 3);
     const wall = pick(WALLS);
     const roof = pick(ROOFS);
     const accent = pick(ACCENT);
-    const door = pick(["#8f5a46", "#5aa39a", "#c9575f", "#6d8fd0"]);
+    const door = pick(DOORS);
     const w = (3.3 + rnd() * 0.6) * s;
     const d = (2.9 + rnd() * 0.5) * s;
     const ht = (2.0 + rnd() * 0.5) * s + (kind === 1 ? 1.0 : 0);
     const cx = side * (3.45 + d / 2);
     const f: At = { x: cx, z: h.z, rot: side > 0 ? -Math.PI / 2 : Math.PI / 2 };
-    const res = kind === 2 ? tower(k, f, Math.min(w, d) * 0.62, ht + 0.3, wall, roof, accent, door) : kind === 1 ? townhouse(k, f, w, d, ht, wall, roof, accent, door) : cottage(k, f, w, d, ht, wall, roof, accent, door);
+    const res = kind === 2 ? tower(k, f, Math.min(w, d) * 0.62, ht + 0.6, wall, roof, accent, door) : kind === 1 ? townhouse(k, f, w, d, ht, wall, roof, accent, door) : cottage(k, f, w, d, ht, wall, roof, accent, door);
     cols.push(res.collider);
     k.at(0, 0, 0); // back to world coordinates (the mailbox and sign post below are placed in the world)
     taken.push({ x: cx, z: h.z, r: Math.max(w, d) * 0.8 + 0.8 });
     // a mailbox on the sidewalk and the house-name post
     const mb = toWorld(f, -w * 0.32, d / 2 + 1.0);
-    mailbox(k, mb[0], mb[1]);
+    mailbox(k, mb[0], mb[1], f.rot);
     cols.push({ kind: "circle", x: mb[0], z: mb[1], r: 0.22 });
     if (h.name) {
       const post = toWorld(f, w * 0.34, d / 2 + 0.9);
-      k.cyl(post[0], 0, post[1], 0.05, 0.05, 1.0, "#6b5560", 6, { m: "wood" });
-      k.box(post[0], 0.78, post[1], 0.06, 0.34, 1.0, WOOD, { m: "wood" });
+      k.lathe(post[0], 0, post[1], [[0.075, 0], [0.075, 0.08], [0.045, 0.13], [0.04, 1.22], [0.065, 1.25], [0.06, 1.3], [0, 1.36]], TIMBER, 10, { m: "wood" });
+      k.box(post[0], 0.76, post[1], 0.07, 0.38, 1.02, WOOD, { m: "wood", round: 0.02 });
       const label = h.name.length > 14 ? h.name.slice(0, 13) + "…" : h.name;
-      const faceX = side > 0 ? post[0] - 0.05 : post[0] + 0.05;
-      signs.push({ tex: signTexture(label, 384, 128, "#f5e4c0", "#4a2a35"), pos: [faceX, 0.95, post[1]], rotY: side > 0 ? -Math.PI / 2 : Math.PI / 2, w: 0.92, h: 0.3 });
+      const faceX = side > 0 ? post[0] - 0.045 : post[0] + 0.045;
+      signs.push({ tex: signTexture(label, 384, 128, "#f1dfb6", "#4a2a35"), pos: [faceX, 0.95, post[1]], rotY: side > 0 ? -Math.PI / 2 : Math.PI / 2, w: 0.92, h: 0.3 });
       cols.push({ kind: "circle", x: post[0], z: post[1], r: 0.18 });
     }
   });
 
-  // ---- lamps and bunting between them
+  // ---- lamps and bunting on a line between them
   lamps.forEach((p) => {
     lamp(k, p.x, p.z);
     cols.push({ kind: "circle", x: p.x, z: p.z, r: 0.22 });
     taken.push({ x: p.x, z: p.z, r: 0.6 });
   });
-  const flags = ["#ff8aa8", "#ffd23f", "#7fd1c7", "#b69cf0", "#ff9b6a"];
+  const flags = ["#e8688a", "#eab52c", "#4fa89c", "#8f74cf", "#e57f48"];
   for (let i = 0; i + 1 < lamps.length; i++) {
     const a = lamps[i];
     const b = lamps[i + 1];
-    const n = 10;
+    const n = 13;
     const dx = b.x - a.x;
     const dz = b.z - a.z;
     const dl = Math.hypot(dx, dz) || 1;
+    const at = (t: number): [number, number, number] => [a.x + dx * t, 2.6 - Math.sin(Math.PI * t) * 0.45, a.z + dz * t];
+    k.tube([0, 0.2, 0.4, 0.6, 0.8, 1].map(at), 0.008, "#e9dcc0", { m: "wood", ao: false }, 24, 4);
     for (let j = 0; j < n; j++) {
-      const t = (j + 0.5) / n;
-      const px = a.x + dx * t;
-      const pz = a.z + dz * t;
-      const py = 2.62 - Math.sin(Math.PI * t) * 0.5;
-      const ux = (dx / dl) * 0.13;
-      const uz = (dz / dl) * 0.13;
-      k.tri([px - ux, py, pz - uz], [px + ux, py, pz + uz], [px, py - 0.3, pz], flags[j % flags.length]);
+      const [px, py, pz] = at((j + 0.5) / n);
+      const ux = (dx / dl) * 0.12;
+      const uz = (dz / dl) * 0.12;
+      const c = k.vary(flags[j % flags.length], 0.05);
+      // each flag is two folded halves, so it catches the light
+      k.tri([px - ux, py, pz - uz], [px + uz * 0.2, py - 0.01, pz - ux * 0.2], [px, py - 0.28, pz], c);
+      k.tri([px + uz * 0.2, py - 0.01, pz - ux * 0.2], [px + ux, py, pz + uz], [px, py - 0.28, pz], c);
     }
   }
 
@@ -324,6 +187,7 @@ export function buildNeighbourhood(L: PaperLayout, tod: TimeOfDay): Built {
   const benchAt: [number, number, number][] = [[2.95, 3.6, -Math.PI / 2], [-2.95, -3.2, Math.PI / 2]];
   benchAt.forEach(([x, z, r]) => {
     if (z < L.lotZ + 3) return;
+    k.at(x, z, r);
     bench(k, x, z, r);
     cols.push({ kind: "box", x, z, hw: 0.3, hd: 0.72 });
   });
@@ -347,7 +211,7 @@ export function buildNeighbourhood(L: PaperLayout, tod: TimeOfDay): Built {
   // ---- trees (from the layout), then a ring of extra trees framing the island
   L.trees.forEach((t) => {
     const kind = Math.floor(rnd() * 3);
-    if (place(t.x, t.z, 1.0 * t.s)) tree(k, kind, t.x, t.z, t.s);
+    if (place(t.x, t.z, 1.0 * t.s)) tree(k, kind, t.x, t.z, t.s, groundHeight(t.x, t.z));
   });
   for (let i = 0, placed = 0; i < 60 && placed < 14; i++) {
     const a = rnd() * Math.PI * 2;
@@ -356,13 +220,12 @@ export function buildNeighbourhood(L: PaperLayout, tod: TimeOfDay): Built {
     const z = Math.sin(a) * r;
     const sc = 0.9 + rnd() * 0.7;
     if (place(x, z, 1.0 * sc)) {
-      tree(k, Math.floor(rnd() * 3), x, z, sc);
+      tree(k, Math.floor(rnd() * 3), x, z, sc, groundHeight(x, z));
       placed++;
     }
   }
 
-  // ---- bushes, hedges, rocks, flowers and grass tufts
-  k.current = "foliage";
+  // ---- bushes, hedges and rocks
   for (let i = 0, placed = 0; i < 80 && placed < 12; i++) {
     const a = rnd() * Math.PI * 2;
     const r = 4 + rnd() * 8;
@@ -371,11 +234,14 @@ export function buildNeighbourhood(L: PaperLayout, tod: TimeOfDay): Built {
     if (rnd() > 0.3) {
       const sc = 0.7 + rnd() * 0.5;
       if (place(x, z, 0.8 * sc)) {
-        k.ball(x, 0.42 * sc, z, 0.62 * sc, pick(["#69bd5a", "#7ccb66", "#5aae56"]), 1, { sy: 0.8 });
+        bush(k, x, z, sc, pick(LEAVES), groundHeight(x, z), placed % 2 ? pick(FLOWERS) : null);
         placed++;
       }
     } else if (place(x, z, 0.8)) {
-      k.ball(x, 0.2, z, 0.45, "#c3bbb3", 0, { sy: 0.6, m: "stone" });
+      const y = groundHeight(x, z);
+      k.rock(x, y + 0.16, z, 0.46, "#9a938b");
+      k.rock(x + 0.42, y + 0.08, z + 0.2, 0.24, "#a8a097");
+      k.rock(x - 0.2, y + 0.06, z + 0.42, 0.17, "#8e877f");
       placed++;
     }
   }
@@ -384,42 +250,78 @@ export function buildNeighbourhood(L: PaperLayout, tod: TimeOfDay): Built {
     const z = L.lotZ + 2 + rnd() * (5.5 - L.lotZ);
     if (clear(x, z, 1.1)) {
       taken.push({ x, z, r: 1.1 });
-      k.box(x, 0, z, 0.55, 0.65, 1.8, "#69bd5a");
+      k.hedge(x, z, 0.62, 0.74, 1.8, LEAVES[2]);
       cols.push({ kind: "box", x, z, hw: 0.3, hd: 0.95 });
       placed++;
     }
   }
-  for (let i = 0; i < 90; i++) {
-    const a = rnd() * Math.PI * 2;
-    const r = 3.5 + rnd() * 9.5;
+  // pebbles along the edge of the pavement and on the lawn
+  for (let i = 0; i < 46; i++) {
+    const a = k.rnd() * Math.PI * 2;
+    const r = 3.5 + k.rnd() * 9.3;
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
-    if (!clear(x, z, 0.2)) continue;
-    if (i % 3) k.ball(x, 0.12, z, 0.09, FLOWERS[Math.floor(rnd() * FLOWERS.length)], 0, { t: false });
-    else for (const [ox, oz] of [[-0.06, 0], [0.06, 0.03], [0, -0.07]]) k.cyl(x + ox, 0, z + oz, 0, 0.07, 0.26, "#5bb04c", 4, { t: false });
+    if (clear(x, z, 0.1)) k.rock(x, groundHeight(x, z) + 0.01, z, 0.04 + k.rnd() * 0.07, "#a39b91");
   }
 
   const group = k.finish(GLASS[tod], GLOW[tod]);
+  group.add(groundShade(cols));
   return { group, signs, colliders: cols, lamps };
+}
+
+/** Soft dark rims where things meet the ground, so houses and trees sit on it instead of floating. One mesh. */
+function groundShade(cols: Collider[]): THREE.Mesh {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d");
+  if (g) {
+    const img = g.createImageData(64, 64);
+    for (let y = 0; y < 64; y++) {
+      for (let x = 0; x < 64; x++) {
+        const dx = Math.abs(x - 31.5) / 32;
+        const dy = Math.abs(y - 31.5) / 32;
+        const d = Math.pow(Math.pow(dx, 4) + Math.pow(dy, 4), 0.25); // a soft rounded square
+        img.data[(y * 64 + x) * 4 + 3] = 255 * Math.pow(Math.max(0, Math.min(1, (1 - d) / 0.45)), 1.4);
+      }
+    }
+    g.putImageData(img, 0, 0);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  const list = cols.map((o) => {
+    const hw = o.kind === "box" ? o.hw + 0.55 : o.r * 1.25 + 0.2;
+    const hd = o.kind === "box" ? o.hd + 0.55 : o.r * 1.25 + 0.2;
+    const onPath = Math.abs(o.x) < 3.4; // lamps and mailboxes stand on the pavement
+    const q = new THREE.PlaneGeometry(hw * 2, hd * 2).rotateX(-Math.PI / 2);
+    q.translate(o.x, (onPath ? 0.1 : 0.015) + groundHeight(o.x, o.z), o.z);
+    return q;
+  });
+  const geo = mergeGeometries(list, false) ?? new THREE.BufferGeometry();
+  const mat = new THREE.MeshBasicMaterial({ map: tex, color: "#16240f", transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = "ground-shade";
+  mesh.renderOrder = 1;
+  return mesh;
 }
 
 // ----------------------------------------------------------------------------- the lot and the pop-up house
 /** The empty lot: bare ground, stakes with ribbons and a "for adoption" sign. */
 export function buildLot(): THREE.Group {
   const k = new Kit3D();
-  k.box(0, 0, 0, 3.8, 0.07, 3.2, "#c79a6e", { t: 0.03 });
+  k.box(0, -0.03, 0, 3.8, 0.08, 3.2, "#8f6a4a", { m: "stone", round: 0.06, ao: false });
+  for (let i = 0; i < 26; i++) k.rock((k.rnd() - 0.5) * 3.5, 0.05, (k.rnd() - 0.5) * 2.9, 0.04 + k.rnd() * 0.09, i % 3 ? "#7d5c40" : "#a39b91", { ao: false });
   for (const [x, z] of [[-1.9, -1.6], [1.9, -1.6], [-1.9, 1.6], [1.9, 1.6]]) {
-    k.cyl(x, 0, z, 0.05, 0.05, 0.7, WOOD, 6, { t: 0.025 });
-    k.tri([x, 0.68, z], [x + 0.3, 0.6, z], [x, 0.5, z], "#ff8aa8");
+    k.cyl(x, 0, z, 0.045, 0.055, 0.74, WOOD, 8, { m: "wood" });
+    k.tri([x, 0.68, z], [x + 0.3, 0.6, z], [x, 0.5, z], "#e8688a");
   }
-  k.ball(-0.5, 0.12, -0.3, 0.3, "#b88a62", 0, { sy: 0.7 });
-  k.ball(0.45, 0.1, 0.2, 0.22, "#c3bbb3", 0, { sy: 0.7 });
-  k.cyl(0, 0, 1.9, 0.05, 0.05, 1.0, "#6b5560", 6, { t: 0.025 });
-  k.box(0, 0.8, 1.9, 1.3, 0.45, 0.07, WOOD, { t: 0.03 });
+  const rope: [number, number, number][] = [[-1.9, 0.6, 1.6], [-1, 0.5, 1.6], [0, 0.48, 1.6], [1, 0.5, 1.6], [1.9, 0.6, 1.6]];
+  k.tube(rope, 0.014, "#d8c08a", { m: "wood" }, 16, 5);
+  k.tube(rope.map(([x, y, z]) => [x, y, -z] as [number, number, number]), 0.014, "#d8c08a", { m: "wood" }, 16, 5);
+  for (const x of [-0.5, 0.5]) k.box(x, 0, 1.88, 0.09, 1.3, 0.09, TIMBER, { m: "wood" });
+  k.box(0, 0.8, 1.9, 1.34, 0.46, 0.07, WOOD, { m: "wood", round: 0.02 });
   const g = k.finish(GLASS.day, 0);
-  const tex = signTexture("Adopted soon", 512, 160, "#f5e4c0", INK);
+  const tex = signTexture("Adopted soon", 512, 160, "#f1dfb6", INK);
   const board = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.38), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
-  board.position.set(0, 1.02, 1.94);
+  board.position.set(0, 1.03, 1.95);
   g.add(board);
   return g;
 }
@@ -430,20 +332,18 @@ export function buildPopupHouse(tod: TimeOfDay): { group: THREE.Group; catAt: [n
   const W = 3.6;
   const D = 3.0;
   const H = 2.4;
-  k.at(0, 0, 0);
-  k.box(0, 0, 0, W, H, D, "#f8c9ba");
-  k.box(0, 0, 0, W + 0.06, 0.28, D + 0.06, "#e6d3b0", { t: false });
-  k.roof(0, H, 0, D + 0.5, 1.4, W + 0.5, "#c9575f", "#f8c9ba", { rotY: Math.PI / 2 });
-  k.box(W * 0.28, H + 0.35, -D * 0.2, 0.42, 1.1, 0.42, "#b4705e", { m: "clay" });
-  doorAt(k, 0.8, D / 2, "#8f5a46", 1.5);
-  // a round-ish window high on the left, where the cat waves from
-  k.box(-0.9, 1.0, D / 2, 1.2, 1.2, 0.08, CREAM, { t: false });
-  k.box(-0.9, 1.1, D / 2 + 0.03, 1.0, 1.0, 0.06, "#ffffff", { t: false, list: "glass" });
-  k.box(-0.9, 0.94, D / 2 + 0.2, 1.2, 0.14, 0.34, WOOD, { t: 0.02 }); // sill
-  [-0.35, 0, 0.35].forEach((dx, i) => k.ball(-0.9 + dx, 1.12, D / 2 + 0.2, 0.1, FLOWERS[i], 0, { t: false }));
+  cottageShell(k, W, D, H, "#eebfa8", "#b4493f");
+  doorAt(k, 0.8, D / 2, "#7c4a34", 1.5);
+  // the wide window on the left, where the cat waves from
+  k.box(-0.9, 1.02, D / 2 - 0.02, 1.08, 1.04, 0.05, "#ffffff", { list: "glass" });
+  for (const s of [-1, 1]) k.box(-0.9 + s * 0.58, 1.0, D / 2 + 0.04, 0.1, 1.1, 0.18, CREAM, { m: "wood" });
+  k.box(-0.9, 2.06, D / 2 + 0.05, 1.36, 0.1, 0.22, CREAM, { m: "wood" });
+  k.box(-0.9, 0.93, D / 2 + 0.2, 1.36, 0.08, 0.4, "#cfc2ab", { m: "stone" }); // the sill
+  blossoms(k, -0.9, 0.62, D / 2 + 0.24, 1.1, 0.2, 0.28, 2);
+  k.box(-0.9, 0.48, D / 2 + 0.22, 1.2, 0.2, 0.24, WOOD, { m: "wood" });
   const group = k.finish(GLASS[tod], GLOW[tod]);
   // the wax seal on the door breaks when the door opens (Paper.tsx hides this by name)
-  const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 14), new THREE.MeshStandardMaterial({ color: "#b87579", roughness: 0.45, metalness: 0.05 }));
+  const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.05, 24), new THREE.MeshPhysicalMaterial({ color: "#a8434a", roughness: 0.35, clearcoat: 0.6 }));
   seal.name = "door-seal";
   seal.rotation.x = Math.PI / 2;
   seal.position.set(0.8, 0.75, D / 2 + 0.16);
@@ -477,7 +377,7 @@ function Lanterns({ spots, tod }: { spots: { x: number; z: number }[]; tod: Time
         const body = new THREE.MeshBasicMaterial({ color: "#f3e8c8", toneMapped: false });
         const root = new THREE.Group();
         root.position.set(p.x, 0, p.z);
-        const box = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.42, 0.3), body);
+        const box = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.108, 0.38, 6), body); // the lantern's glass
         box.position.y = 2.34;
         const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: "#ffd36a", toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
         halo.position.y = 2.34;
@@ -546,48 +446,51 @@ export function buildQuestSet(tod: TimeOfDay): { group: THREE.Group; signs: Sign
   {
     const f = face("garden");
     k.at(f.x, f.z, f.rot);
-    k.current = "wood";
-    for (const dz of [-0.8, 0.8]) k.box(0, 0, dz, 3.3, 0.42, 0.12, WOOD);
-    for (const dx of [-1.6, 1.6]) k.box(dx, 0, 0, 0.12, 0.42, 1.72, WOOD);
-    k.box(0, 0, 0, 3.1, 0.34, 1.6, "#6b4a3a", { m: "stone" });
-    k.current = "foliage";
+    for (const dz of [-0.8, 0.8]) for (const y of [0, 0.21]) k.box(0, y, dz, 3.36, 0.2, 0.1, k.vary(WOOD, 0.08), { m: "wood" });
+    for (const dx of [-1.62, 1.62]) for (const y of [0, 0.21]) k.box(dx, y, 0, 0.1, 0.2, 1.6, k.vary(WOOD, 0.08), { m: "wood" });
+    for (const dx of [-1.62, 1.62]) for (const dz of [-0.8, 0.8]) k.box(dx, 0, dz, 0.14, 0.5, 0.14, TIMBER, { m: "wood" });
+    k.box(0, 0, 0, 3.15, 0.34, 1.52, "#4d3524", { m: "stone", ao: false });
     for (let i = 0; i < 6; i++) {
       for (const dz of [-0.4, 0.4]) {
         const x = -1.25 + i * 0.5;
-        k.ball(x, 0.55 + ((i + (dz > 0 ? 1 : 0)) % 2) * 0.06, dz, 0.17, "#5fb457");
-        k.ball(x, 0.72 + ((i + (dz > 0 ? 1 : 0)) % 2) * 0.06, dz, 0.09, FLOWERS[(i + (dz > 0 ? 1 : 0)) % FLOWERS.length], 0);
+        const h = 0.5 + ((i + (dz > 0 ? 1 : 0)) % 2) * 0.1;
+        k.leaves(x, 0.34 + h * 0.4, dz, 0.22, h * 0.46, 0.22, LEAVES[i % 4], 26, 0.22);
+        const c = FLOWERS[(i + (dz > 0 ? 1 : 0)) % FLOWERS.length];
+        for (const [ox, oy, oz] of [[0, h * 0.78, 0], [0.14, h * 0.58, 0.1], [-0.12, h * 0.6, 0.12], [0.02, h * 0.5, 0.19]] as const) rose(k, x + ox, 0.36 + oy, dz + oz, 0.075, c);
       }
     }
-    k.current = "wood";
-    k.cyl(2.1, 0, 0.4, 0.04, 0.04, 0.9, "#6b5560", 6);
-    k.box(2.1, 0.62, 0.4, 0.95, 0.36, 0.06, WOOD);
-    const [sx, sz] = toWorld(f, 2.1, 0.44);
-    signs.push({ tex: signTexture("Rosse", 384, 128, "#f5e4c0", INK), pos: [sx, 0.8, sz], rotY: f.rot, w: 0.88, h: 0.3 });
-    k.current = "plaster";
+    k.lathe(2.1, 0, 0.4, [[0.06, 0], [0.045, 0.08], [0.04, 1.06], [0.06, 1.1], [0, 1.16]], TIMBER, 10, { m: "wood" });
+    k.box(2.1, 0.6, 0.4, 0.98, 0.4, 0.07, WOOD, { m: "wood", round: 0.02 });
+    const [sx, sz] = toWorld(f, 2.1, 0.445);
+    signs.push({ tex: signTexture("Rosse", 384, 128, "#f1dfb6", INK), pos: [sx, 0.8, sz], rotY: f.rot, w: 0.88, h: 0.3 });
+    // a watering can left on the corner
+    k.lathe(1.15, 0.42, 0.95, [[0.11, 0], [0.12, 0.02], [0.1, 0.2], [0.07, 0.22]], "#4a8f88", 16, { m: "paint", ao: false });
+    k.tube([[1.25, 0.46, 0.95], [1.4, 0.56, 0.95], [1.47, 0.66, 0.95]], 0.016, "#4a8f88", { m: "paint", ao: false }, 8, 6);
+    k.tube([[1.06, 0.6, 0.95], [0.95, 0.7, 0.95], [0.94, 0.52, 0.95], [1.05, 0.46, 0.95]], 0.013, "#4a8f88", { m: "paint", ao: false }, 10, 5);
   }
 
   // Moving Day: a little house with legs, caught mid-step, beside the packed crates
   {
     const f = face("moving");
-    k.at(f.x, f.z, f.rot);
-    k.current = "wood";
-    for (const [dx, dz, r] of [[-0.7, -0.5, 0.35], [0.7, -0.5, -0.35], [-0.7, 0.5, -0.35], [0.7, 0.5, 0.35]] as const) {
-      k.cyl(dx + 3.0, 0.05, dz, 0.07, 0.09, 0.6, "#c68b5c", 6, { rotX: r });
-      k.ball(dx + 3.0, 0.07, dz + r * 0.5, 0.11, "#f6e3c5", 0);
+    const c = toWorld(f, 3.0, 0);
+    k.at(c[0], c[1], f.rot);
+    for (const [dx, dz, r] of [[-0.6, -0.5, 0.3], [0.6, -0.5, -0.3], [-0.6, 0.5, -0.3], [0.6, 0.5, 0.3]] as const) {
+      k.tube([[dx, 0.7, dz], [dx + 0.05, 0.4, dz + r * 0.7], [dx, 0.1, dz + r]], 0.075, "#b9794a", { m: "bark" }, 8, 8);
+      k.ball(dx, 0.08, dz + r + 0.05, 0.12, "#f0dcc0", 1, { m: "foliage", sy: 0.65, sz: 1.35 });
     }
-    k.current = "plaster";
-    k.box(3.0, 0.62, 0, 1.9, 1.3, 1.6, "#f8c9ba", { round: 0.06 });
-    k.roof(3.0, 1.92, 0, 1.9, 0.85, 2.1, "#c9575f", "#f8c9ba", { rotY: Math.PI / 2 });
-    k.box(3.0, 0.62, 0.8, 0.55, 0.9, 0.08, "#8f5a46", { m: "wood" });
-    k.box(3.65, 1.2, 0.8, 0.45, 0.4, 0.06, CREAM);
-    k.box(3.65, 1.25, 0.84, 0.35, 0.3, 0.05, "#ffffff", { list: "glass" });
-    // the crates
-    k.current = "wood";
-    k.box(-2.3, 0, 0.3, 1.0, 0.8, 0.85, "#d9b07a", { round: 0.05 });
-    k.box(-2.25, 0.8, 0.3, 0.8, 0.6, 0.7, "#e2bb86");
-    k.box(-2.3, 0.4, 0.74, 1.0, 0.07, 0.03, "#f6ecd6");
-    k.box(-2.25, 1.1, 0.66, 0.8, 0.07, 0.03, "#f6ecd6");
-    k.current = "plaster";
+    k.at(c[0], c[1], f.rot, 0.62);
+    cottageShell(k, 1.9, 1.6, 1.3, "#eebfa8", "#b4493f", 0.85);
+    doorAt(k, -0.35, 0.8, "#7c4a34", 0.92, false);
+    windowAt(k, 0.5, 0.78, 0.8, "#3f857c", false, 0.4, 0.46, false);
+    k.at(f.x, f.z, f.rot);
+    // the crates, nailed planks with rope handles
+    crate(k, -2.3, 0, 0.3, 1.0, 0.8, 0.85);
+    crate(k, -2.25, 0.8, 0.3, 0.8, 0.6, 0.7);
+    crate(k, -1.45, 0, 0.75, 0.5, 0.42, 0.45);
+    // a rolled rug and a pot plant riding on top
+    k.cyl(-2.3, 1.4, 0.3, 0.12, 0.12, 0.9, "#a8434a", 16, { m: "cloth", rotX: Math.PI / 2, ao: false });
+    k.lathe(-2.05, 1.4, 0.5, [[0.09, 0], [0.13, 0.2], [0.14, 0.24], [0.11, 0.24]], "#b8674a", 14, { m: "clay", ao: false });
+    k.leaves(-2.05, 1.8, 0.5, 0.2, 0.22, 0.2, LEAVES[1], 24, 0.2);
   }
 
   // Snapped-String Bridge: planks over a small pond, the rope hanging loose in the middle
@@ -595,42 +498,64 @@ export function buildQuestSet(tod: TimeOfDay): { group: THREE.Group; signs: Sign
     const f = face("bridge");
     k.at(f.x, f.z, f.rot);
     k.current = "water";
-    k.disc(0, 0.06, 0, 2.6, "#6fb8e0", 28);
-    k.current = "stone";
-    for (let i = 0; i < 14; i++) {
-      const a = (i / 14) * Math.PI * 2;
-      k.ball(Math.cos(a) * 2.7, 0.1, Math.sin(a) * 2.7, 0.2 + (i % 3) * 0.05, "#bdb5ad", 0, { sy: 0.7 });
+    k.disc(0, 0.06, 0, 2.6, "#3f8fae", 40);
+    k.disc(0, 0.065, 0, 1.7, "#2f7596", 32);
+    k.current = "plaster";
+    for (let i = 0; i < 30; i++) {
+      const a = (i / 30) * Math.PI * 2;
+      const r = 2.62 + (k.rnd() - 0.5) * 0.22;
+      k.rock(Math.cos(a) * r, 0.07, Math.sin(a) * r, 0.17 + k.rnd() * 0.14, "#948c83");
     }
-    k.current = "wood";
     for (let i = 0; i < 12; i++) {
       const x = -2.2 + i * 0.4;
       if (Math.abs(x) < 0.45) continue; // the gap where the bridge is broken
-      k.box(x, 0.3 + (1 - Math.abs(x) / 2.4) * 0.12, 0, 0.34, 0.07, 1.1, i % 2 ? "#b07a55" : "#9a6b4f");
+      k.box(x, 0.3 + (1 - Math.abs(x) / 2.4) * 0.12, (k.rnd() - 0.5) * 0.05, 0.35, 0.06, 1.12, k.vary(i % 2 ? "#9c6f49" : "#87603f", 0.08), { m: "wood", rotZ: (k.rnd() - 0.5) * 0.06, round: 0.015 });
     }
-    for (const sx of [-2.3, 2.3]) for (const dz of [-0.6, 0.6]) k.cyl(sx, 0, dz, 0.05, 0.06, 0.95, "#6b4a3a", 6);
-    k.current = "cloth";
+    for (const dz of [-0.42, 0.42]) for (const s of [-1, 1]) k.tube([[s * 2.4, 0.22, dz], [s * 1.4, 0.32, dz], [s * 0.5, 0.36, dz]], 0.05, TIMBER, { m: "wood" }, 8, 6);
+    k.box(0.1, 0.05, 0.2, 0.34, 0.05, 1.0, "#87603f", { m: "wood", rotY: 0.6, rotZ: 0.2 }); // the plank that fell in
+    for (const sx of [-2.3, 2.3]) for (const dz of [-0.6, 0.6]) k.lathe(sx, 0, dz, [[0.07, 0], [0.065, 0.85], [0.09, 0.88], [0.09, 0.94], [0.04, 1.0], [0, 1.02]], TIMBER, 10, { m: "wood" });
     for (const dz of [-0.6, 0.6]) {
-      k.box(-1.5, 0.82, dz, 1.6, 0.035, 0.035, "#e9c46a", { rotZ: 0.1 }); // the rope, dangling
-      k.box(1.5, 0.82, dz, 1.6, 0.035, 0.035, "#e9c46a", { rotZ: -0.1 });
+      for (const s of [-1, 1]) k.tube([[s * 2.3, 0.86, dz], [s * 1.7, 0.66, dz], [s * 1.1, 0.64, dz], [s * 0.72, 0.5, dz], [s * 0.62, 0.22, dz + 0.04]], 0.022, "#d0aa58", { m: "wood" }, 18, 6);
     }
-    k.current = "plaster";
+    // reeds and lily pads
+    for (let i = 0; i < 18; i++) {
+      const a = 0.6 + k.rnd() * 1.6;
+      const r = 2.0 + k.rnd() * 0.45;
+      const x = Math.cos(a) * r;
+      const z = -Math.sin(a) * r;
+      const h = 0.55 + k.rnd() * 0.5;
+      k.tube([[x, 0, z], [x + 0.03, h * 0.6, z], [x + 0.1, h, z + 0.05]], 0.012, "#5f8a3a", { m: "foliage" }, 6, 4);
+      if (i % 3 === 0) k.cyl(x + 0.09, h - 0.04, z + 0.05, 0.028, 0.028, 0.18, "#6b4526", 8, { m: "foliage" });
+    }
+    for (const [x, z, r] of [[-0.9, 1.5, 0.24], [0.5, 1.7, 0.2], [1.3, 1.2, 0.17]] as const) {
+      k.cyl(x, 0.07, z, r, r, 0.015, "#4f8f45", 18, { m: "foliage", ao: false });
+      rose(k, x, 0.12, z, 0.09, "#f7c6d6");
+    }
   }
 
   // The Empty Cushion: a window seat with nobody on it
   {
     const f = face("cushion");
     k.at(f.x, f.z, f.rot);
-    k.current = "wood";
-    k.box(0, 0, 0, 2.1, 0.5, 0.8, "#fff7e6");
-    k.box(0, 0.5, -0.4, 2.1, 1.4, 0.1, WOOD);
-    k.box(0, 0.7, -0.34, 1.7, 1.0, 0.06, "#ffffff", { list: "glass" });
-    k.box(0, 0.7, -0.3, 0.05, 1.0, 0.05, CREAM);
-    k.current = "plaster";
-    k.ball(0.1, 0.62, 0.02, 0.5, "#d9778c", 1, { sx: 1.25, sy: 0.32, sz: 0.85 }); // the plump cushion
-    k.ball(-0.75, 0.82, -0.2, 0.22, "#f6a6c1", 1, { sx: 1, sy: 0.9, sz: 0.5 });
-    k.current = "metal";
-    k.cyl(0.85, 0.5, 0.2, 0.09, 0.07, 0.14, "#ffffff", 12); // a mug, still warm
-    k.current = "plaster";
+    k.box(0, 0, 0, 2.1, 0.5, 0.8, CREAM, { m: "wood", round: 0.02 });
+    for (const x of [-0.68, 0, 0.68]) k.box(x, 0.1, 0.4, 0.56, 0.3, 0.03, "#e6d8bd", { m: "wood", round: 0.012 });
+    k.box(0, 0.5, 0.02, 2.2, 0.06, 0.88, WOOD, { m: "wood" });
+    k.box(0, 0.5, -0.42, 2.1, 1.4, 0.1, "#e8d3b0", { m: "plaster" });
+    k.box(0, 0.72, -0.37, 1.64, 0.98, 0.04, "#ffffff", { list: "glass" });
+    for (const s of [-1, 1]) {
+      k.box(s * 0.87, 0.64, -0.32, 0.12, 1.16, 0.14, WOOD, { m: "wood" });
+      // gathered curtains
+      for (let i = 0; i < 4; i++) k.cyl(s * (0.96 - i * 0.07), 0.58, -0.22 + (i % 2) * 0.03, 0.045, 0.06, 1.24, "#c9667c", 8, { m: "cloth" });
+    }
+    k.box(0, 1.72, -0.32, 1.9, 0.12, 0.16, WOOD, { m: "wood" });
+    k.tube([[-1.15, 1.86, -0.2], [1.15, 1.86, -0.2]], 0.02, "#d9a93a", { m: "metal" }, 2, 8);
+    k.box(0, 0.74, -0.33, 0.045, 0.96, 0.05, CREAM, { m: "wood", round: 0 });
+    k.box(0, 1.2, -0.33, 1.64, 0.04, 0.05, CREAM, { m: "wood", round: 0 });
+    k.ball(0.1, 0.68, 0.06, 0.5, "#c9667c", 1, { m: "cloth", sx: 1.2, sy: 0.3, sz: 0.8, ao: false }); // the plump cushion
+    k.ball(0.1, 0.755, 0.06, 0.16, "#b45267", 1, { m: "cloth", sx: 1.6, sy: 0.35, sz: 1.1, ao: false }); // the dent where a cat sat
+    k.ball(-0.75, 0.82, -0.14, 0.24, "#e9a3b6", 1, { m: "cloth", sx: 1, sy: 0.95, sz: 0.5, ao: false });
+    k.lathe(0.85, 0.56, 0.2, [[0.06, 0], [0.08, 0.02], [0.085, 0.14], [0.075, 0.145], [0.07, 0.05], [0, 0.04]], "#f2efe8", 18, { m: "paint", ao: false }); // a mug, still warm
+    k.tube([[0.93, 0.67, 0.2], [0.99, 0.65, 0.2], [0.98, 0.6, 0.2], [0.93, 0.59, 0.2]], 0.012, "#f2efe8", { m: "paint", ao: false }, 10, 5);
   }
 
   k.at(0, 0, 0);
@@ -638,111 +563,149 @@ export function buildQuestSet(tod: TimeOfDay): { group: THREE.Group; signs: Sign
 }
 
 // ----------------------------------------------------------------------------- meadow
-/** 900 tapered grass blades and 140 wildflowers: two instanced meshes, swaying in the breeze. */
+/** Tufts of grass (a few thousand) and wildflowers with real petals: four instanced meshes, swaying in the breeze. */
 function Meadow({ colliders, lotZ, seed }: { colliders: Collider[]; lotZ: number; seed: number }) {
   const data = useMemo(() => {
     const rnd = mulberry32(seed ^ 0x6a55);
+    const small = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
     const free = (x: number, z: number) => {
-      if (Math.hypot(x, z) > 12.8) return false;
-      if (Math.abs(x) < 3.5 && z < 8.8 && z > lotZ - 2.8) return false; // the street
-      if (Math.hypot(x, z - lotZ) < 3.0) return false;
-      if (SPOTS.some((p) => Math.hypot(p.x - x, p.z - z) < 1.6)) return false;
-      return colliders.every((c) => (c.kind === "circle" ? Math.hypot(c.x - x, c.z - z) > c.r + 0.15 : Math.abs(x - c.x) > c.hw + 0.2 || Math.abs(z - c.z) > c.hd + 0.2));
+      if (Math.hypot(x, z) > 13.7) return false;
+      if (Math.abs(x) < 3.36 && z < 8.8 && z > lotZ - 1.3) return false; // the street
+      if (Math.abs(x) < 2.1 && Math.abs(z - lotZ) < 1.85) return false;
+      if (SPOTS.some((p) => Math.hypot(p.x - x, p.z - z) < (p.id === "bridge" ? 2.85 : 0.9))) return false;
+      return colliders.every((c) => (c.kind === "circle" ? Math.hypot(c.x - x, c.z - z) > c.r * 0.6 : Math.abs(x - c.x) > c.hw + 0.06 || Math.abs(z - c.z) > c.hd + 0.06));
     };
-    const blades: { x: number; z: number; h: number; ry: number; c: THREE.Color }[] = [];
-    const greens = ["#4f9f45", "#5bb04c", "#6cc15a", "#4a9540", "#7ccb66"].map((c) => new THREE.Color(c));
-    for (let tries = 0; blades.length < 900 && tries < 4000; tries++) {
+    const tufts: { x: number; z: number; y: number; h: number; w: number; ry: number; c: THREE.Color }[] = [];
+    const greens = ["#6f9a38", "#7faa40", "#5f8f3a", "#8fb04a", "#53823a"].map((c) => new THREE.Color(c));
+    const want = small ? 2600 : 6500;
+    for (let tries = 0; tufts.length < want && tries < want * 3; tries++) {
       const a = rnd() * Math.PI * 2;
-      const r = Math.sqrt(rnd()) * 12.8;
+      const r = Math.sqrt(rnd()) * 13.7;
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
-      if (free(x, z)) blades.push({ x, z, h: 0.3 + rnd() * 0.45, ry: rnd() * Math.PI, c: greens[Math.floor(rnd() * greens.length)] });
+      if (!free(x, z)) continue;
+      const wild = 0.5 + 0.5 * Math.sin(x * 0.9 + 2) * Math.cos(z * 0.8 - 1); // longer grass grows in drifts
+      tufts.push({ x, z, y: groundHeight(x, z), h: 0.09 + wild * 0.15 + rnd() * 0.08, w: 0.8 + rnd() * 0.6, ry: rnd() * 6.28, c: greens[Math.floor(rnd() * greens.length)] });
     }
-    const flowers: { x: number; z: number; h: number; c: THREE.Color }[] = [];
-    for (let tries = 0; flowers.length < 140 && tries < 2000; tries++) {
+    const flowers: { x: number; z: number; y: number; h: number; s: number; ry: number; c: THREE.Color }[] = [];
+    for (let tries = 0; flowers.length < (small ? 160 : 320) && tries < 3000; tries++) {
+      // in patches, the way wildflowers seed themselves
       const a = rnd() * Math.PI * 2;
-      const r = Math.sqrt(rnd()) * 12.5;
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
-      if (free(x, z)) flowers.push({ x, z, h: 0.25 + rnd() * 0.2, c: new THREE.Color(FLOWERS[Math.floor(rnd() * FLOWERS.length)]) });
+      const r = Math.sqrt(rnd()) * 13;
+      const cx = Math.cos(a) * r;
+      const cz = Math.sin(a) * r;
+      const c = new THREE.Color(FLOWERS[Math.floor(rnd() * FLOWERS.length)]);
+      const n = 3 + Math.floor(rnd() * 5);
+      for (let i = 0; i < n; i++) {
+        const x = cx + (rnd() - 0.5) * 1.1;
+        const z = cz + (rnd() - 0.5) * 1.1;
+        if (free(x, z)) flowers.push({ x, z, y: groundHeight(x, z), h: 0.2 + rnd() * 0.16, s: 0.75 + rnd() * 0.5, ry: rnd() * 6.28, c: c.clone().offsetHSL((rnd() - 0.5) * 0.03, 0, (rnd() - 0.5) * 0.08) });
+      }
     }
-    return { blades, flowers };
+    return { tufts, flowers };
   }, [colliders, lotZ, seed]);
 
-  const bladeGeo = useMemo(() => {
-    // a curved, tapered blade 1 unit tall: dark at the root and bright at the tip
+  const tuftGeo = useMemo(() => {
+    // seven curved blades fanning out, 1 unit tall: dark at the root, bright at the tip, lit from above like a lawn
     const pos: number[] = [];
     const col: number[] = [];
+    const nor: number[] = [];
     const idx: number[] = [];
-    const rows = 4;
-    for (let i = 0; i < rows; i++) {
-      const t = i / (rows - 1);
-      const w = 0.055 * (1 - t * 0.92);
-      const bend = t * t * 0.12;
-      pos.push(-w, t, bend, w, t, bend);
-      const k = 0.55 + 0.45 * t;
-      col.push(k, k, k, k, k, k);
-      if (i < rows - 1) {
-        const j = i * 2;
-        idx.push(j, j + 1, j + 2, j + 1, j + 3, j + 2);
+    const rnd = mulberry32(99);
+    for (let b = 0; b < 7; b++) {
+      const a = (b / 7) * Math.PI * 2 + rnd();
+      const rad = 0.01 + rnd() * 0.06;
+      const tall = 0.6 + rnd() * 0.5;
+      const out = 0.04 + rnd() * 0.1;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const base = pos.length / 3;
+      for (let i = 0; i < 3; i++) {
+        const t = i / 2;
+        const w = 0.011 * (1 - t * 0.9);
+        const d = rad + out * t * t;
+        pos.push(ca * d - sa * w, t * tall, sa * d + ca * w, ca * d + sa * w, t * tall, sa * d - ca * w);
+        const k = 0.5 + 0.62 * t;
+        col.push(k, k, k * 0.92, k, k, k * 0.92);
+        nor.push(ca * 0.3, 1, sa * 0.3, ca * 0.3, 1, sa * 0.3);
+        if (i < 2) idx.push(base + i * 2, base + i * 2 + 1, base + i * 2 + 2, base + i * 2 + 1, base + i * 2 + 3, base + i * 2 + 2);
       }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
     g.setIndex(idx);
-    g.computeVertexNormals();
     return g;
   }, []);
-  const flowerGeo = useMemo(() => {
-    // a thin stem 1 unit tall with a faceted bloom on top
+  const [petalGeo, stemGeo] = useMemo(() => {
     const paint = (g: THREE.BufferGeometry, rgb: [number, number, number]) => {
-      g.computeVertexNormals();
-      g.deleteAttribute("uv");
-      const n = g.getAttribute("position").count;
+      const f = g.index ? g.toNonIndexed() : g;
+      f.deleteAttribute("uv");
+      const n = f.getAttribute("position").count;
       const c = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) c.set(rgb, i * 3);
-      g.setAttribute("color", new THREE.BufferAttribute(c, 3));
-      return g;
+      f.setAttribute("color", new THREE.BufferAttribute(c, 3));
+      return f;
     };
-    const stem = paint(new THREE.CylinderGeometry(0.012, 0.015, 1, 4).translate(0, 0.5, 0).toNonIndexed(), [0.35, 0.6, 0.28]);
-    const head = paint(new THREE.IcosahedronGeometry(0.075, 0).translate(0, 1, 0).toNonIndexed(), [1, 1, 1]);
-    return mergeGeometries([stem, head], false) ?? bladeGeo;
-  }, [bladeGeo]);
+    const petals = Array.from({ length: 6 }, (_, i) => {
+      const p = new THREE.CircleGeometry(0.034, 7).scale(0.72, 1, 1).translate(0, 0.036, 0).rotateX(-Math.PI / 2 + 0.28);
+      return paint(p.rotateY((i / 6) * Math.PI * 2), [1, 1, 1]);
+    });
+    const eye = paint(new THREE.SphereGeometry(0.018, 8, 6).scale(1, 0.7, 1).translate(0, 0.006, 0), [0.95, 0.62, 0.08]);
+    const stem = paint(new THREE.CylinderGeometry(0.005, 0.007, 0.4, 4).translate(0, -0.2, 0), [0.16, 0.3, 0.06]);
+    const leaf = paint(new THREE.CircleGeometry(0.05, 6).scale(0.35, 1, 1).translate(0, 0.05, 0).rotateX(-0.9).translate(0, -0.16, 0), [0.18, 0.34, 0.07]);
+    return [mergeGeometries(petals, false)!, mergeGeometries([eye, stem, leaf], false)!];
+  }, []);
 
   const grass = useRef<THREE.InstancedMesh>(null);
   const bloom = useRef<THREE.InstancedMesh>(null);
+  const stalk = useRef<THREE.InstancedMesh>(null);
   const material = useMemo(() => {
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
     m.onBeforeCompile = (shader) => {
       shader.uniforms.uWind = wind;
       shader.vertexShader = shader.vertexShader
         .replace("#include <common>", "#include <common>\nuniform float uWind;")
         .replace(
           "#include <begin_vertex>",
-          "#include <begin_vertex>\n float ph = uWind * 1.9 + instanceMatrix[3].x * 0.8 + instanceMatrix[3].z * 0.6;\n float bend = position.y * position.y * 0.18;\n transformed.x += sin(ph) * bend;\n transformed.z += cos(ph * 0.8) * bend * 0.6;",
+          "#include <begin_vertex>\n float ph = uWind * 1.9 + instanceMatrix[3].x * 0.8 + instanceMatrix[3].z * 0.6;\n float bend = max(position.y, 0.0) * max(position.y, 0.0) * 0.12;\n transformed.x += sin(ph) * bend;\n transformed.z += cos(ph * 0.8) * bend * 0.6;",
         );
+      // both sides of a blade are lit from above, like the lawn around it
+      shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace("gl_FrontFacing ? 1.0 : - 1.0", "1.0"));
     };
     m.customProgramCacheKey = () => "wind-meadow";
     return m;
   }, []);
-  useEffect(() => () => material.dispose(), [material]);
+  useEffect(
+    () => () => {
+      material.dispose();
+      tuftGeo.dispose();
+      petalGeo.dispose();
+      stemGeo.dispose();
+    },
+    [material, tuftGeo, petalGeo, stemGeo],
+  );
 
   useLayoutEffect(() => {
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const e = new THREE.Euler();
-    data.blades.forEach((b, i) => {
+    const p = new THREE.Vector3();
+    const s = new THREE.Vector3();
+    data.tufts.forEach((b, i) => {
       q.setFromEuler(e.set(0, b.ry, 0));
-      grass.current?.setMatrixAt(i, m.compose(new THREE.Vector3(b.x, 0, b.z), q, new THREE.Vector3(1, b.h, 1)));
+      grass.current?.setMatrixAt(i, m.compose(p.set(b.x, b.y - 0.01, b.z), q, s.set(b.w, b.h, b.w)));
       grass.current?.setColorAt(i, b.c);
     });
     data.flowers.forEach((f, i) => {
-      q.setFromEuler(e.set(0, i, 0));
-      bloom.current?.setMatrixAt(i, m.compose(new THREE.Vector3(f.x, 0, f.z), q, new THREE.Vector3(1, f.h, 1)));
+      q.setFromEuler(e.set(0.18 * Math.sin(i), f.ry, 0.18 * Math.cos(i * 1.7)));
+      m.compose(p.set(f.x, f.y + f.h, f.z), q, s.setScalar(f.s));
+      bloom.current?.setMatrixAt(i, m);
+      stalk.current?.setMatrixAt(i, m);
       bloom.current?.setColorAt(i, f.c);
     });
-    for (const im of [grass.current, bloom.current]) {
+    for (const im of [grass.current, bloom.current, stalk.current]) {
       if (!im) continue;
       im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
@@ -751,8 +714,9 @@ function Meadow({ colliders, lotZ, seed }: { colliders: Collider[]; lotZ: number
 
   return (
     <>
-      <instancedMesh ref={grass} args={[bladeGeo, material, data.blades.length]} receiveShadow frustumCulled={false} />
-      <instancedMesh ref={bloom} args={[flowerGeo, material, data.flowers.length]} frustumCulled={false} />
+      <instancedMesh ref={grass} args={[tuftGeo, material, data.tufts.length]} receiveShadow frustumCulled={false} />
+      <instancedMesh ref={bloom} args={[petalGeo, material, data.flowers.length]} receiveShadow frustumCulled={false} />
+      <instancedMesh ref={stalk} args={[stemGeo, material, data.flowers.length]} frustumCulled={false} />
     </>
   );
 }

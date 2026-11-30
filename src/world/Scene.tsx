@@ -42,16 +42,16 @@ export type SceneProps = {
 
 // sky, fog and light for each time of day (the island is the same island)
 const SKY: Record<TimeOfDay, { bg: string; sky: string; ground: string; hemi: number; sun: string; sunI: number; fog: [number, number] }> = {
-  day: { bg: "#fff1cb", sky: "#cfe9ff", ground: "#e9d2a6", hemi: 0.45, sun: "#ffe8c2", sunI: 2.9, fog: [12, 38] },
+  day: { bg: "#fff1cb", sky: "#cfe9ff", ground: "#e9d2a6", hemi: 0.3, sun: "#ffe3b5", sunI: 3.1, fog: [12, 38] },
   sunset: { bg: "#f6c4a2", sky: "#ffc9a0", ground: "#c98a8a", hemi: 0.4, sun: "#ff9a55", sunI: 2.6, fog: [10, 34] },
   night: { bg: "#3b3556", sky: "#8a93d8", ground: "#3a2f4a", hemi: 0.5, sun: "#9fb0ff", sunI: 0.9, fog: [8, 30] },
 };
 
 // where the light comes from: behind the visitor, so faces turned to the street are lit and shadows fall ahead
-const LIGHT_POS: Record<TimeOfDay, [number, number, number]> = { day: [-6, 12, 9], sunset: [-11, 6, 9], night: [6, 10, 7] };
+const LIGHT_POS: Record<TimeOfDay, [number, number, number]> = { day: [-9, 11, 6.5], sunset: [-11, 5.5, 7], night: [6, 10, 7] };
 
-const RIM: Record<TimeOfDay, { c: string; i: number }> = { day: { c: "#cfe0ff", i: 0.8 }, sunset: { c: "#ff9ab8", i: 0.7 }, night: { c: "#8ea2ff", i: 0.6 } };
-const FOG_DENSITY: Record<TimeOfDay, number> = { day: 0.02, sunset: 0.024, night: 0.03 };
+const RIM: Record<TimeOfDay, { c: string; i: number }> = { day: { c: "#fff0d8", i: 0.35 }, sunset: { c: "#ff9ab8", i: 0.7 }, night: { c: "#8ea2ff", i: 0.6 } };
+const FOG_DENSITY: Record<TimeOfDay, number> = { day: 0.011, sunset: 0.016, night: 0.022 };
 
 /**
  * Image-based lighting made in code: a small sky-and-ground environment (sky gradient, warm
@@ -92,7 +92,7 @@ function Env({ tod }: { tod: TimeOfDay }) {
     const pm = new THREE.PMREMGenerator(gl);
     const rt = pm.fromScene(env, 0.03);
     scene.environment = rt.texture;
-    scene.environmentIntensity = tod === "night" ? 0.45 : tod === "sunset" ? 0.8 : 1.0;
+    scene.environmentIntensity = tod === "night" ? 0.45 : tod === "sunset" ? 0.7 : 0.8;
     return () => {
       scene.environment = null;
       rt.dispose();
