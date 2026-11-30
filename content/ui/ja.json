@@ -201,5 +201,10 @@
   "time.day": "あさ",
   "time.sunset": "ゆうがた",
   "time.night": "よる",
-  "help.time": "あさ・ゆうがた・よる"
+  "help.time": "あさ・ゆうがた・よる",
+  "w.rotate": "スマホを横向きにしてね",
+  "w.playAnyway": "このまま遊ぶ",
+  "w.menu": "メニュー",
+  "w.stick": "うごく",
+  "w.action": "とる"
 }

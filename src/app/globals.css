@@ -1476,4 +1476,162 @@ html[lang="ja"] h2 {
   .overlay.world .time-pick { position: fixed; right: 8px; top: 198px; flex-direction: column; pointer-events: auto; }
   .overlay.world .time-pick .btn { font-size: 0; width: 42px; height: 42px; padding: 0; justify-content: center; }
   .overlay.world .time-pick .btn span { font-size: 1.15rem; }
+
+/* ==================================================================
+   Phones (WalkApp adds .phone: coarse pointer + small screen). Desktop is untouched.
+   Visible: thumb stick, action button, short goal line, Mochi's caption, Close and Menu.
+   Everything else waits behind the Menu button (.menu).
+   ================================================================== */
+.pc {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+}
+.pc-stick {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  width: 124px;
+  height: 124px;
+  border-radius: 50%;
+  background: rgba(255, 241, 203, 0.45);
+  border: 2.5px solid rgba(89, 42, 53, 0.6);
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  backdrop-filter: blur(3px);
+}
+.pc-thumb {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: rgba(89, 42, 53, 0.82);
+  border: 2px solid var(--paper);
+  pointer-events: none;
+}
+.pc-action {
+  position: absolute;
+  right: 22px;
+  bottom: 22px;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: var(--apricot);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  line-height: 1;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 4px 0 rgba(89, 42, 53, 0.35);
+}
+.pc-action span {
+  font-size: 1.7rem;
+}
+.pc-action small {
+  font: 800 0.7rem var(--font-body, system-ui);
+}
+.pc-action:active {
+  transform: scale(0.95);
+}
+
+.overlay.world.phone .overlay-hud,
+.overlay.world.phone:not(.menu) .overlay-bar .btn:not(.phone-menu-btn):not(:first-child) {
+  display: none;
+}
+.overlay.world.phone .overlay-bar {
+  max-width: calc(100% - 16px);
+  gap: 8px;
+}
+.overlay.world.phone .overlay-bar .btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+/* a short goal line: one line, top centre-right */
+.overlay.world.phone .quest-hint {
+  top: 12px;
+  left: 232px;
+  right: 190px;
+  width: auto;
+  max-width: none;
+  transform: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+.overlay.world.phone:not(.menu) .side-hud,
+.overlay.world.phone:not(.menu) .minimap,
+.overlay.world.phone:not(.menu) .parcel-hud,
+.overlay.world.phone:not(.menu) .quest-actions,
+.overlay.world.phone:not(.menu) .dlg .dlg-name,
+.overlay.world.phone:not(.menu) .dlg .dlg-tools,
+.overlay.world.phone:not(.menu) .dlg .dlg-settings,
+.overlay.world.phone:not(.menu) .dlg .dlg-chips,
+.overlay.world.phone:not(.menu) .dlg .dlg-form,
+.overlay.world.phone:not(.menu) .dlg .dlg-status {
+  display: none;
+}
+.overlay.world.phone.menu .quest-actions {
+  bottom: 120px;
+}
+/* Mochi sits between the stick and the button */
+.overlay.world.phone .dlg {
+  left: 160px;
+  right: 124px;
+  width: auto;
+  bottom: 8px;
+  padding: 6px;
+}
+.overlay.world.phone .dlg .dlg-caption {
+  font-size: 0.9rem;
+  max-height: 5.6em;
+  overflow: auto;
+}
+
+.rotate-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
+  background: #2a1a24;
+  color: var(--paper);
+  text-align: center;
+}
+.rotate-veil p {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+.rotate-ic {
+  animation: rotate-hint 2.2s ease-in-out infinite;
+}
+@keyframes rotate-hint {
+  0%, 25% { transform: rotate(0); }
+  65%, 100% { transform: rotate(-90deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rotate-ic { animation: none; }
+}
+.rotate-skip {
+  min-height: 44px;
+  padding: 8px 16px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: 700 1rem var(--font-body, system-ui);
+  text-decoration: underline;
+  cursor: pointer;
 }

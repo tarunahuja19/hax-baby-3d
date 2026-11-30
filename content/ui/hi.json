@@ -201,5 +201,10 @@
   "time.day": "सुबह",
   "time.sunset": "शाम",
   "time.night": "रात",
-  "help.time": "सुबह, शाम या रात"
+  "help.time": "सुबह, शाम या रात",
+  "w.rotate": "फ़ोन को आड़ा घुमाओ",
+  "w.playAnyway": "फिर भी खेलो",
+  "w.menu": "मेनू",
+  "w.stick": "चलो",
+  "w.action": "उठाओ"
 }

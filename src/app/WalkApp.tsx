@@ -11,6 +11,7 @@ import SideHud from "./SideHud";
 import WalkSounds from "./WalkSounds";
 import MapHud from "./MapHud";
 import HelpOverlay from "./HelpOverlay";
+import PhoneControls from "./PhoneControls";
 import { getQuest, onQuestEvent, resetQuest } from "../lib/quest";
 import { getSide } from "../lib/side";
 import { COUNT_AFTER_MS, markVisit, useVisit } from "../lib/visits";
@@ -68,6 +69,24 @@ function leave() {
   else window.location.assign("/");
 }
 
+/** Ask for full screen, then landscape. Not every phone allows it (iOS has no orientation lock). */
+function goLandscape() {
+  try {
+    const p = document.documentElement.requestFullscreen?.();
+    const lock = () => {
+      try {
+        void (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.("landscape")?.catch(() => {});
+      } catch {
+        /* unsupported */
+      }
+    };
+    if (p) p.then(lock, lock);
+    else lock();
+  } catch {
+    /* unsupported */
+  }
+}
+
 export default function WalkApp({ path }: { path: string }) {
   const { tod: visitTod } = useVisit();
   const [picked, setPicked] = useState<TimeOfDay | null>(null); // the time of day chosen inside the game
@@ -79,6 +98,36 @@ export default function WalkApp({ path }: { path: string }) {
   const [caps, setCaps] = useState<{ webgl: boolean; calm: boolean } | null>(null);
   const [notice, setNotice] = useState<string | undefined>();
   const touchRef = useRef<TouchInput>({ forward: false });
+  const [phone, setPhone] = useState(false); // coarse pointer + small screen
+  const [portrait, setPortrait] = useState(false);
+  const [playAnyway, setPlayAnyway] = useState(false);
+  const [menu, setMenu] = useState(false); // phones: the extra HUD panels, behind one button
+
+  useEffect(() => {
+    const read = () => {
+      setPhone(window.matchMedia("(pointer: coarse)").matches && Math.min(window.innerWidth, window.innerHeight) <= 600);
+      setPortrait(window.innerHeight > window.innerWidth);
+    };
+    read();
+    window.addEventListener("resize", read);
+    window.addEventListener("orientationchange", read);
+    return () => {
+      window.removeEventListener("resize", read);
+      window.removeEventListener("orientationchange", read);
+    };
+  }, []);
+
+  // On a phone, the first touch (a user gesture) asks for full screen and landscape.
+  useEffect(() => {
+    if (!phone) return;
+    goLandscape();
+    const first = () => {
+      goLandscape();
+      window.removeEventListener("pointerdown", first, true);
+    };
+    window.addEventListener("pointerdown", first, true);
+    return () => window.removeEventListener("pointerdown", first, true);
+  }, [phone]);
 
   useEffect(() => {
     // links inside the walk (home, menu, the door) must leave the frame, not load inside it
@@ -188,7 +237,7 @@ export default function WalkApp({ path }: { path: string }) {
   if (!caps) return <p className="overlay-msg">{tr("card.loading")}</p>;
 
   return (
-    <div className={`overlay${mode === "world" ? " world" : ""}`} role="region" aria-label={mode === "world" ? tr("w.region", {}, lang) : tr("s.aria", {}, lang)}>
+    <div className={`overlay${mode === "world" ? " world" : ""}${phone ? " phone" : ""}${menu ? " menu" : ""}`} role="region" aria-label={mode === "world" ? tr("w.region", {}, lang) : tr("s.aria", {}, lang)}>
       <div className="overlay-bar">
         <button type="button" className="btn secondary" onClick={leave}>
           {tr("ui.close", {}, lang)}
@@ -205,6 +254,11 @@ export default function WalkApp({ path }: { path: string }) {
         {mode === "world" && (
           <button type="button" className="btn secondary" onClick={() => setMode("story")}>
             {tr("ui.storyBtn", {}, lang)}
+          </button>
+        )}
+        {mode === "world" && phone && (
+          <button type="button" className="btn secondary phone-menu-btn" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+            {tr("w.menu", {}, lang)}
           </button>
         )}
       </div>
@@ -231,6 +285,7 @@ export default function WalkApp({ path }: { path: string }) {
             <SideHud tod={tod} />
             <WalkSounds />
             <MapHud tod={tod} />
+            {phone && <PhoneControls touchRef={touchRef} lang={lang} />}
             <div className="overlay-hud">
               <button
                 type="button"
@@ -246,6 +301,19 @@ export default function WalkApp({ path }: { path: string }) {
             </div>
           </div>
           <DialoguePanel path={path} />
+          {phone && portrait && !playAnyway && (
+            <div className="rotate-veil" role="alertdialog" aria-label={tr("w.rotate", {}, lang)}>
+              <svg viewBox="0 0 64 64" width="96" height="96" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="rotate-ic">
+                <rect x="20" y="8" width="24" height="42" rx="4" />
+                <path d="M30 44h4" />
+                <path d="M10 28a24 24 0 0 0 14 28M20 58l4-2-3-5" />
+              </svg>
+              <p>{tr("w.rotate", {}, lang)}</p>
+              <button type="button" className="rotate-skip" onClick={() => setPlayAnyway(true)}>
+                {tr("w.playAnyway", {}, lang)}
+              </button>
+            </div>
+          )}
         </>
       )}
     </div>

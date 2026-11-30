@@ -201,5 +201,10 @@
   "time.day": "Morning",
   "time.sunset": "Sunset",
   "time.night": "Night",
-  "help.time": "Morning, sunset or night"
+  "help.time": "Morning, sunset or night",
+  "w.rotate": "Turn your phone sideways",
+  "w.playAnyway": "Play anyway",
+  "w.menu": "Menu",
+  "w.stick": "Move",
+  "w.action": "Pick up"
 }

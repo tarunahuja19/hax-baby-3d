@@ -14,7 +14,8 @@ import { playStep } from "./samples";
 //  - reduced motion: turning snaps in 30° steps and velocity is not smoothed
 // Collision against houses is added by the world (Track B); this clamps to the island.
 
-export type TouchInput = { forward: boolean };
+// moveX / moveY: the phone's virtual joystick, -1..1 (x: right is +, y: forward is +); same as D/A and W/S
+export type TouchInput = { forward: boolean; moveX?: number; moveY?: number };
 
 type Props = {
   touchRef: MutableRefObject<TouchInput>;
@@ -122,14 +123,17 @@ export default function FirstPerson({ touchRef, reducedMotion, radius, start }: 
       if (k.has("KeyE") || k.has("ArrowRight")) yaw.current -= TURN * dt;
     }
 
-    let fwd = (k.has("KeyW") || k.has("ArrowUp") || touchRef.current.forward ? 1 : 0) -
-      (k.has("KeyS") || k.has("ArrowDown") ? 1 : 0);
-    const str = (k.has("KeyD") ? 1 : 0) - (k.has("KeyA") ? 1 : 0);
+    const stickX = touchRef.current.moveX ?? 0;
+    const stickY = touchRef.current.moveY ?? 0;
+    const stick = Math.hypot(stickX, stickY) > 0.05;
+    let fwd = Math.max(-1, Math.min(1, (k.has("KeyW") || k.has("ArrowUp") || touchRef.current.forward ? 1 : 0) -
+      (k.has("KeyS") || k.has("ArrowDown") ? 1 : 0) + stickY));
+    const str = Math.max(-1, Math.min(1, (k.has("KeyD") ? 1 : 0) - (k.has("KeyA") ? 1 : 0) + stickX));
 
     // "Where next?" auto-walk: any manual input takes control straight back
     const tg = walkTarget.current;
     if (tg) {
-      if (k.size > 0 || touchRef.current.forward || looked.current) {
+      if (k.size > 0 || touchRef.current.forward || stick || looked.current) {
         walkTarget.current = null;
       } else {
         if (route.current.tgt !== tg) {
@@ -163,7 +167,7 @@ export default function FirstPerson({ touchRef, reducedMotion, radius, start }: 
     // after arriving, turn to look at the thing we came to see (manual input cancels)
     const fc = facing.current;
     if (fc) {
-      if (k.size > 0 || touchRef.current.forward || looked.current) {
+      if (k.size > 0 || touchRef.current.forward || stick || looked.current) {
         facing.current = null;
       } else {
         const want = Math.atan2(-(fc.x - camera.position.x), -(fc.z - camera.position.z));
