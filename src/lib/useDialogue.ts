@@ -13,7 +13,7 @@ import { clipUrl } from "./voiceClips";
 import { askChat, fetchSpeech, getVoiceStatus } from "./voiceApi";
 import type { VoiceStatus } from "./voiceApi";
 import { onQuestEvent, setMochiEmotion } from "./quest";
-import { currentVisit, forgetMemory, readMemory, rememberFlags, todFor } from "./visits";
+import { currentVisit, forgetMemory, readMemory, rememberFlags, todFor, todOverride } from "./visits";
 import { catName, normalizePath } from "./seed";
 import { t } from "./strings";
 import { getLang, tr, useLang } from "./i18n";
@@ -425,7 +425,9 @@ export function useDialogue(path = "/") {
     alive.current = true;
     // what Mochi remembers about this visitor: which visit this is, and story flags
     const visit = currentVisit();
-    Object.assign(facts.current, readMemory().flags, { visit, timeOfDay: todFor(visit) });
+    const picked = todOverride(window.location.search); // the time of day chosen on the error page
+    const told = picked === "night" ? 3 : picked === "day" ? 1 : picked ? Math.min(visit, 2) : visit; // "it's dark" is only said when it is
+    Object.assign(facts.current, readMemory().flags, { visit: told, timeOfDay: picked ?? todFor(visit) });
     try {
       const saved = localStorage.getItem("kk.chattiness");
       if (saved === "chatty" || saved === "quiet" || saved === "hush") {

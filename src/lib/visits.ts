@@ -27,6 +27,12 @@ export function visitOverride(search: string): number | null {
   return Number.isInteger(v) && v >= 1 && v <= 3 ? v : null;
 }
 
+/** ?tod=day|sunset|night: the time of day picked on the error page, or null. (Unlike ?visit= it does not change the visit.) */
+export function todOverride(search: string): TimeOfDay | null {
+  const t = new URLSearchParams(search).get("tod");
+  return t === "day" || t === "sunset" || t === "night" ? t : null;
+}
+
 /** Make anything read from storage safe: right types, small sizes. */
 export function sanitizeMemory(raw: unknown): Memory {
   const m = emptyMemory();
@@ -102,6 +108,10 @@ export function rememberFlags(flags: Flags) {
 /** React: the visit of this page load. Starts as a first visit so server and client markup agree. */
 export function useVisit(): { visit: number; tod: TimeOfDay } {
   const [visit, setVisit] = useState(1);
-  useEffect(() => setVisit(currentVisit()), []);
-  return { visit, tod: todFor(visit) };
+  const [picked, setPicked] = useState<TimeOfDay | null>(null);
+  useEffect(() => {
+    setVisit(currentVisit());
+    setPicked(todOverride(window.location.search));
+  }, []);
+  return { visit, tod: picked ?? todFor(visit) };
 }

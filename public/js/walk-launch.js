@@ -10,9 +10,15 @@ const buttons = [...document.querySelectorAll('[data-walk]')];
 const card = $('#island'), door = $('#cat-door');
 let frame = null, veil = null, opener = null, tipTimer = 0, failTimer = 0;
 
-const TIMES = ['day', 'sunset', 'night'];
-const isNight = () => root.classList.contains('night');
-let time = isNight() ? 'night' : 'day', picked = false;
+// What the island will look like: the visitor's own choice, or else what this visit brings (1st day, 2nd sunset, then
+// night: the same rule the game uses). What the card shows is always what opens.
+function natural() {
+  const v = Number(new URLSearchParams(location.search).get('visit'));
+  let n = v >= 1 && v <= 3 ? v : 1;
+  if (n !== v) { try { n = (JSON.parse(localStorage.getItem('kk.memory.v1'))?.visits || 0) + 1; } catch {} }
+  return n >= 3 ? 'night' : n === 2 ? 'sunset' : 'day';
+}
+let time = natural();
 
 // ---- how far you got last time (the game writes this on the same device) ---------------------------------
 export function paintProgress() {
@@ -21,17 +27,22 @@ export function paintProgress() {
   const line = $('#island-progress'); if (!line) return;
   line.hidden = !p;
   const go = $('#island-go');
+  line.textContent = '';
   if (p) {
     const got = new Set(p.letters || []);
-    line.textContent = T('island.best', {
-      home: ['H', 'O', 'M', 'E'].map(l => (got.has(l) ? l : '·')).join(' '),
-      k: p.kittens || 0, c: p.critters || 0,
-    }) + (p.parcel ? ' · ' + T('island.parcel', { s: p.parcel }) : '');
+    const add = (cls, text, aria) => { const x = document.createElement('span'); x.className = cls; x.textContent = text; if (aria) x.setAttribute('aria-label', aria); line.appendChild(x); };
+    add('ip-label', T('island.last'));
+    const tiles = document.createElement('span'); tiles.className = 'ip-tiles'; tiles.setAttribute('role', 'img'); tiles.setAttribute('aria-label', 'HOME: ' + got.size + '/4');
+    for (const l of 'HOME') { const t = document.createElement('i'); t.textContent = l; if (got.has(l)) t.className = 'got'; tiles.appendChild(t); }
+    line.appendChild(tiles);
+    add('ip-chip', '🐱 ' + (p.kittens || 0) + '/3', T('island.f2') + ' ' + (p.kittens || 0) + '/3');
+    add('ip-chip', '🦋 ' + (p.critters || 0) + '/6', T('island.f3') + ' ' + (p.critters || 0) + '/6');
+    if (p.parcel) add('ip-chip', T('island.parcel', { s: p.parcel }));
   }
   if (go) { go.dataset.i18n = p ? 'island.again' : 'island.go'; go.textContent = T(go.dataset.i18n); }
 }
 
-// ---- the picture card: day, sunset and night, a little parallax, and a slow slideshow ----------------------
+// ---- the picture card: day, sunset and night, and a little parallax ----------------------
 function show(t) {
   time = t; if (!card) return;
   for (const im of card.querySelectorAll('.island-pic')) {
@@ -40,14 +51,13 @@ function show(t) {
     im.classList.toggle('on', on);
   }
   for (const b of card.querySelectorAll('.island-time')) b.setAttribute('aria-pressed', String(b.dataset.time === t));
+  card.dataset.time = t;
+  document.querySelector('#cat-door .cat-door-in')?.style.setProperty('background-image', `url(/img/world/${t}.webp)`);
 }
 if (card) {
   show(time);
-  for (const b of card.querySelectorAll('.island-time')) b.addEventListener('click', () => { picked = true; show(b.dataset.time); });
+  for (const b of card.querySelectorAll('.island-time')) b.addEventListener('click', () => show(b.dataset.time));
   if (!reduced) {
-    let seen = false;
-    new IntersectionObserver(([e]) => { seen = e.isIntersecting; }, { threshold: .3 }).observe(card);
-    setInterval(() => { if (seen && !picked && !frame && !document.hidden) show(TIMES[(TIMES.indexOf(time) + 1) % 3]); }, 5200);
     if (matchMedia('(pointer: fine)').matches) {
       card.addEventListener('pointermove', e => {
         const r = card.getBoundingClientRect();
@@ -64,12 +74,12 @@ if (card) {
 // ---- stepping through ---------------------------------------------------------------------------------------
 const walkUrl = () => {
   const q = new URLSearchParams(location.search);
-  return '/walk?p=' + encodeURIComponent(location.pathname) + (q.has('visit') ? '&visit=' + encodeURIComponent(q.get('visit')) : '') + '&lang=' + encodeURIComponent(root.lang || 'en');
+  return '/walk?p=' + encodeURIComponent(location.pathname) + (q.has('visit') ? '&visit=' + encodeURIComponent(q.get('visit')) : '') + '&tod=' + time + '&lang=' + encodeURIComponent(root.lang || 'en');
 };
 // as soon as someone reaches for a door, start fetching the island, so it is (nearly) there when they click
-let warmed = false;
+let warmed = '';
 function warm() {
-  if (warmed || navigator.connection?.saveData) return; warmed = true;
+  if (warmed === walkUrl() || navigator.connection?.saveData) return; warmed = walkUrl();
   const l = document.createElement('link'); l.rel = 'prefetch'; l.href = walkUrl(); document.head.appendChild(l);
 }
 

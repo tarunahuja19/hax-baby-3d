@@ -126,7 +126,7 @@ assert.equal(eng.pick({ type: "lampLit", lit: 1, total: 3, allLit: false }, base
 assert.equal(eng.pick({ type: "lampLit", lit: 2, total: 3, allLit: false }, base, T(1)).ruleId, "lamp_more");
 assert.equal(eng.pick({ type: "lampLit", lit: 3, total: 3, allLit: true }, base, T(2)).ruleId, "lamp_all");
 
-import { todFor, visitOverride, sanitizeMemory } from "../src/lib/visits.ts";
+import { todFor, todOverride, visitOverride, sanitizeMemory } from "../src/lib/visits.ts";
 assert.deepEqual([1, 2, 3, 4, 99].map(todFor), ["day", "sunset", "night", "night", "night"]);
 assert.equal(visitOverride("?visit=2"), 2);
 assert.equal(visitOverride("?visit=3&x=1"), 3);
@@ -357,5 +357,8 @@ import { findPath } from "../src/lib/colliders.ts";
   assert.equal(warmthKey(1), "burning");
   assert.equal(warmthKey(0), "ice");
 }
+
+assert.equal(todOverride("?p=/x&tod=sunset"), "sunset", "the time picked on the error page");
+assert.equal(todOverride("?tod=noon"), null);
 
 console.log("selftest: all assertions passed");
