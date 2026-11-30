@@ -13,7 +13,7 @@ const SHELL = [
   '/assets/characters/mochi/mochi-asleep-letter.svg', '/assets/characters/mochi/mochi-sitting.svg',
   '/assets/mail/postmark.svg', '/assets/mail/paw-stamp.svg', '/assets/mail/stamp-home.svg', '/assets/mail/stamp-menu.svg', '/assets/mail/stamp-cats.svg', '/assets/mail/stamp-visit.svg',
   '/assets/finale/postcard-front.svg', '/favicon.svg',
-  '/fonts/fraunces-latin-wght-normal.woff2', '/fonts/nunito-latin-wght-normal.woff2', '/fonts/caveat-latin-wght-normal.woff2',
+  '/fonts/fraunces-latin-wght-normal.woff2', '/fonts/nunito-latin-wght-normal.woff2', '/fonts/caveat-latin-wght-normal.woff2', '/fonts/noto-sans-jp/noto-sans-jp-lang-label-700.woff2',
 ];
 
 self.addEventListener('install', e => {
