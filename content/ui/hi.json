@@ -196,5 +196,10 @@
   "map.leg.pad": "पहुँचाने का ठिकाना",
   "map.leg.critter": "पास में शर्मीला जीव",
   "map.leg.lamp": "सड़क की लैंप",
-  "help.map": "नक्शा"
+  "help.map": "नक्शा",
+  "time.aria": "दिन का समय",
+  "time.day": "सुबह",
+  "time.sunset": "शाम",
+  "time.night": "रात",
+  "help.time": "सुबह, शाम या रात"
 }

@@ -397,7 +397,7 @@ function Lanterns({ spots, tod }: { spots: { x: number; z: number }[]; tod: Time
     [spots, glowTex],
   );
   useEffect(() => {
-    if (tod === "night") setLamps(spots); // the visitor lights these for sleepy Mochi
+    setLamps(tod === "night" ? spots : []); // at night the visitor lights these for sleepy Mochi
   }, [spots, tod]);
   useEffect(
     () => () => {

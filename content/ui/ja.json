@@ -196,5 +196,10 @@
   "map.leg.pad": "とどけるポイント",
   "map.leg.critter": "ちかくのはずかしがりやさん",
   "map.leg.lamp": "街灯",
-  "help.map": "地図"
+  "help.map": "地図",
+  "time.aria": "じかん",
+  "time.day": "あさ",
+  "time.sunset": "ゆうがた",
+  "time.night": "よる",
+  "help.time": "あさ・ゆうがた・よる"
 }

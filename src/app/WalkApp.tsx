@@ -13,6 +13,7 @@ import HelpOverlay from "./HelpOverlay";
 import { getQuest, onQuestEvent, resetQuest } from "../lib/quest";
 import { getSide } from "../lib/side";
 import { COUNT_AFTER_MS, markVisit, useVisit } from "../lib/visits";
+import type { TimeOfDay } from "../lib/visits";
 import { tr, useLang } from "../lib/i18n";
 import type { SceneProps } from "../world/Scene";
 import type { TouchInput } from "../lib/FirstPerson";
@@ -25,6 +26,8 @@ const Scene = dynamic<SceneProps>(() => import("../world/Scene"), {
   ssr: false,
   loading: () => <p className="overlay-msg">{tr("card.loading")}</p>,
 });
+
+const TIMES: TimeOfDay[] = ["day", "sunset", "night"];
 
 type Mode = "world" | "story";
 
@@ -65,7 +68,11 @@ function leave() {
 }
 
 export default function WalkApp({ path }: { path: string }) {
-  const { tod } = useVisit();
+  const { tod: visitTod } = useVisit();
+  const [picked, setPicked] = useState<TimeOfDay | null>(null); // the time of day chosen inside the game
+  const tod = picked ?? visitTod;
+  const todRef = useRef(tod);
+  todRef.current = tod;
   const lang = useLang();
   const [mode, setMode] = useState<Mode>("world");
   const [caps, setCaps] = useState<{ webgl: boolean; calm: boolean } | null>(null);
@@ -154,6 +161,18 @@ export default function WalkApp({ path }: { path: string }) {
     setMode("story");
   }, []);
 
+  // T: morning -> sunset -> night
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.code !== "KeyT" || e.ctrlKey || e.metaKey || e.altKey || (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (document.documentElement.dataset.kkHelp === "1") return;
+      setPicked(TIMES[(TIMES.indexOf(todRef.current) + 1) % 3]);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
@@ -173,6 +192,15 @@ export default function WalkApp({ path }: { path: string }) {
         <button type="button" className="btn secondary" onClick={leave}>
           {tr("ui.close", {}, lang)}
         </button>
+        {mode === "world" && (
+          <div className="time-pick" role="group" aria-label={tr("time.aria", {}, lang)}>
+            {TIMES.map((t) => (
+              <button key={t} type="button" className="btn secondary" aria-pressed={tod === t} data-time={t} onClick={() => setPicked(t)} title={tr("help.time", {}, lang)}>
+                <span aria-hidden="true">{t === "day" ? "☀️" : t === "sunset" ? "🌇" : "🌙"}</span> {tr("time." + t, {}, lang)}
+              </button>
+            ))}
+          </div>
+        )}
         {mode === "world" && (
           <button type="button" className="btn secondary" onClick={() => setMode("story")}>
             {tr("ui.storyBtn", {}, lang)}

@@ -1465,3 +1465,15 @@ html[lang="ja"] h2 {
 .lg-pad { background: #7fd0ff; }
 .lg-crit { background: #ffd95e; }
 .lg-lamp { background: #ffe39a; }
+/* Morning / Sunset / Night, inside the game (top right, next to Close) */
+.time-pick { display: inline-flex; gap: 4px; }
+.overlay.world .time-pick .btn { padding: 4px 10px; }
+.time-pick .btn[aria-pressed="true"] { background: #ffd95e !important; box-shadow: inset 0 0 0 2px var(--ink); }
+.time-pick .btn[data-time="sunset"][aria-pressed="true"] { background: #ffb98a !important; }
+.time-pick .btn[data-time="night"][aria-pressed="true"] { background: #c9c2ff !important; }
+@media (max-width: 639px) {
+  /* on a phone: a column of three icons on the right, clear of the letters and the buttons */
+  .overlay.world .time-pick { position: fixed; right: 8px; top: 198px; flex-direction: column; pointer-events: auto; }
+  .overlay.world .time-pick .btn { font-size: 0; width: 42px; height: 42px; padding: 0; justify-content: center; }
+  .overlay.world .time-pick .btn span { font-size: 1.15rem; }
+}

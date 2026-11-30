@@ -196,5 +196,10 @@
   "map.leg.pad": "Delivery pad",
   "map.leg.critter": "Shy critter nearby",
   "map.leg.lamp": "Street lamp",
-  "help.map": "Map"
+  "help.map": "Map",
+  "time.aria": "Time of day",
+  "time.day": "Morning",
+  "time.sunset": "Sunset",
+  "time.night": "Night",
+  "help.time": "Morning, sunset or night"
 }

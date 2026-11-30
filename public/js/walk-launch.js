@@ -7,7 +7,8 @@ const $ = s => document.querySelector(s);
 const root = document.documentElement;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const buttons = [...document.querySelectorAll('[data-walk]')];
-const card = $('#island'), door = $('#cat-door');
+const door = $('#cat-door');
+const card = null;
 let frame = null, veil = null, opener = null, tipTimer = 0, failTimer = 0;
 
 // What the island will look like: the visitor's own choice, or else what this visit brings (1st day, 2nd sunset, then
@@ -74,7 +75,7 @@ if (card) {
 // ---- stepping through ---------------------------------------------------------------------------------------
 const walkUrl = () => {
   const q = new URLSearchParams(location.search);
-  return '/walk?p=' + encodeURIComponent(location.pathname) + (q.has('visit') ? '&visit=' + encodeURIComponent(q.get('visit')) : '') + '&tod=' + time + '&lang=' + encodeURIComponent(root.lang || 'en');
+  return '/walk?p=' + encodeURIComponent(location.pathname) + (q.has('visit') ? '&visit=' + encodeURIComponent(q.get('visit')) : '') + '&lang=' + encodeURIComponent(root.lang || 'en');
 };
 // as soon as someone reaches for a door, start fetching the island, so it is (nearly) there when they click
 let warmed = '';

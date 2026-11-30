@@ -93,7 +93,6 @@ function renderText() {
   document.querySelectorAll('.lang').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
 
   paintTitle(T('title', { name: cat.name }));
-  $('#island-body').textContent = T('island.body', { path: decodeURI(path), name: cat.name });
   $('#lost-body').innerHTML = T('body', { She: T(P.sub === 'she' ? 'sub.she' : 'sub.he'), path: `<code>${esc(decodeURI(path))}</code>` });
   document.title = T('doc.title', { name: cat.name });
   if (best && best.u !== '/') { const g = $('#guess'); g.hidden = false; g.querySelector('a').href = best.u; g.querySelector('a').textContent = placeTitle(best); }
