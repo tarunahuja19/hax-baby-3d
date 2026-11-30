@@ -9,6 +9,7 @@ import type { Chattiness, Facts } from "./engine";
 import { detectIntent } from "./intents";
 import { suggestRoute } from "./matcher";
 import { getSound, playClip, playPurr, playUrl, speakBlips } from "./audio";
+import { playSample } from "./samples";
 import { clipUrl } from "./voiceClips";
 import { askChat, fetchSpeech, getVoiceStatus } from "./voiceApi";
 import type { VoiceStatus } from "./voiceApi";
@@ -379,6 +380,7 @@ export function useDialogue(path = "/") {
 
   const pet = useCallback(() => {
     playPurr(1.3); // a soft purr (silent while Sound is Off)
+    playSample(Math.random() < 0.5 ? "meow" : "purr", { volume: 0.55 }); // and a real one
     emit({ type: "pet" });
   }, [emit]);
 

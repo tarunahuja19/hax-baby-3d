@@ -241,40 +241,77 @@ export function Mochi3D({ reduced }: { reduced: boolean }) {
   const shadow = useRef<THREE.Mesh>(null);
   const pos = useRef(new THREE.Vector3(0, 0, 1));
   const vel = useRef({ x: 0, z: 0 });
+  const camYaw = useRef(0);
   const started = useRef(false);
   const drive = useRef<CatDrive>({ mood: "calm" });
   const { camera } = useThree();
+  const ndc = useMemo(() => new THREE.Vector3(), []);
 
   useFrame((_, rawDt) => {
     const g = ref.current;
     if (!g) return;
     const dt = Math.min(rawDt, 0.1);
-    const yaw = camera.rotation.y;
-    // left of centre and a little ahead, close enough to the middle that her face stays in view on a narrow screen
-    const tx = camera.position.x - Math.sin(yaw) * 2.9 - Math.cos(yaw) * 0.95;
-    const tz = camera.position.z - Math.cos(yaw) * 2.9 + Math.sin(yaw) * 0.95;
+    // Where she wants to be: ahead of the visitor and just right of centre (clear of the chat panel, high enough in the frame), measured from a SMOOTHED
+    // view direction, so a quick turn or a snap turn swings her round in an arc instead of flinging her.
+    if (!started.current) camYaw.current = camera.rotation.y;
+    camYaw.current += Math.atan2(Math.sin(camera.rotation.y - camYaw.current), Math.cos(camera.rotation.y - camYaw.current)) * (1 - Math.exp(-4 * dt));
+    const yaw = camYaw.current;
+    const cx = camera.position.x;
+    const cz = camera.position.z;
+    let tx = cx - Math.sin(yaw) * 3.7 + Math.cos(yaw) * 0.35;
+    let tz = cz - Math.cos(yaw) * 3.7 - Math.sin(yaw) * 0.35;
+    // keep that spot in plain sight: walk the line from the visitor and stop short of the first wall,
+    // so she is never parked inside or behind a house
+    const steps = 14;
+    let fx = cx;
+    let fz = cz;
+    for (let i = 1; i <= steps; i++) {
+      const sx = cx + ((tx - cx) * i) / steps;
+      const sz = cz + ((tz - cz) * i) / steps;
+      const r = resolve(sx, sz, 0.45);
+      if (Math.abs(r.x - sx) + Math.abs(r.z - sz) > 0.01) break;
+      fx = sx;
+      fz = sz;
+    }
+    if (Math.hypot(fx - cx, fz - cz) > 1.1) {
+      tx = fx;
+      tz = fz;
+    }
     if (!started.current) {
       pos.current.set(tx, 0, tz);
-      g.rotation.y = Math.atan2(camera.position.x - tx, camera.position.z - tz);
+      g.rotation.y = Math.atan2(cx - tx, cz - tz);
       started.current = true;
     }
+    // lost her (out of view and far from her spot, e.g. after a long auto-walk round a house)? she
+    // pops back to it while nobody is looking, so she is never left behind
+    ndc.set(pos.current.x, 0.3, pos.current.z).project(camera);
+    const inView = Math.abs(ndc.x) < 1.05 && Math.abs(ndc.y) < 1.05 && ndc.z < 1;
+    if (!inView && Math.hypot(tx - pos.current.x, tz - pos.current.z) > 3.5) {
+      pos.current.set(tx, 0, tz);
+      vel.current.x = vel.current.z = 0;
+    }
+    // a critically damped spring toward her spot: smooth starts and stops, no overshoot, no jumps
     const px = pos.current.x;
     const pz = pos.current.z;
-    const k = 1 - Math.exp(-3.2 * dt);
-    pos.current.x += (tx - pos.current.x) * k;
-    pos.current.z += (tz - pos.current.z) * k;
-    const r = resolve(pos.current.x, pos.current.z, 0.45); // she cannot walk through walls either
+    const w = 4.2;
+    vel.current.x += (w * w * (tx - px) - 2 * w * vel.current.x) * dt;
+    vel.current.z += (w * w * (tz - pz) - 2 * w * vel.current.z) * dt;
+    const sp0 = Math.hypot(vel.current.x, vel.current.z);
+    if (sp0 > 4.5) {
+      vel.current.x *= 4.5 / sp0;
+      vel.current.z *= 4.5 / sp0;
+    }
+    const r = resolve(px + vel.current.x * dt, pz + vel.current.z * dt, 0.45); // she cannot walk through walls either
     pos.current.x = r.x;
     pos.current.z = r.z;
+    if (dt > 0) {
+      vel.current.x = (r.x - px) / dt; // what she really did (walls included) is what she walks at
+      vel.current.z = (r.z - pz) / dt;
+    }
     g.position.set(pos.current.x, 0.02, pos.current.z);
     shadow.current?.position.set(pos.current.x, 0.03, pos.current.z);
 
     // which way to face: where she is going while she walks, the visitor when she stands
-    if (dt > 0) {
-      const f = 1 - Math.exp(-dt / 0.15);
-      vel.current.x += ((pos.current.x - px) / dt - vel.current.x) * f;
-      vel.current.z += ((pos.current.z - pz) / dt - vel.current.z) * f;
-    }
     const speed = Math.hypot(vel.current.x, vel.current.z);
     const toVisitor = Math.atan2(camera.position.x - pos.current.x, camera.position.z - pos.current.z);
     const travel = Math.atan2(vel.current.x, vel.current.z);

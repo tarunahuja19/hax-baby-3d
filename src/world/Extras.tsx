@@ -11,6 +11,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { surfaceMaps } from "../lib/three/surfaceTextures";
 import { findPath, getColliders, resolve } from "../lib/colliders";
 import { SPOTS, player } from "../lib/quest";
+import { playSample } from "../lib/samples";
 import { mulberry32 } from "../lib/seed";
 import { catchCritter, deliverLeg, findKitten, getSide, live, registerSide, resetSide, startParcel, tickParcel } from "../lib/side";
 import { buildSideLayout, parcelSeconds, routeLength, warmth } from "../lib/sidelogic";
@@ -186,6 +187,7 @@ function Critters({ homes, tod, radius, reduced }: { homes: { x: number; z: numb
         az += (dz / d) * 11;
         cap = 4.4;
         fleeing = true;
+        if (w.boost < 0.05 && d < 4) playSample("flutter", { volume: 0.18, rate: 0.9 + Math.random() * 0.3 }); // a tiny whirr as it bolts
       } else if (d < 9 && (!moving || tip)) {
         // curious about someone quiet: comes closer
         ax -= (dx / d) * 1.7;

@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { Emotion, GameEvent, Letter } from "../contracts/types";
 import { playChord, playLetterNote, playMelody, playRustle, playThunk } from "./audio";
+import { playSample } from "./samples";
 
 // The H-O-M-E quest as a tiny external store. The 3D scene (inside R3F's own
 // React root) and the HTML layer (HUD, captions, screen-reader list) both use
@@ -140,6 +141,7 @@ export function collect(id: SpotId) {
   set({ found, near: null, burst: { x: spot.x, z: spot.z, n: (state.burst?.n ?? 0) + 1 } });
   playRustle(); // the paper envelope
   playLetterNote(spot.letter);
+  playSample("chime", { volume: 0.45, rate: 1 + found.length * 0.06 });
   emitQuest({ type: "letterFound", letter: spot.letter, lettersFound: found.length });
   if (found.length === SPOTS.length) {
     after(900, () => {
@@ -150,7 +152,14 @@ export function collect(id: SpotId) {
         playMelody(); // the little house is up: lullaby
         emitQuest({ type: "finale" });
         set({ stage: "door" });
+        playSample("meow", { volume: 0.6 });
+        walkToLot(); // the ending: Mochi takes you straight to the new house's door
       });
+    });
+  } else {
+    // a short game: Mochi leads on to the next letter by herself (any key or drag takes over)
+    after(1400, () => {
+      if (state.stage === "quest" && !walkTarget.current) walkToNext();
     });
   }
 }

@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import type { MutableRefObject } from "react";
 import { findPath, resolve } from "./colliders";
 import { player, walkTarget } from "./quest";
+import { playStep } from "./samples";
 
 // First-person controller with NO physics engine and NO head bob.
 //  - W/↑ forward, S/↓ back, A/D strafe, Q/E or ←/→ turn
@@ -35,6 +36,7 @@ export default function FirstPerson({ touchRef, reducedMotion, radius, start }: 
   const yaw = useRef(0);
   const pitch = useRef(0);
   const vel = useRef({ x: 0, z: 0 });
+  const stepT = useRef(0);
   const looked = useRef(false); // the visitor dragged to look: takes control back from auto-walk
   const facing = useRef<{ x: number; z: number } | null>(null); // turn to look at this after arriving
   // the route around solid things for the current auto-walk target
@@ -206,6 +208,14 @@ export default function FirstPerson({ touchRef, reducedMotion, radius, start }: 
     player.x = x;
     player.z = z;
     player.moving = Math.hypot(vel.current.x, vel.current.z) > 0.4;
+    // footsteps: one per stride, quicker when walking fast, softer on tiptoe
+    if (player.moving) {
+      stepT.current -= dt * Math.hypot(vel.current.x, vel.current.z);
+      if (stepT.current <= 0) {
+        stepT.current = 1.25; // metres per step
+        playStep(tiptoe);
+      }
+    } else stepT.current = 0.2;
     camera.position.set(x, start[1], z); // constant eye height: no bob
     camera.rotation.set(pitch.current, yaw.current, 0);
   });
