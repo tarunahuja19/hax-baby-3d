@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { playBell, playChord, playLetterNote, playMelody, playRustle, playThunk } from "./audio";
 import { celebrate } from "./quest";
+import { playSample } from "./samples";
 import type { Pt } from "./sidelogic";
 
 // The Postmaster's round: three optional challenges in the 3D walk, on top of H-O-M-E.
@@ -36,7 +37,7 @@ const fresh = (): SideState => ({
   crate: null,
   pads: [],
   master: false,
-  open: true,
+  open: false, // optional extras: folded away so the main path stays clear
   toast: null,
 });
 
@@ -112,6 +113,7 @@ export function catchCritter() {
   const n = state.crittersCaught + 1;
   set({ crittersCaught: n });
   playBell();
+  playSample("chime", { volume: 0.3, rate: 1.2 });
   toast(n === state.crittersTotal ? "side.t.critterAll" : "side.t.critter", { n, total: state.crittersTotal });
   check();
 }
