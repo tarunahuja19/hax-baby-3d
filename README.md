@@ -1,17 +1,38 @@
 # Kettle & Kitten: a 3D 404 page
 
-> **This branch (`combined`) = the static website and error page from `claude/ecstatic-fermi-ysv1gp` + our 3D walking game and voice from `main`.**
->
-> - **Website:** `/`, `/menu`, `/cats`, `/visit` are the plain HTML pages in `public/` (served by rewrites in `next.config.ts`).
-> - **Error page:** every address that matches nothing is answered with a real **HTTP 404** by `/lost-page`, which serves `public/lost.html` (the café counter with Postmaster Mochi asleep on the letter). The address in the browser stays the one that was typed.
-> - **The 3D game:** the error page's **Enter cat café →** button opens `/walk` (our walking neighbourhood, quest, voice and translations) in a full-screen frame; Close returns to the error page, and the door / "Back to the café" take the whole window to `/`.
-> - **Voice and AI:** the `/api/mochi/*` routes are unchanged.
-> - Run `powershell scripts/check-404.ps1` against `npm run start` to verify the statuses.
-
-
 > haX.baby 404 Hackathon · world: **FILE 04-B · Cute** · 24-hour sprint, 29–30 Nov 2026
 
-**Live site:** _add the deployed URL here_ · try a missing page such as `/adopt/biscuit` or `/deep/missing/route`.
+**Live site:** _add the deployed URL here_ · broken URL to try: `/deep/nested/missing-route` · repo: this one · [AI disclosure](AI_DISCLOSURE.md) · [asset credits](site/CREDITS.md)
+
+## For judges: 60-second tour
+
+1. Open any missing address, e.g. `/adopt/biscuit`. You get a **real HTTP 404** (no redirect), with the café counter, your broken path printed on a letter, and a plain **Back to the café** link that works in a fresh tab.
+2. Ring the counter bell four times (or type `404`) for **the secret parade**. Tap things on the counter: there are 12 hidden finds.
+3. Press **Enter cat café →** (or the little door in the counter). The 3D neighbourhood is **built from the URL you typed**: the path segments become the street signs.
+4. Press **N** once. Mochi the cat walks you to the four letters **H-O-M-E** by herself, then to the door home. **About 1–2 minutes** start to finish. Everything else is optional.
+5. Try `?visit=3` (night: glowing butterflies, you light the lamps), `?lang=hi` / `?lang=ja`, and turn **Sound** on.
+
+| Rubric | Where to look |
+|---|---|
+| Weirdness & originality | The URL builds the world; missing pages "move out" like adopted cats; a different cat and neighbourhood for every address, always the same one for the same address |
+| Helpfulness while lost | Broken path shown, `<a href="/">` home, typo-tolerant "Did you mean…?" finder, HOME quest teaches the 4 real causes of a 404 |
+| Craft & code quality | Real 404 for shallow, nested, trailing-slash, `.html`, query and encoded paths (`scripts/check-404.sh`), clean build, no horizontal scroll at 360 px |
+| Delight & interaction | Bell parade, 12 counter finds, rigged walking cat, butterfly swarm, visit memory (day → sunset → night), voice |
+| Accessibility & performance | Works without JS, skip link, visible focus, aria-live, reduced-motion Story mode, silent by default, 3D loads only on click, works offline, low-data mode |
+
+**Measured on a production build** (`next start`, headless Chromium, 30 Nov 2026):
+
+| | |
+|---|---|
+| 404 status, shallow / nested / trailing slash / `.html` | **404**, no redirect |
+| 404 HTML document | **11 KB** |
+| 404 page before the 3D is opened | **~1.15 MB**, 53 requests |
+| After opening the 3D island | **~1.7 MB** total |
+| `/walk` on its own | **~0.87 MB** |
+| Mochi + 2 butterfly models | **387 KB** (from 2.4 MB raw, meshopt + WebP) |
+| Recorded sound effects | **176 KB**, silent until Sound is on |
+| Horizontal scroll at 360 px / 1440 px | **none** |
+| Console errors | **0** |
 
 At **Kettle & Kitten**, a cat café where you can also adopt the cats, pages don't break. They **move out**, the way cats do when they get adopted (always happy, never sad). A missing URL drops you into a tiny paper neighbourhood behind the café, **built from the address you typed**. **Postmaster Mochi**, the café's sleepy postal cat, talks with you and helps you find four runaway letters, **H-O-M-E**. Each letter teaches one real reason a 404 happens. When you have them all, the empty lot at the end of your street pops up into the new home of the cat who used to live at that URL, and a wax-seal door leads back to the café.
 
@@ -30,16 +51,18 @@ On the 404 card: **Back to the café** always works (it is a plain `<a href="/">
 
 Missing routes return a real **404** status, shallow and nested, with no redirect and no SPA catch-all.
 
-- Next.js App Router: `src/app/not-found.tsx` is a **plain synchronous Server Component**. Unmatched URLs fall through to it.
-- The root layout is **static** (no `cookies()`/`headers()`), and there is **no `app/loading.tsx`, no root `<Suspense>` and no catch-all route**. Any of those would start streaming and turn the 404 into a `200`.
+- `next.config.ts` has a `fallback` rewrite (`/:path*` → `/lost-page`) that runs only after every real page, file and route has failed to match.
+- `src/app/lost-page/route.ts` answers with `new Response(lost.html, { status: 404 })`. The browser keeps the address that was typed, and there is **no redirect and no SPA catch-all returning 200**.
 - `next.config.ts` sets `skipTrailingSlashRedirect`, so `/a/b/c/` answers 404 directly instead of a `308` first.
-- The visitor's path is read **on the client** (`window.location`), never on the server, so the page stays static.
+- `src/app/not-found.tsx` is only a tiny fallback for code that calls `notFound()`.
+- The visitor's path is read **on the client** (`window.location`), so the page itself stays a plain static file.
 - All assets use absolute paths, so nested missing URLs never break styling.
 
 Verify any deployment (shallow, nested, trailing slash, `.html`, query string, encoded path, `/api/*`; real pages and assets must be 200):
 
-```powershell
-powershell -File scripts/check-404.ps1 -Base https://YOUR-SITE.vercel.app
+```bash
+bash scripts/check-404.sh https://YOUR-SITE.vercel.app      # macOS / Linux
+pwsh scripts/check-404.ps1 -Base https://YOUR-SITE.vercel.app  # Windows
 # or by hand
 curl -I https://YOUR-SITE.vercel.app/this-route-does-not-exist
 curl -I https://YOUR-SITE.vercel.app/deep/nested/missing/route
@@ -49,14 +72,15 @@ curl -I https://YOUR-SITE.vercel.app/deep/nested/missing/route
 
 - **The URL builds the world.** Each path segment becomes a street; the last one is an empty lot. Hash → seeded PRNG (`xmur3` → `mulberry32`), so the same URL always gives the same island and the same cat (fur, ears, accessory). The cat's name comes from the last segment; rude words never become names.
 - **The H-O-M-E quest.** Four spots (Typo Garden, Moving Day, Snapped-String Bridge, The Empty Cushion), each teaching one cause of a 404: a typo, a moved page, a broken link, a page taken down on purpose. Squash-pop pickups, confetti and a music-box chord made with Web Audio.
-- **The Postmaster's round (optional, harder).** Three extra challenges on top of H-O-M-E, tracked in a small panel (`J` folds it): **Hide & seek** (three kittens tucked behind houses and trees, with a warm/cold meter), **Shy butterflies / lantern moths / fireflies** (six flyers that run from a rushing visitor, faster than anyone can walk: hold `Shift` to tiptoe or stand still and they come to you, or corner them against a wall), and a **Parcel dash** (a glowing parcel, three far-apart delivery pads, a compass arrow and a clock set from the real shortest route so it is tight but always possible; best time kept). Do all three for the "Master Postmaster" prize. Placement is seeded by the missing URL and checked in the self-test (always reachable, never in sight at the start). Code: `src/lib/side.ts`, `src/lib/sidelogic.ts`, `src/world/Extras.tsx`, `src/app/SideHud.tsx`.
+- **Guided path for a quick play.** Press `N` once and Mochi leads you to each letter in turn and then to the door, so the main story takes about 1–2 minutes. Any key or drag takes over at any time.
+- **The Postmaster's round (optional, harder, folded by default).** Three extra challenges on top of H-O-M-E, tracked in a small panel (`J` folds it): **Hide & seek** (three kittens tucked behind houses and trees, with a warm/cold meter), **Shy butterflies** (six flyers that run from a rushing visitor, faster than anyone can walk: hold `Shift` to tiptoe or stand still and they come to you, or corner them against a wall), and a **Parcel dash** (a glowing parcel, three far-apart delivery pads, a compass arrow and a clock set from the real shortest route so it is tight but always possible; best time kept). Do all three for the "Master Postmaster" prize. Placement is seeded by the missing URL and checked in the self-test (always reachable, never in sight at the start). Code: `src/lib/side.ts`, `src/lib/sidelogic.ts`, `src/world/Extras.tsx`, `src/app/SideHud.tsx`.
 - **The finale.** The lot pops up into the adopted cat's house; hold the wax seal to open the door home.
 - **"It knows the way back."** Typo-tolerant matching against the real pages (`/`, `/menu`, `/cats`, `/visit`), done in the browser.
 - **Talk to Mochi.** Captions, reply buttons ("…" for staying quiet is a valid reply), typed questions, petting, and a Chatty / Quiet / Hush setting. Mochi's lines come from a small rules engine (`content/rules.json`): the most specific rule wins, cooldowns and priorities stop nagging, the visitor always interrupts Mochi.
 - **Pre-recorded voices.** With Sound On, Mochi's scripted lines are spoken from short clips recorded ahead of time with Sarvam Bulbul (her voice), and the visitor's three reply buttons use a different voice, in English and Hindi (112 clips, about 5 MB, each fetched only when its line is spoken). With **free chat** on, what the visitor types is also spoken aloud in the same male voice (live, through `/api/mochi/tts` with `voice: "player"`; a question spoken into the mic is not played back). Lines with the cat's name in them (from the URL), Japanese, typed text with free chat off and anything offline fall back to the blip voices, and captions are always shown. Clips live in `public/voice/` and are made by `node scripts/render-voice.mjs` (`--dry` lists what it would spend, `--force` redoes all). The self-test fails if a line is edited without re-recording its clip.
 - **Background music by time of day.** Made in code with Web Audio (no audio files, nothing to license): a bright music-box tune in C major with a light shaker by day, a slower, warmer F-major tune with a dreamy echo at sunset, and a sparse minor lullaby with a soft pad and a few crickets at night. It shares the same audio context as the sound effects, so it is silent until Sound is turned On, fades in, dips under Mochi's voice, pauses while the tab is hidden, stops when the walk closes, and has its own "Background music" switch in the settings (saved on this device, key `kk.music`).
 - **Optional voice.** Push-to-talk mic and an opt-in "free chat" (see below). Blip voices made in code are the default; everything also works with keys missing.
-- **A solid 3D neighbourhood.** Everything in the walk is real geometry built in code (no model files): houses with roofs, doors, windows and flower boxes, a café with a striped awning, trees, a cobbled street with curbs and sidewalks, lamp posts, mailboxes, bunting and house-name signs made from the URL's segments. Materials are physically based (plaster, clay, wood, brass, stone, foliage, glass) with procedural grain and bump maps, baked ambient occlusion, a procedural sky-and-ground environment map, a warm sun with cast shadows, filmic tone mapping and real lantern lights at sunset and night. The sky is a smooth atmospheric shader with a soft sun/moon halo, stars and 3D cloud puffs; 900 instanced grass blades, wildflowers, tree crowns and bunting sway in a breeze (still under reduced motion). Mochi, the adopted cat, the four quest scenes and the runaway letters are sculpted 3D, and houses, trees and props block the visitor and Mochi (`src/lib/colliders.ts`, with path finding for "Where next?"). Add `?debug` to a missing URL to inspect the scene from the console. The houses are put together from parts the way real ones are (`src/world/pieces.ts` on the builder in `src/world/kit3d.ts`): stone footings and corner stones, separate overlapping clay tiles on boarded roofs, half-timbering, brick, framed windows with louvred shutters, curtains and flower boxes, panelled doors, gutters, ivy; turned iron lamps, cobbles and paving laid stone by stone, trees and bushes made of leaf cards lit as one soft crown, several thousand tufts of grass and wildflowers with petals. Surface grain (plaster, clay, brick, wood, bark, rock, lawn) is generated in code, everything is merged to one mesh per material, and phones get a lighter build.
+- **A solid 3D neighbourhood.** The neighbourhood is real geometry built in code: houses with roofs, doors, windows and flower boxes, a café with a striped awning, trees, a cobbled street with curbs and sidewalks, lamp posts, mailboxes, bunting and house-name signs made from the URL's segments. Materials are physically based (plaster, clay, wood, brass, stone, foliage, glass) with procedural grain and bump maps, baked ambient occlusion, a procedural sky-and-ground environment map, a warm sun with cast shadows, filmic tone mapping and real lantern lights at sunset and night. The sky is a smooth atmospheric shader with a soft sun/moon halo, stars and 3D cloud puffs; 900 instanced grass blades, wildflowers, tree crowns and bunting sway in a breeze (still under reduced motion). **Mochi is a rigged, animated model** whose walk cycle plays at a rate matched to her real ground speed (so paws never slide) and who settles into a breathing rest pose when she stops; a **swarm of two kinds of animated butterflies** flaps out of sync, banks and lands on the flowers. The adopted cat, the four quest scenes and the runaway letters are sculpted 3D, and houses, trees and props block the visitor and Mochi (`src/lib/colliders.ts`, with path finding for "Where next?"). Add `?debug` to a missing URL to inspect the scene from the console. The houses are put together from parts the way real ones are (`src/world/pieces.ts` on the builder in `src/world/kit3d.ts`): stone footings and corner stones, separate overlapping clay tiles on boarded roofs, half-timbering, brick, framed windows with louvred shutters, curtains and flower boxes, panelled doors, gutters, ivy; turned iron lamps, cobbles and paving laid stone by stone, trees and bushes made of leaf cards lit as one soft crown, several thousand tufts of grass and wildflowers with petals. Surface grain (plaster, clay, brick, wood, bark, rock, lawn) is generated in code, everything is merged to one mesh per material, and phones get a lighter build.
 - **Mochi remembers you (visit memory).** First visit is daytime, the **second is a sunset** ("You're back! I remember you."), and the **third is night**: the café window goes dark, glowing butterflies drift over the street, and Mochi is too sleepy to see, so *you* light the street lamps for her (`F` near a lamp, or the on-screen button). If you teased her earlier she brings it up. A visit only counts after 30 seconds on the page or when you open the door, so a quick reload doesn't skip ahead. Stored only in this browser (`localStorage`, key `kk.memory.v1`: a visit count and a few story flags, **never a web address**), with a **Forget me** button. **To preview a time of day, add `?visit=2` or `?visit=3` to any missing URL** (for example `/adopt/biscuit?visit=3`); previews never change the stored memory.
 - **Three languages: English, हिन्दी, 日本語.** A stamp button on the 404 card and in the dialogue panel switches the whole 404 experience live: the card, the HUD and quest prompts, all of Mochi's lines, the buttons, and what Mochi understands when you type ("मेन्यू दिखाओ", "メニューを見せて"). The choice is saved in this browser (`kk.lang`) and `<html lang>` follows it. **To preview, add `?lang=hi` or `?lang=ja` to any missing URL** (not saved). Free chat answers in the chosen language, and a reply that drifts into English or another script is discarded in favour of Mochi's scripted line. Hindi is spoken with Sarvam's Hindi voice; Japanese has no Sarvam voice, so it uses blips plus captions. The real pages (`/`, `/menu`, `/cats`, `/visit`) stay English. The Hindi and Japanese copy is machine-assisted and wants a native-speaker review.
 - **The 404 page itself (`public/lost.html`) does all of this too.** It is the first thing a visitor sees, served with a real HTTP 404, and it speaks the same three languages (stamps in the nav, shared `kk.lang` key, `?lang=hi` / `?lang=ja` to preview, `<html lang>` and the title follow). The `/api`-free card works without JS; with JS it adds: **visit memory** (the third visit, or any time after 8 pm, is night), **the secret** (ring the counter bell four times, or type `404`, and every cat you have met on this device parades past), a **console memo** from Mochi, a **touch-everything counter** (no buttons: tap Mochi, the bell, the letter, the kettle, the statue, the cake, the pastry case or the window, which switches day and night live; eight "counter finds" and Mochi throws a parade when you have them all), the letter as a quick **postcard dialog** (pre-drawn while idle, Esc/outside click closes, focus trapped), a colourful confetti / firefly background and a cat-head cursor with a sparkle trail (all off for reduced motion), a **corkboard** of pinned notes (pick a kind phrase, drag it anywhere, kept on this device), a draggable **yarn ball** Mochi watches, a **catch-the-treats** game, **teacups that play a song**, shooting stars at night, and **offline mode** (`public/sw.js`: network first so the server's 404 stays a real 404, then the café's pages, art and scripts from the cache when the network is gone; an unseen address offline shows the error page).
@@ -75,7 +99,10 @@ The real pages behind the 404 are Mochi's Bakery, a small working shop site brou
 ## Accessibility and performance
 
 - The explanation and the way home are **server-rendered HTML**, visible before any 3D loads; the 3D (three.js, ~900 KB raw) loads **only on click**.
-- **Silent by default**, visible `Sound: Off/On` toggle; audio starts only after a click. Captions are always on.
+- **Silent by default**, visible `Sound: Off/On` toggle; audio starts only after a click. Captions are always on. Recorded effects (paws, meow, purr, chime, clicks, breeze) total about 176 KB.
+- **Low data.** With Save-Data on, the downloaded 3D props are skipped and Story mode is offered first. Voice clips (5 MB in all) are fetched one at a time, only when that line is spoken.
+- **Offline.** A service worker (`public/sw.js`) is network-first, so the server's 404 stays a real 404, and falls back to the cached café pages and the error page when the network is gone.
+- **Visible keyboard focus** on every link and button, including the nav stamps.
 - Keyboard: `W A S D` / arrows to walk, `Q`/`E` to turn, `F` pick up, `Shift` tiptoe, `J` Postmaster's round, `N` where next, `P` pet Mochi, `Esc` closes. `Tab` is never trapped; pointer lock is never used.
 - Screen readers: the canvas is hidden from assistive tech and a parallel HTML layer provides a "Walk to…" list, live announcements and a transcript.
 - `prefers-reduced-motion` and Save-Data make Story mode the main way in; no head-bob, no camera shake. Works at 360 px width.
@@ -83,17 +110,19 @@ The real pages behind the 404 are Mochi's Bakery, a small working shop site brou
 
 ## Run it locally
 
-```powershell
+```bash
 npm install
-npm run dev          # http://localhost:3000, try /anything/missing
-npm run build; npm run start   # production build (use this to check the 404 status)
+npm run dev                      # http://localhost:3000, try /anything/missing
+npm run build && npm run start   # production build (use this to check the 404 status)
 ```
 
 Tests (no keys needed):
 
-```powershell
-npm run selftest                     # seeding, matcher, dialogue engine, content and guard checks
-powershell -File scripts/check-404.ps1   # needs the app running on :3000
+```bash
+npm run typecheck                # TypeScript
+npm run selftest                 # seeding, matcher, dialogue engine, content and guard checks
+npm run test:site                # shop unit tests
+bash scripts/check-404.sh        # needs the app running on :3000 (Windows: pwsh scripts/check-404.ps1)
 ```
 
 ## Voice and AI (optional, off without keys)
@@ -115,7 +144,7 @@ Design:
 
 Test the voice routes:
 
-```powershell
+```bash
 node scripts/mock-upstream.mjs          # a fake Sarvam + Gemini on :4010
 node scripts/apitest.mjs none           # app started WITHOUT keys: everything degrades gracefully
 node scripts/apitest.mjs mock           # app started with fake keys: request shapes, hostile replies, limits
@@ -124,7 +153,7 @@ node scripts/livetest.mjs status        # REAL keys: status | tts | chat | stt (
 
 ## Tech
 
-Next.js 16 (App Router) · React 19 · TypeScript · three.js r187 · React Three Fiber 9 · deployed on Vercel. No physics engine and no 3D model files. The world is a paper diorama: the hand-drawn pencil-style SVG cutouts in `public/assets/world` are extruded into thin cards at runtime (`src/lib/three/loadCutout.ts`) and **merged by material** (`src/world/mergeCutout.ts`) so each piece costs a few draw calls (about 60 to 110 in total). Quest props and Mochi are the pencil drawings as stand-up cards. Simple toon-shaded shapes in code appear instantly and remain as the fallback if the art cannot load. The art loads only when the visitor presses "Enter cat café".
+Next.js 16 (App Router) · React 19 · TypeScript · three.js r187 · React Three Fiber 9 · drei 10 · deployed on Vercel. No physics engine. The neighbourhood is built in code from parts (`src/world/kit3d.ts`, `src/world/pieces.ts`) and merged by material to keep draw calls low. Three rigged GLB models (Mochi and two butterflies) are meshopt + WebP compressed with `@gltf-transform/cli` (about 380 KB together). The counter scene on the 404 page uses ten CC0 Poly Haven props, skipped under Save-Data. The pencil-style SVG art is used for the 404 card, Story mode and the HUD. All 3D loads only when the visitor asks for it.
 
 ```
 src/app/            pages, the 404, HUD, dialogue panel, API routes (api/mochi/*)
@@ -169,6 +198,9 @@ No sample packs. Mochi's spoken replies are generated by Sarvam Bulbul at runtim
 
 No trackers, analytics, crypto miners, pop-ups or hidden requests.
 
-## Known gaps (so far)
+## Known gaps
 
-A native-speaker review of the Hindi and Japanese copy, the preset-phrase corkboard guestbook, and street signs showing the URL's path segments are not finished yet. The pencil-style art is wired into the 404 card, Story mode, the four real pages, the HUD, the sounds and the 3D world. The code paths described above as working were verified in a browser at 360 px and by the scripts in `scripts/`.
+- The Hindi and Japanese copy is machine-assisted and still wants a native-speaker review.
+- Mochi's model is licensed CC BY-NC 4.0, so it is fine for this hackathon entry but would need replacing before any commercial use of the bakery site.
+- The corkboard notes are kept on the visitor's own device (no shared server guestbook, by choice: no accounts, no moderation, no tracking).
+- Everything described above as working was checked in a browser at 360 px and 1440 px and with the scripts in `scripts/`.
