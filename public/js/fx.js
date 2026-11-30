@@ -17,12 +17,13 @@ function mk(id, z) {
   document.body.appendChild(c);
   return c;
 }
+const glow = document.createElement('div'); glow.id = 'fx-glow'; glow.setAttribute('aria-hidden', 'true'); document.body.appendChild(glow); // (colours and movement are CSS)
 const bg = mk('fx-bg', -1);
 const fg = mk('fx-fg', 900);
 const bctx = bg.getContext('2d'), fctx = fg.getContext('2d');
 let W = 0, H = 0, dpr = 1;
 function size() {
-  dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  dpr = Math.min(devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight;
   for (const c of [bg, fg]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
   bctx.setTransform(dpr, 0, 0, dpr, 0, 0); fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
@@ -86,7 +87,6 @@ const KINDS = ['heart', 'star', 'flower', 'paw', 'fish', 'bubble', 'dot', 'heart
 const small = Math.min(innerWidth, innerHeight) < 520;
 const COUNT = small ? 20 : 44;
 const bits = Array.from({ length: COUNT }, () => spawn(true));
-const GLOWS = Array.from({ length: 4 }, (_, i) => ({ hue: PALETTE[(i * 2) % PALETTE.length], x: rnd(.1, .9), y: rnd(.1, .9), ph: rnd(0, 7), sp: rnd(.05, .12), r: rnd(.28, .45) }));
 function spawn(anywhere) {
   return {
     kind: pick(KINDS), color: pick(PALETTE), r: rnd(7, 15), x: rnd(0, W), y: anywhere ? rnd(0, H) : H + 30,
@@ -97,13 +97,6 @@ function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16
 function paintBg(t) {
   bctx.clearRect(0, 0, W, H);
   const night = isNight();
-  // big soft colour glows that drift slowly (a gentle rainbow wash)
-  for (const g of GLOWS) {
-    const x = (g.x + Math.sin(t * g.sp + g.ph) * .12) * W, y = (g.y + Math.cos(t * g.sp * 1.3 + g.ph) * .1) * H, r = g.r * Math.max(W, H);
-    const gr = bctx.createRadialGradient(x, y, 0, x, y, r);
-    gr.addColorStop(0, hexA(g.hue, night ? .26 : .3)); gr.addColorStop(1, hexA(g.hue, 0));
-    bctx.fillStyle = gr; bctx.fillRect(0, 0, W, H);
-  }
   for (const b of bits) {
     const x = b.x + Math.sin(t * b.sway + b.ph) * 22;
     bctx.save(); bctx.translate(x, b.y);
@@ -128,8 +121,11 @@ function shoot() {
 }
 let last = 0;
 function loop(ms) {
+  requestAnimationFrame(loop);
+  if (document.hidden || root.classList.contains('kk-walking')) return; // rest while nobody can see it
+  if (ms - last * 1000 < (sparks.length || shooter ? 12 : 30)) return; // the slow background needs 30 pictures a second; bursts get them all
   const t = ms / 1000, dt = Math.min(.05, t - last || .016); last = t;
-  if (!document.hidden) {
+  {
     if (innerWidth !== W || innerHeight !== H) resized();
     for (let i = 0; i < bits.length; i++) {
       const b = bits[i]; b.y += b.vy * dt * (isNight() ? .5 : 1);
@@ -142,7 +138,6 @@ function loop(ms) {
     } else if (isNight() && Math.random() < dt / 22) shoot(); // now and then, at night
     paintBg(t); paintFg(dt);
   }
-  requestAnimationFrame(loop);
 }
 
 // ---- the foreground: sparkle trail and bursts ------------------------------------------------------------
@@ -163,7 +158,10 @@ function trail(x, y) {
     kind: Math.random() < .3 ? 'paw' : Math.random() < .5 ? 'star' : 'dot', r: rnd(3.5, 6), color: pick(PALETTE), rot: rnd(-.6, .6), faint: true });
   while (sparks.length > 160) sparks.shift();
 }
+let fgClear = true;
 function paintFg(dt) {
+  if (!sparks.length) { if (!fgClear) fctx.clearRect(0, 0, W, H); fgClear = true; return; }
+  fgClear = false;
   fctx.clearRect(0, 0, W, H);
   for (let i = sparks.length - 1; i >= 0; i--) {
     const s = sparks[i]; s.age += dt;

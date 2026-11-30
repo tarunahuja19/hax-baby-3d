@@ -3,10 +3,10 @@
 //  - Online, every request still goes to the network first, so a missing address is still answered with a
 //    real HTTP 404 by the server: this worker never turns a 404 into a 200 for a page that is online.
 //  - Offline, a page it has seen loads from the cache; any other address shows the error page (as a 404).
-const VERSION = 'kk-v5';
+const VERSION = 'kk-v6';
 const SHELL = [
   '/lost.html', '/', '/menu', '/cats', '/visit',
-  '/css/site.css', '/css/lost.css', '/css/lost-i18n.css', '/css/fx.css', '/css/pages.css', '/fonts/fonts.css',
+  '/css/site.css', '/css/lost.css', '/css/lost-i18n.css', '/css/fx.css', '/css/portal.css', '/img/world/day.webp', '/css/pages.css', '/fonts/fonts.css',
   '/js/lost.js', '/js/fx.js', '/js/play.js', '/js/board.js', '/js/i18n.js', '/js/routes.js', '/js/catgen.js', '/js/audio.js', '/js/toon.js', '/js/scene3d.js', '/js/cat3d.js', '/js/walk-launch.js',
   '/vendor/three/three.module.min.js',
   '/assets/brand/logo-mark.svg', '/assets/ui/sound-off.svg', '/assets/ui/sound-on.svg',

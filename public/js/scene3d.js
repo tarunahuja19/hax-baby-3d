@@ -8,7 +8,9 @@ import { MOCHI } from './catgen.js';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = {};
-const model = name => (cache[name] ||= new Promise(res => loader.load(`/models/${name}.glb`, g => res(toonify(g.scene)), undefined, () => res(null))));
+const FOOD = /cake|croissant|buns/;
+const light = navigator.connection?.saveData; // Save-Data: the counter works without the downloaded props
+const model = name => (light ? Promise.resolve(null) : (cache[name] ||= new Promise(res => loader.load(`/models/${name}.glb`, g => res(toonify(g.scene, !FOOD.test(name))), undefined, () => res(null)))));
 const clone = async name => (await model(name))?.clone() || null;
 
 function canvasTex(w, h, draw) {
@@ -119,7 +121,7 @@ function buildRoom(night) {
 export async function createScene(host, { night = false, reduced = false, name = 'Biscuit', onFrame } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
   renderer.domElement.setAttribute('aria-hidden', 'true');
   host.appendChild(renderer.domElement);
 
@@ -148,8 +150,6 @@ export async function createScene(host, { night = false, reduced = false, name =
     place('concrete-cat-statue', .2, [-.82, .56, -.82], .5),
     place('vintage-electric-kettle', .24, [-.42, .56, -.78], .4),
     place('tea-set', .5, [-.68, 0, -.12], .2, 'x'),
-    place('wicker-basket', .3, [-1.15, 0, .05], .3, 'x'),
-    place('hamburger-buns', .26, [-1.15, .09, .05], .3, 'x'),
     place('strawberry-chocolate-cake', .22, [-.3, .072, -.32], 0, 'x'),
     // Bakery display case contents
     place('croissant', .14, [.58, .02, -.08], -.3, 'x'), place('croissant', .14, [.74, .02, -.16], .5, 'x'),
@@ -227,7 +227,7 @@ export async function createScene(host, { night = false, reduced = false, name =
   renderer.setAnimationLoop(() => {
     const now = performance.now(), dt = Math.min(clock.getDelta(), .1), t = clock.elapsedTime;
     stepTweens(now);
-    if (!visible) return;
+    if (!visible || document.documentElement.classList.contains('kk-walking')) return; // rest while out of sight
     const lx = lookOverride ? lookOverride[0] : px, ly = lookOverride ? lookOverride[1] : py;
     M.lookX += ((lx * .55) - M.lookX) * .12; M.lookY += ((-ly * .25) - M.lookY) * .12;
     mochi.update(t);

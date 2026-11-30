@@ -58,7 +58,7 @@ export function outlineAll(root) {
 }
 
 // Swap PBR materials of downloaded models for toon ones, keeping their palette-quantised texture.
-export function toonify(root) {
+export function toonify(root, line = true) {
   root.traverse(o => {
     if (!o.isMesh) return;
     const m = o.material;
@@ -66,7 +66,7 @@ export function toonify(root) {
     const glass = /glass/i.test(m.name);
     o.material = toon(glass ? C.white : 0xffffff, { map: m.map || null, transparent: glass, opacity: glass ? .55 : 1 });
   });
-  return outlineAll(root);
+  return line ? outlineAll(root) : root; // small, finely modelled food turns black under thick outlines
 }
 
 // Mesh helper: geometry + toon colour + outline.

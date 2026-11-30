@@ -10,7 +10,8 @@ import QuestHud from "./QuestHud";
 import SideHud from "./SideHud";
 import MapHud from "./MapHud";
 import HelpOverlay from "./HelpOverlay";
-import { onQuestEvent, resetQuest } from "../lib/quest";
+import { getQuest, onQuestEvent, resetQuest } from "../lib/quest";
+import { getSide } from "../lib/side";
 import { COUNT_AFTER_MS, markVisit, useVisit } from "../lib/visits";
 import { tr, useLang } from "../lib/i18n";
 import type { SceneProps } from "../world/Scene";
@@ -92,6 +93,56 @@ export default function WalkApp({ path }: { path: string }) {
     return () => {
       clearTimeout(t);
       off();
+    };
+  }, []);
+
+  // The page around us keeps its "unfolding the island" picture up until there is something to see.
+  useEffect(() => {
+    const tell = () => {
+      // two frames later the first picture has really been drawn
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          try {
+            if (window.parent !== window) window.parent.postMessage({ kk: "ready" }, window.location.origin);
+          } catch {
+            /* opened on its own */
+          }
+        }),
+      );
+    };
+    if (caps && mode === "story") tell();
+    window.addEventListener("kk:world-ready", tell);
+    return () => window.removeEventListener("kk:world-ready", tell);
+  }, [caps, mode]);
+
+  // Remember how far this visitor got, so the error page can show it (on this device only).
+  useEffect(() => {
+    const save = () => {
+      const q = getQuest();
+      const s = getSide();
+      const kittens = s.kittens.filter((k) => k.found).length;
+      if (!q.found.length && !kittens && !s.crittersCaught && !s.parcel.best) return;
+      try {
+        const old = JSON.parse(localStorage.getItem("kk-island") ?? "{}") as { letters?: string[]; kittens?: number; critters?: number };
+        localStorage.setItem(
+          "kk-island",
+          JSON.stringify({
+            letters: [...new Set([...(old.letters ?? []), ...q.found])],
+            kittens: Math.max(old.kittens ?? 0, kittens),
+            critters: Math.max(old.critters ?? 0, s.crittersCaught),
+            parcel: s.parcel.best,
+          }),
+        );
+      } catch {
+        /* private mode */
+      }
+    };
+    const t = setInterval(save, 3000);
+    window.addEventListener("pagehide", save);
+    return () => {
+      save();
+      clearInterval(t);
+      window.removeEventListener("pagehide", save);
     };
   }, []);
 

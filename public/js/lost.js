@@ -17,10 +17,10 @@ const live = $('#live');
 const say = msg => { live.textContent = ''; setTimeout(() => { live.textContent = msg; }, 30); };
 // Mochi's speech bubble (the visible twin of the announcement) and a little burst at the spot that was touched
 let bubbleTimer = 0;
-function bubble(msg) {
+function bubble(msg, ms = 2400) {
   const b = $('#bubble'); if (!b) return;
   b.textContent = msg; b.classList.add('show');
-  clearTimeout(bubbleTimer); bubbleTimer = setTimeout(() => b.classList.remove('show'), 2400);
+  clearTimeout(bubbleTimer); bubbleTimer = setTimeout(() => b.classList.remove('show'), ms);
 }
 const burstXY = (x, y, kind, n) => window.kkFx?.burst(x, y, kind, n);
 function burstAt(el, kind, n) {
@@ -63,6 +63,28 @@ function paintSound() {
   snd.querySelector('img').src = soundOn() ? '/assets/ui/sound-on.svg' : '/assets/ui/sound-off.svg';
   snd.querySelector('span').textContent = T(soundOn() ? 'sound.on' : 'sound.off');
 }
+// The title is split into letters that hop out of the way of the pointer (screen readers get it whole).
+function paintTitle(text) {
+  const h = $('#cat-title'); h.textContent = ''; h.removeAttribute('aria-label');
+  if (getLang() === 'ja') { h.textContent = text; return; } // Japanese has its own line-breaking rules: leave it whole
+  h.setAttribute('aria-label', text);
+  const seg = window.Intl?.Segmenter ? t => [...new Intl.Segmenter(getLang(), { granularity: 'grapheme' }).segment(t)].map(x => x.segment) : t => [...t];
+  const words = text.split(' ');
+  words.forEach((w, i) => {
+    const word = document.createElement('span'); word.className = 'word'; word.setAttribute('aria-hidden', 'true');
+    for (const c of seg(w)) { const s = document.createElement('span'); s.className = 'ch'; s.textContent = c; word.appendChild(s); }
+    if (i) h.append(' '); h.append(word);
+  });
+}
+// Where were you headed? Suggestions at once (from the broken address), and as you type.
+function paintFinder() {
+  const q = $('#finder-q').value.trim(), list = $('#finder-list');
+  const found = q ? search(q, 5) : search(decodeURI(path).replace(/[/._-]+/g, ' '), 3);
+  const show = found.length || q ? found : SECTIONS.map(x => ({ u: x.path, t: T('nav.' + KEYS[x.path]), hi: T('nav.' + KEYS[x.path]), ja: T('nav.' + KEYS[x.path]) }));
+  list.textContent = '';
+  for (const p of show) { const li = document.createElement('li'), a = document.createElement('a'); a.href = p.u; a.textContent = placeTitle(p); li.appendChild(a); list.appendChild(li); }
+  $('#finder-status').textContent = q ? (found.length ? '' : T('search.none')) : '';
+}
 function renderText() {
   const lang = getLang();
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = T(el.dataset.i18n); });
@@ -70,7 +92,8 @@ function renderText() {
   document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = T(el.dataset.i18nPh); });
   document.querySelectorAll('.lang').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
 
-  $('#cat-title').textContent = T('title', { name: cat.name });
+  paintTitle(T('title', { name: cat.name }));
+  $('#island-body').textContent = T('island.body', { path: decodeURI(path), name: cat.name });
   $('#lost-body').innerHTML = T('body', { She: T(P.sub === 'she' ? 'sub.she' : 'sub.he'), path: `<code>${esc(decodeURI(path))}</code>` });
   document.title = T('doc.title', { name: cat.name });
   if (best && best.u !== '/') { const g = $('#guess'); g.hidden = false; g.querySelector('a').href = best.u; g.querySelector('a').textContent = placeTitle(best); }
@@ -78,6 +101,8 @@ function renderText() {
   for (const k of EXTRA) hot[k]?.setAttribute('aria-label', T('hot.' + k));
   paintFinds();
   board?.render();
+  paintFinder();
+  dispatchEvent(new Event('kk:lang'));
 
   // the postcard
   $('#pc-title').textContent = T('pc.title', { name: cat.name });
@@ -119,6 +144,23 @@ $('#search').addEventListener('input', () => {
 });
 $('#search-form').addEventListener('submit', e => { e.preventDefault(); const a = results.querySelector('a'); if (a) location.href = a.href; });
 
+$('#finder-q').addEventListener('input', paintFinder);
+$('#finder').addEventListener('submit', e => { e.preventDefault(); const a = $('#finder-list a'); if (a) location.href = a.href; });
+$('#cat-title').addEventListener('pointerover', e => {
+  const c = e.target.closest('.ch'); if (!c || reduced) return;
+  c.classList.add('hop'); setTimeout(() => c.classList.remove('hop'), 420);
+});
+// The rubber stamp: thunk a postmark anywhere on the letter
+let stamped = 0;
+$('#stamper').addEventListener('click', () => {
+  const note = $('#note'), im = new Image(88, 88); im.src = '/assets/mail/postmark.svg'; im.alt = ''; im.className = 'inked';
+  im.style.left = 4 + Math.random() * 66 + '%'; im.style.top = 16 + Math.random() * 70 + '%'; im.style.rotate = Math.round(Math.random() * 70 - 35) + 'deg';
+  const old = note.querySelectorAll('.inked'); if (old.length > 8) old[0].remove();
+  note.prepend(im); play('thunk', .5); say(T('say.stamp')); find('stamp');
+  if (++stamped % 4 === 0) { const r = note.getBoundingClientRect(); burstXY(r.left + r.width / 2, r.top + 90, 'mix', 14); }
+});
+addEventListener('kk:say', e => { bubble(e.detail, 5200); say(e.detail); });
+
 // --- Sound toggle (silent until you turn it on) --------------------------------------------------------
 $('#sound').addEventListener('click', () => { setSound(!soundOn()); paintSound(); play('ding', .4); });
 
@@ -151,8 +193,8 @@ function place(rects) {
 }
 
 // Counter finds: a little collection game. Touch everything and Mochi calls the parade.
-const FINDS = ['mochi', 'bell', 'letter', 'kettle', 'statue', 'cake', 'display', 'window', 'cups', 'yarn', 'board'];
-const FIND_COLORS = ['#ff8fa8', '#ffb86b', '#ffd95e', '#8fe3b0', '#7fd0ff', '#b79cff', '#ff9ee0', '#ff7f6e', '#a0e86f', '#ff9a3c', '#58c4dd'];
+const FINDS = ['mochi', 'bell', 'letter', 'kettle', 'statue', 'cake', 'display', 'window', 'cups', 'yarn', 'board', 'stamp'];
+const FIND_COLORS = ['#ff8fa8', '#ffb86b', '#ffd95e', '#8fe3b0', '#7fd0ff', '#b79cff', '#ff9ee0', '#ff7f6e', '#a0e86f', '#ff9a3c', '#58c4dd', '#e07ab0'];
 const found = new Set(store.get('kk-finds', []).filter(k => FINDS.includes(k)));
 function paintFinds() {
   const box = $('#finds'); if (!box) return;
@@ -286,7 +328,7 @@ const fb = $('#scene-fallback');
 function fallbackPet() { fb.src = '/assets/characters/mochi/mochi-sitting.svg'; awake = true; say(T('say.wakeFallback')); bubble(T('bub.woke')); }
 function noThreeD() {
   stageEl.classList.add('no3d');
-  for (const el of document.querySelectorAll('.hint, #finds')) el.hidden = true;
+  for (const el of document.querySelectorAll('.playbar')) el.hidden = true;
   const b = $('#open-fallback'); b.hidden = false; b.addEventListener('click', openLetter);
 }
 
@@ -299,6 +341,8 @@ board = corkboard({ T, store, find, say, play, burstXY });
   if (!webglOK()) { noThreeD(); return; }
   try {
     await document.fonts.ready;
+    // the words and the way home are painted first; the 3D counter starts when the browser has a moment
+    await new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 900 }) : setTimeout(r, 60)));
     const mod = await import('./scene3d.js');
     scene = await mod.createScene($('#scene'), { night, reduced, name: cat.name, onFrame: place });
     window.__snap = () => mod.snapshotCat(cat.traits, cat.home);

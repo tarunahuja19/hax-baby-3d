@@ -9,19 +9,36 @@ export const SECTIONS = [
 // Searchable destinations (title, url, words people type).
 export const PLACES = [
   { t: 'Home', u: '/', k: 'home index cafe front start welcome kettle kitten होम घर शुरू ホーム' },
-  { t: 'Menu', u: '/menu', k: 'menu food drinks eat order prices मेन्यू मेनू खाना पीना ऑर्डर メニュー のみもの たべもの ごはん' },
-  { t: 'Matcha Latte', u: '/menu#matcha-latte', k: 'matcha macha latte green tea' },
-  { t: 'Masala Chai', u: '/menu#chai', k: 'chai tea masala kulhad spice' },
-  { t: 'Flat White', u: '/menu#coffee', k: 'coffee flat white espresso latte cappuccino americano' },
-  { t: 'Hot Chocolate', u: '/menu#hot-chocolate', k: 'hot chocolate cocoa marshmallow' },
-  { t: 'Bakery counter', u: '/menu#bakery', k: 'bakery bake bakes pastry pastries bread' },
-  { t: 'Butter Croissant', u: '/menu#croissant', k: 'croissant butter pastry viennoiserie' },
-  { t: 'Cinnamon Swirl', u: '/menu#cinnamon-swirl', k: 'cinnamon bun roll swirl' },
-  { t: 'Melon Pan', u: '/menu#melon-pan', k: 'melon pan bun japanese' },
-  { t: 'Cat-Ear Cookies', u: '/menu#cookies', k: 'cookie cookies choc chip' },
-  { t: 'Strawberry Shortcake', u: '/menu#cake', k: 'cake shortcake strawberry slice dessert' },
-  { t: 'Carrot Cake', u: '/menu#carrot-cake', k: 'carrot cake walnut' },
-  { t: 'Sourdough Loaf', u: '/menu#sourdough', k: 'sourdough loaf bread' },
+  { t: 'Menu', u: '/menu', k: 'menu food eat prices shop products bakery मेन्यू मेनू खाना पीना ऑर्डर メニュー のみもの たべもの ごはん' },
+  { t: "Country sourdough", hi: "कंट्री सोरडो", u: '/product/country-sourdough/', k: "country sourdough bread loaf कंट्री सोरडो" },
+  { t: "Whole-wheat sourdough", hi: "साबुत गेहूँ का सोरडो", u: '/product/whole-wheat-sourdough/', k: "whole wheat sourdough bread loaf साबुत गेहूँ का सोरडो" },
+  { t: "Walnut and raisin sourdough", hi: "अखरोट-किशमिश सोरडो", u: '/product/walnut-raisin-sourdough/', k: "walnut raisin sourdough bread loaf अखरोट-किशमिश सोरडो" },
+  { t: "Milk bread", hi: "मिल्क ब्रेड", u: '/product/milk-bread/', k: "milk bread bread soft मिल्क ब्रेड" },
+  { t: "Soft pav", hi: "नरम पाव", u: '/product/soft-pav/', k: "soft pav bread soft नरम पाव" },
+  { t: "Butter buns", hi: "बटर बन", u: '/product/butter-buns/', k: "butter buns bread soft बटर बन" },
+  { t: "Multigrain loaf", hi: "मल्टीग्रेन ब्रेड", u: '/product/multigrain-loaf/', k: "multigrain loaf bread healthy grain मल्टीग्रेन ब्रेड" },
+  { t: "Ragi and oat loaf", hi: "रागी-ओट्स ब्रेड", u: '/product/ragi-oat-loaf/', k: "ragi oat loaf bread healthy grain रागी-ओट्स ब्रेड" },
+  { t: "Sunflower and flax loaf", hi: "सूरजमुखी-अलसी ब्रेड", u: '/product/sunflower-flax-loaf/', k: "sunflower flax loaf bread healthy grain सूरजमुखी-अलसी ब्रेड" },
+  { t: "Rosemary focaccia", hi: "रोज़मेरी फ़ोकाशिया", u: '/product/rosemary-focaccia/', k: "rosemary focaccia bread रोज़मेरी फ़ोकाशिया" },
+  { t: "Tomato and olive focaccia", hi: "टमाटर-ज़ैतून फ़ोकाशिया", u: '/product/tomato-olive-focaccia/', k: "tomato olive focaccia bread टमाटर-ज़ैतून फ़ोकाशिया" },
+  { t: "Whole-wheat pita", hi: "साबुत गेहूँ का पीटा", u: '/product/whole-wheat-pita/', k: "whole wheat pita bread साबुत गेहूँ का पीटा" },
+  { t: "Jaggery cookies", hi: "गुड़ की कुकीज़", u: '/product/jaggery-cookies/', k: "jaggery cookies cookie biscuit tea गुड़ की कुकीज़" },
+  { t: "Oat and raisin cookies", hi: "ओट्स-किशमिश कुकीज़", u: '/product/oat-raisin-cookies/', k: "oat raisin cookies cookie biscuit tea ओट्स-किशमिश कुकीज़" },
+  { t: "Cardamom tea toast", hi: "इलायची टी टोस्ट", u: '/product/cardamom-tea-toast/', k: "cardamom tea toast cookie biscuit tea इलायची टी टोस्ट" },
+  { t: "Tea-time box", hi: "टी-टाइम बॉक्स", u: '/product/tea-time-box/', k: "tea time box gift box present hamper टी-टाइम बॉक्स" },
+  { t: "Loaf trio box", hi: "तीन ब्रेड का डिब्बा", u: '/product/loaf-trio-box/', k: "loaf trio box gift box present hamper तीन ब्रेड का डिब्बा" },
+  { t: 'Sourdough', hi: 'सोरडो', u: '/menu/#sourdough', k: 'sourdough loaf loaves bread breads' },
+  { t: 'Cookies and toast', hi: 'कुकीज़ और टोस्ट', u: '/menu/#cookies-toast', k: 'cookies toast biscuits snack' },
+  { t: 'Gift boxes', hi: 'गिफ्ट बॉक्स', u: '/menu/#gift-boxes', k: 'gift gifts box boxes present' },
+  { t: 'Your cart', hi: 'आपका कार्ट', ja: 'カート', u: '/cart/', k: 'cart basket bag checkout कार्ट カート' },
+  { t: 'Order', hi: 'ऑर्डर', ja: '注文', u: '/order/', k: 'order buy request whatsapp ऑर्डर 注文' },
+  { t: 'Delivery', hi: 'डिलीवरी', ja: 'おとどけ', u: '/delivery/', k: 'delivery deliver pincode area डिलीवरी おとどけ' },
+  { t: 'About Mochi', hi: 'मोची के बारे में', ja: 'モチについて', u: '/about/', k: 'about story mochi team who परिचय' },
+  { t: 'Contact', hi: 'संपर्क', ja: 'おといあわせ', u: '/contact/', k: 'contact phone email call message संपर्क おといあわせ' },
+  { t: 'Shipping', hi: 'शिपिंग', u: '/shipping/', k: 'shipping ship post courier' },
+  { t: 'Refunds', hi: 'रिफंड', u: '/refund/', k: 'refund refunds return returns money back' },
+  { t: 'Privacy', hi: 'गोपनीयता', u: '/privacy/', k: 'privacy data policy cookies-policy' },
+  { t: 'Terms', hi: 'शर्तें', u: '/terms/', k: 'terms conditions legal' },
   { t: 'Our Cats', u: '/cats', k: 'cats cat kitten kittens adopt adoption meet residents बिल्ली बिल्लियाँ बिल्लियां कैट गोद अपनाना ねこ ネコ 猫 ようし' },
   { t: 'Adopt a cat', u: '/cats#adopt', k: 'adopt adoption apply home rehome गोद अपनाना ようし むかえる' },
   { t: 'Pepper (tuxedo)', u: '/cats#pepper', k: 'pepper tuxedo' },
@@ -30,7 +47,7 @@ export const PLACES = [
   { t: 'Clover (calico)', u: '/cats#clover', k: 'clover calico' },
   { t: 'Bao (colourpoint)', u: '/cats#bao', k: 'bao colourpoint siamese' },
   { t: 'Earl Grey (blue-grey)', u: '/cats#earl-grey', k: 'earl grey blue grumpy' },
-  { t: 'Visit us', u: '/visit', k: 'visit find location address map directions contact आइए पता मिलने संपर्क ほうもん あそびにきて ばしょ アクセス' },
+  { t: 'Visit us', u: '/visit', k: 'visit find location address map directions आइए पता मिलने ほうもん あそびにきて ばしょ アクセス' },
   { t: 'Opening hours', u: '/visit#hours', k: 'hours open opening times closed when समय खुलने घंटे えいぎょう じかん' },
   { t: 'Book a table', u: '/visit#book', k: 'book booking reserve reservation table बुक बुकिंग टेबल よやく' },
 ];
@@ -74,7 +91,7 @@ export function search(query, limit = 4, section = '') {
     .filter(x => x.s < .5).sort((a, b) => a.s - b.s).slice(0, limit).map(x => x.p);
 }
 
-// Best guess for a lost pathname, e.g. "/menu/macha" -> Matcha Latte.
+// Best guess for a lost pathname, e.g. "/menu/sourdoh" -> Sourdough.
 export function guess(pathname) {
   const parts = pathname.toLowerCase().split('/').filter(Boolean);
   return search(parts.join(' '), 1, parts[0] || '')[0] || null;

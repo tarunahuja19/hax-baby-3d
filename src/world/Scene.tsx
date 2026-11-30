@@ -690,7 +690,12 @@ export default function Scene({ path, reducedMotion, touchRef, onFail, tod = "da
       <directionalLight position={[8, 5, -10]} intensity={RIM[tod].i} color={RIM[tod].c} />
       <World path={path} reduced={reducedMotion} tod={tod} />
       <Stats />
-      <Warm onReady={() => setWarm(true)} />
+      <Warm
+        onReady={() => {
+          setWarm(true);
+          window.dispatchEvent(new Event("kk:world-ready"));
+        }}
+      />
       <FirstPerson touchRef={touchRef} reducedMotion={reducedMotion} radius={RADIUS - 0.5} start={[0, 1.6, 3]} />
     </Canvas>
   );

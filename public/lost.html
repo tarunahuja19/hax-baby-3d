@@ -16,8 +16,10 @@
   <link rel="stylesheet" href="/css/lost.css">
   <link rel="stylesheet" href="/css/lost-i18n.css">
   <link rel="stylesheet" href="/css/fx.css">
+  <link rel="stylesheet" href="/css/portal.css">
   <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.min.js" } }</script>
-  <link rel="modulepreload" href="/vendor/three/three.module.min.js">
+  <link rel="modulepreload" href="/js/lost.js">
+  <link rel="modulepreload" href="/js/i18n.js">
 </head>
 <body>
   <a class="skip" href="#note" data-i18n="skip">Skip to the explanation</a>
@@ -41,6 +43,7 @@
   <div class="awning" aria-hidden="true"></div>
 
   <main id="main" class="lost">
+   <div class="left">
     <section id="stage" class="stage" aria-label="The café counter, where Postmaster Mochi sleeps on the mail" data-i18n-aria="scene.aria">
       <div id="scene" class="scene">
         <img id="scene-fallback" class="scene-fallback" src="/assets/characters/mochi/mochi-asleep-letter.svg" alt="">
@@ -52,23 +55,66 @@
       <a class="stage-home btn" href="/" data-i18n="back">→ Back to the café</a>
       <p id="bubble" class="bubble hand" aria-hidden="true"></p>
       <p id="parade-note" class="parade-note hand" hidden></p>
+      <button id="cat-door" class="cat-door" type="button" data-walk aria-label="A little door in the counter: step into Mochi's 3D island" data-i18n-aria="island.door" hidden>
+        <span class="cat-door-glow" aria-hidden="true"></span>
+        <span class="cat-door-in" aria-hidden="true"></span>
+        <span class="cat-door-leaf" aria-hidden="true"></span>
+        <span class="cat-door-sign" aria-hidden="true" data-i18n="island.sign">3D island</span>
+      </button>
     </section>
 
+    <div class="playbar">
+      <p class="hint hand" data-i18n="hint">Tap things on the counter: Mochi, the bell, the kettle, the window… there are secrets.</p>
+      <p id="finds" class="finds" aria-live="polite"></p>
+    </div>
+
+    <section id="island" class="island" aria-labelledby="island-title" hidden>
+      <img class="island-pic" data-time="day" data-src="/img/world/day.webp" alt="" width="1100" height="550" decoding="async">
+      <img class="island-pic" data-time="sunset" data-src="/img/world/sunset.webp" alt="" width="1100" height="550" decoding="async">
+      <img class="island-pic" data-time="night" data-src="/img/world/night.webp" alt="" width="1100" height="550" decoding="async">
+      <span class="island-badge" data-i18n="island.badge">3D game inside</span>
+      <div class="island-times" role="group" aria-label="See the island by day, at sunset or at night" data-i18n-aria="island.times">
+        <button class="island-time" type="button" data-time="day" aria-pressed="true" aria-label="Day" data-i18n-aria="island.day">☀️</button>
+        <button class="island-time" type="button" data-time="sunset" aria-pressed="false" aria-label="Sunset" data-i18n-aria="island.sunset">🌇</button>
+        <button class="island-time" type="button" data-time="night" aria-pressed="false" aria-label="Night" data-i18n-aria="island.night">🌙</button>
+      </div>
+      <div class="island-words">
+        <h2 id="island-title" data-i18n="island.title">There is a whole 3D island behind this page</h2>
+        <p id="island-body"></p>
+        <ul class="island-feats">
+          <li data-i18n="island.f1">🔤 Find H·O·M·E</li>
+          <li data-i18n="island.f2">🐱 Hide &amp; seek</li>
+          <li data-i18n="island.f3">🦋 Shy critters</li>
+          <li data-i18n="island.f4">📦 Parcel dash</li>
+          <li data-i18n="island.f5">💬 Talk to Mochi</li>
+        </ul>
+        <div class="island-cta">
+          <button id="island-go" class="btn big" type="button" data-walk data-i18n="island.go">🐾 Step into the 3D island</button>
+          <p id="island-progress" class="island-progress" hidden></p>
+        </div>
+      </div>
+    </section>
+   </div>
+
     <article id="note" class="note" tabindex="-1">
-      <img class="note-postmark" src="/assets/mail/postmark.svg" alt="" width="96" height="96">
+      <button id="stamper" class="stamper" type="button" aria-label="Stamp the letter" data-i18n-aria="stamper"><img src="/assets/mail/postmark.svg" alt="" width="96" height="96"></button>
       <p class="note-kicker" data-i18n="kicker">Addressee moved · Postage due: 404</p>
       <h1 id="cat-title">This page has moved out.</h1>
       <p id="lost-body">The page you wanted isn't here anymore, so our postal cat is sitting on the letter.</p>
       <p id="night-line" class="night-line" data-i18n="night" hidden>The café is closed for the night, but the post still gets through.</p>
       <p id="guess" class="guess" hidden><span data-i18n="guess">Maybe you were looking for: </span><a href="/">Menu</a></p>
       <div class="actions">
+        <button id="step-out" class="btn play" type="button" data-walk data-i18n="enter" hidden>Play: Mochi's 3D island</button>
         <a class="btn" href="/" data-i18n="back">→ Back to the café</a>
-        <button id="step-out" class="btn" type="button" data-i18n="enter" hidden>Enter cat café →</button>
         <button id="back" class="btn ghost" type="button" data-i18n="goBack" hidden>← Go back</button>
         <button id="open-fallback" class="btn ghost" type="button" data-i18n="pc.open" hidden>Open the letter</button>
       </div>
-      <p class="hint hand" data-i18n="hint">Tap things on the counter: Mochi, the bell, the kettle, the window… there are secrets.</p>
-      <p id="finds" class="finds" aria-live="polite"></p>
+      <form id="finder" class="finder" role="search">
+        <label for="finder-q" data-i18n="finder.label">Where were you headed?</label>
+        <input id="finder-q" type="search" autocomplete="off" placeholder="sourdough, cats, hours…" data-i18n-ph="search.ph">
+        <ul id="finder-list"></ul>
+        <p id="finder-status" class="tiny" role="status"></p>
+      </form>
     </article>
 
     <section id="postcard" class="postcard-wrap" hidden role="dialog" aria-modal="true" aria-labelledby="pc-title">
