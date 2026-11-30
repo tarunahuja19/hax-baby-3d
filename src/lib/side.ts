@@ -7,7 +7,7 @@ import type { Pt } from "./sidelogic";
 
 // The Postmaster's round: three optional challenges in the 3D walk, on top of H-O-M-E.
 //   1. Hide & seek   - three kittens are tucked away around the island; a warm/cold meter helps
-//   2. Shy critters  - six butterflies / moths / fireflies that run from a rushing visitor:
+//   2. Shy critters  - six butterflies (two rigged models) that run from a rushing visitor:
 //                      tiptoe (Shift) or stand still and they come to you
 //   3. Parcel dash   - a timed delivery to three far-apart pads; the clock is fair but not generous
 // Like the letter quest it is a tiny external store: the 3D scene writes it, the HUD reads it.
